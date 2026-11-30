@@ -1,7 +1,7 @@
 -- CheckThat, the in-game test runner (spec checkthat-integration; design D1 to D4; contract in
 -- docs/contracts.md). Every CheckThat call lives here, existence-checked and in pcall, so KeepThat works the
 -- same with CheckThat missing, old or idle. CheckThat is a test harness only: it is not in OptionalDeps
--- (CheckThat lists KeepThat, so KeepThat loads first), it runs on both clients, and it has no setting.
+-- (it registers at PLAYER_LOGIN, which works in any load order), it runs on both clients, and it has no setting.
 --
 --   ns.CheckThat.Report(key, value)  reports the fact [KeepThat] key=value. Feature modules look ns.CheckThat
 --     up at call time (they load first). A false return (no run open, a refused key, the rate limit) is
