@@ -374,7 +374,7 @@ Wording is fixed: a reword is a plan change (`plans/keepthat*.yaml`). `ct lines 
 | `[auctionator] estimate on`, `[auctionator] estimate off` | the "Estimate leveling cost" toggle; each resets the last estimate line so the next page draw writes it again | kt.s5.3 |
 | `[options] opened <page>` | `Options.Open` | kt.s16.1, kt.s6.1 |
 | `[options] launcher closed the game's Options and opened <page>` | the Open KeepThat button in the game's Options | kt.s6.2 |
-| `[demo] started: toasts=<n> tooltip=<bool> tint=<bool>`, `[demo] ended` | `/kt demo`; `ended` when the tint sample hides (only when the tint showed) | kt.s7.1 |
+| `[demo] started: toasts=<n> tooltip=<bool> tint=<bool>`, `[demo] ended` | `/kt demo`; `ended` when the tint sample hides (only when the tint showed) | kt.s18.1 |
 | `[stock] bank counted: <n> materials`, `[stock] mailbox counted: <n> materials` | a bank or inbox reading replaced the record; n is the number of tracked materials in it; once per visit unless n changes | kt.s8.1 |
 | `[checkthat] entries registered: <n>` | the entries were registered | kt.s1.1, kt.s12.1 (diagnostic) |
 

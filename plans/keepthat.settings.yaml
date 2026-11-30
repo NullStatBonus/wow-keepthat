@@ -215,33 +215,6 @@ sections:
 - id: s7
   title: Cohesive presentation
   steps:
-  - id: kt.s7.1
-    title: Demo
-    action:
-      kind: manual
-      text: Press Run to turn off real toasts and the tooltip, and show the demo.
-      commands:
-      - /kt set toast off
-      - /kt set tooltip off
-      - /kt demo
-    expect:
-    - Three labeled sample toasts appear.
-    - A sample item tooltip appears.
-    - A sample tint appears.
-    - The toasts and the tint go away after about four seconds.
-    covers:
-    - Broad synthetic demo
-    verify:
-    - player
-    - assertions
-    assertions:
-    - kind: log-sequence
-      source: debug
-      scope: attempt
-      sequence:
-      - pattern: '^%[demo%] started: toasts=3 tooltip=true tint=true$'
-      - pattern: ^%[demo%] ended$
-      label: The demo showed three toasts, the tooltip and the tint, then ended
   - id: kt.s7.2
     title: Settings layout
     action:

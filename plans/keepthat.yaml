@@ -205,6 +205,35 @@ sections:
       scope: attempt
       label: KeepThat opened its window on Home
     timeout: 10
+- id: s18
+  title: Demo
+  steps:
+  - id: kt.s18.1
+    title: Demo shows the key systems
+    auto: true
+    timeout: 10
+    covers:
+    - Broad synthetic demo
+    action:
+      kind: manual
+      text: Press Run to show the KeepThat demo.
+      commands:
+      - /kt demo
+    expect:
+    - Three labeled sample toasts appear and the toast sound plays.
+    - A sample item tooltip appears.
+    - A sample tint appears.
+    - The toasts and the tint go away by themselves.
+    verify:
+    - assertions
+    assertions:
+    - kind: log-sequence
+      source: debug
+      scope: attempt
+      sequence:
+      - pattern: '^%[demo%] started: toasts=3 tooltip=true tint=true$'
+      - pattern: ^%[demo%] ended$
+      label: The demo drew three toasts, the tooltip and the tint, then the tint ended
 - id: s11
   title: Finish
   steps:
