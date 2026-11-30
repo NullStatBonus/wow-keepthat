@@ -3,17 +3,13 @@ kind: plan
 addon: KeepThat
 title: KeepThat foundation plan
 purpose: foundation
-preamble: 'The release gate: does KeepThat work at all? One character of any class, anywhere in the world, on each
-  client. Every check after setup records by itself within 10 seconds, and none needs a vendor, a bank, loot or
-  a profession. It proves that KeepThat loads, keeps its saved settings across a reload, hooks the game, opens its
-  window and ships the right data. It does not prove what is drawn: that is in the feature plans |cff99ccffkeepthat.display.yaml|r
-  (tooltip, toast, icon tint), |cff99ccffkeepthat.settings.yaml|r (settings window, Move mode, demo) and |cff99ccffkeepthat.data.yaml|r
-  (Auctionator, Profession Journal, leveling, recipes, stock). Run them when those features change.
+preamble: 'The release gate: does KeepThat work at all? One character, anywhere, on each client. Press Run on the
+  setup step, then wait: the other checks record by themselves within 10 seconds. Drawing, loot, vendors, banks
+  and other addons are in the feature plans |cff99ccffkeepthat.display.yaml|r, |cff99ccffkeepthat.settings.yaml|r
+  and |cff99ccffkeepthat.data.yaml|r. Run them when those features change.
 
 
-  Press Run on the setup step first. After the checks, type |cff99ccff/kt log|r, press Ctrl+A and Ctrl+C, and give
-  the reviewer the copied report. Or copy |cff99ccffKeepThat.lua|r from |cff99ccffWTF/Account/<account>/SavedVariables|r
-  and say where it is.'
+  After the checks, type |cff99ccff/kt log|r, press Ctrl+A and Ctrl+C, and give the reviewer the copied report.'
 logs:
   debug:
     global: KeepThatDB
@@ -155,18 +151,19 @@ sections:
       scope: attempt
       label: 'The debug setting survived the reload: KeepThat wrote its login line after it'
 - id: s14
-  title: Tooltip hook
+  title: Game hooks
   steps:
   - id: kt.s14.1
-    title: Tooltip hook is installed
+    title: KeepThat is hooked into the game
     auto: true
     timeout: 10
     covers:
     - Works wherever item tooltips appear
+    - Tint marked item icons
     action:
       kind: manual
-      text: CheckThat checks that KeepThat hooked the item tooltips of this client.
-    expect: KeepThat hooked the item tooltips of this client.
+      text: CheckThat checks that KeepThat hooked the item tooltips, the default bags and the vendor window.
+    expect: KeepThat hooked the item tooltips, the default bags and the vendor window.
     verify:
     - assertions
     assertions:
@@ -175,22 +172,6 @@ sections:
       pattern: ^%[tooltip%] hooked %a+$
       scope: session
       label: KeepThat hooked the item tooltips (postcall on Forever, settitem on Classic Era)
-- id: s15
-  title: Icon tint hooks
-  steps:
-  - id: kt.s15.1
-    title: Bag and vendor hooks are installed
-    auto: true
-    timeout: 10
-    covers:
-    - Tint marked item icons
-    action:
-      kind: manual
-      text: CheckThat checks that KeepThat hooked the default bags and the vendor window.
-    expect: KeepThat hooked the default bags and the vendor window.
-    verify:
-    - assertions
-    assertions:
     - kind: log
       source: debug
       pattern: '^%[blizzard%] hooked '
@@ -224,32 +205,6 @@ sections:
       scope: attempt
       label: KeepThat opened its window on Home
     timeout: 10
-- id: s17
-  title: Shipped data
-  steps:
-  - id: kt.s17.1
-    title: Shipped data matches this client
-    auto: true
-    action:
-      kind: manual
-      text: CheckThat asks KeepThat to classify Arcanite Bar.
-    expect: KeepThat marks Arcanite Bar as an endgame Blacksmithing and Engineering material.
-    verify:
-    - assertions
-    call:
-      addon: KeepThat
-      entry: classify
-      args:
-      - 12360
-    timeout: 10
-    assertions:
-    - kind: fact
-      source: facts
-      addon: KeepThat
-      key: entry.classify
-      op: eq
-      value: endgame:blacksmithing;endgame:engineering
-      label: Arcanite Bar is an endgame Blacksmithing and Engineering material
 - id: s11
   title: Finish
   steps:

@@ -369,7 +369,7 @@ Wording is fixed: a reword is a plan change (`plans/keepthat*.yaml`). `ct lines 
 | `[toast] sound <name> on <channel>` | the saved sound played | kt.s3.3 |
 | `[toast] sound <name> unavailable; played the default` | the saved sound is gone, the default played | none |
 | `[toast] move started`, `[toast] move done at <point> <x> <y>`, `[toast] move cancelled` | Move mode on Appearance; a move in combat is allowed today and writes no other line | kt.s6.4 |
-| `[merchant] tinted <n> of <m> on page <p>`, `[merchant] tinted <n> of <m> on buyback` | once per page shown (a repaint with the same page and counts writes nothing; closing the vendor resets it) | kt.s15.1, kt.s4.2, s4.3 |
+| `[merchant] tinted <n> of <m> on page <p>`, `[merchant] tinted <n> of <m> on buyback` | once per page shown (a repaint with the same page and counts writes nothing; closing the vendor resets it) | kt.s14.1, kt.s4.2, s4.3 |
 | `[auctionator] export <profession> <category>: <n> items` | after the list is written | kt.s5.1 |
 | `[auctionator] estimate on`, `[auctionator] estimate off` | the "Estimate leveling cost" toggle; each resets the last estimate line so the next page draw writes it again | kt.s5.3 |
 | `[options] opened <page>` | `Options.Open` | kt.s16.1, kt.s6.1 |
