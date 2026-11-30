@@ -8,7 +8,7 @@ This page has the text and field values for the CurseForge and Wago projects. Th
 |---|---|
 | Project name | KeepThat |
 | Slug / URL name | keepthat (use whatever is free) |
-| Summary (one line, keep under 250 characters) | KeepThat adds a short tooltip line to the materials worth keeping for endgame crafting or profession leveling, so you never sell what you'll need later, in WoW Forever and Classic Era. |
+| Summary (one line, keep under 250 characters) | Know at a glance which crafting materials to hoard for endgame or 1–300 profession leveling, how many you already own across alts, and what's safe to sell. For WoW Forever and Classic Era. |
 | Main category | Professions |
 | Additional categories | Bags & Inventory, Tooltip |
 | Game versions | CurseForge calls Classic Era **Classic**: tick Classic (1.15.x) and Forever (1.60.x). The packager reads `## Interface` from each TOC: 11509 for `KeepThat_Vanilla.toc`, 16001 for `KeepThat_Camelot.toc`. |
@@ -16,47 +16,79 @@ This page has the text and field values for the CurseForge and Wago projects. Th
 | Source code URL | `https://github.com/NullStatBonus/wow-keepthat` |
 | Issues URL | `https://github.com/NullStatBonus/wow-keepthat/issues` |
 | Relations | Optional: Baganator, Bagnon, EllesmereUI, Auctionator, DFL Profession Journal. Nothing is required. The Ace3 libraries are bundled. |
-| Tags | professions, crafting, materials, tooltip, bags, inventory, leveling, endgame, auction house, quality of life, classic, forever |
+| Tags | professions, crafting, materials, reagents, tooltip, bags, bank, inventory, vendor, sell, gold, alts, trade goods, leveling, endgame, auction house, quality of life, classic, forever |
 | Release type | Release (use Beta for pre-release tags) |
 | Changelog | Taken from `CHANGELOG.md` by the packager; nothing to type. |
 | Donations | none |
 
 ## Description
 
-Paste this into the description box (CurseForge and Wago both take Markdown or HTML; use the Markdown editor if offered).
+Paste this into the description box (CurseForge and Wago both take Markdown or HTML; use the Markdown editor if offered). When pasting onto CurseForge or Wago, either replace the relative `images/...` paths with `https://raw.githubusercontent.com/NullStatBonus/wow-keepthat/main/docs/images/...` (once merged to `main`) or upload the files from `docs/images/` to the project's image gallery.
 
 ---
 
-**Never sell the materials you'll need later.**
+![KeepThat — Know What to Hoard. Know What to Sell.](images/banner-hoard-vs-sell.jpg)
 
-KeepThat adds one short line to an item's tooltip when it is a material worth keeping, for endgame crafting or for leveling a profession. It works on WoW Forever and Classic Era, with no other addon needed.
+**Stop guessing which crafting materials to hoard and which to sell.**
 
-- **Endgame materials.** On by default. A tooltip reads `KeepThat: Endgame: Blacksmithing`, with "Endgame" in purple. Hold Shift to see which recipes use the item and how many each needs.
-- **Recipes you know.** Shift also shows whether you know each recipe and its color at your skill, such as `(Learned · Yellow)` (learned status on WoW Forever; Classic Era shows the color). Open a profession once and KeepThat remembers your recipes. Learned recipes come first; you can change the order.
-- **Leveling materials.** Off by default. Turn them on and the tooltip reads `KeepThat: Leveling: Tailoring`, with "Leveling" in green. Hold Shift to see how many to keep.
-- **Counts that fit you.** If you know the profession, the count runs from your current skill to 300. When the guides disagree, you see a range, such as `40-55`.
-- **Materials made from other materials.** If a bar is made from ore, the ore is marked too, and the tooltip says what it is used to make.
-- **Several professions.** One line lists them, with `+N` when there are more than two.
-- **Stock across characters.** The tooltip shows what you own on all your characters on the same realm and faction (bags, bank and mailbox), such as `55 owned`; Shift lists each character. Auctionator lists only buy what that total does not cover. The guild bank is never counted.
-- **Loot toast.** Off by default. A small pop-up when you loot a marked material, with neutral item names and labeled category colors. It plays a game sound you choose (auction house opening by default, or None). Adjust background and text opacity independently, change scale, preview it, and move its locked or unlocked anchor with Done/Cancel.
-- **Icon tint.** Off by default. Colors the icon of marked items in your bags, bank and merchant windows, including the buyback tab.
-- **Your choice, item by item.** The Materials page lists every material by profession, with a colored square for endgame or leveling. Turn any one off, and copy its Wowhead links with one click.
+When your bags and bank fill up with ore, herbs, leather, cloth, and elemental drops, KeepThat tells you at a glance what is worth keeping for level 60 endgame crafting or 1–300 profession leveling, how much you already own across your alts, and what is safe to offload. Works on **WoW Forever** and **Classic Era**, with no other addon required.
 
-**Where the lists come from.** Classic Era uses wow-professions.com and Wowhead. WoW Forever uses Metabot and RankedBoost. If you have DFL Profession Journal, its route counts as one more guide.
+### Hoard vs. sell at a glance
 
-**Works with your other addons (WoW Forever only in this version).** Baganator, Bagnon and EllesmereUI Bags show the icon tint. Auctionator can get a shopping list of the materials you still need for one profession. You can turn on a cost estimate for the leveling list, from Auctionator's last scan, on the profession page and in the Shift tooltip. DFL Profession Journal adds its counts. If one is missing or changes, KeepThat turns that part off and keeps working. On Classic Era, these are not available yet.
+![KeepThat — Hoard vs. Sell at a Glance](images/guide-hoard-vs-sell.jpg)
 
-Search the materials pages by item name, or use `/kt find <name>` to jump to a single match or list matching paths.
+| What you see | What it means |
+| --- | --- |
+| **Purple (`Endgame`)** | Used for level 60 raid consumables, BiS crafted gear, or their raw inputs (such as ore for bars). **Hoard it—or list it on the AH, not at a vendor.** |
+| **Green (`Leveling`)** | Needed by 1–300 profession guides from your current skill. **Hoard until your `owned` count across alts hits the range, then sell the surplus.** |
+| **No KeepThat tag** | Not on any active endgame or leveling list. **Safe to vendor or sell.** |
 
-**Start:** type `/kt` to open the settings.
+### Who it's for
+
+- **Levelers with full bags:** Instantly see whether a random drop is worth bank space or safe to vendor.
+- **Gatherers & AH sellers:** Even if you don't craft, spot high-demand materials that crafters and raiders buy so you list them on the AH instead of vendoring them.
+- **Profession levelers:** Track how many mats you still need from your current skill to 300, estimate the gold cost with Auctionator, and export a one-click shopping list for only what you're missing.
+- **Altaholics & bank-alt managers:** See your combined stock across bags, bank, and mailbox on the same realm and faction so you stop over-hoarding.
+
+### Quick start
+
+1. **Install and hover any material** to see endgame tags right away. Hold **Shift** for recipes, quantities, and your alt stock.
+2. **Type `/kt`** if you are leveling professions or clearing bags often:
+   - Turn on **Leveling materials** to mark 1–300 guide materials.
+   - Turn on **Icon tint** to highlight keepers right in your bags, bank, and vendor buyback tab.
+
+### Features
+
+![Spot Keepers Instantly — Bags, Tooltips & Alt Stock](images/showcase-bag-and-tooltip.jpg)
+
+- **Endgame materials (on by default):** Tooltips show `KeepThat: Endgame: Blacksmithing`, with "Endgame" in purple. Hold **Shift** to see which recipes use the item and how many each needs.
+- **Raw inputs included:** If a bar is made from ore, the ore is marked too, and Shift tells you what it builds into.
+- **Recipes you know:** Hold **Shift** to see whether you know each recipe and its skill color, such as `(Learned · Yellow)` (learned status on WoW Forever; Classic Era shows the skill color). Open a profession window once and KeepThat remembers your recipes.
+- **Leveling materials (off by default):** Turn them on to see `KeepThat: Leveling: Tailoring` in green, with counts tailored from your current skill to 300. When guides disagree, you see a range such as `40-55`.
+- **Stock across characters:** Tooltips show your combined total across bags, bank, and mailbox on the same realm and faction (`55 owned`), and Shift breaks it down per character—so you know when you have enough and can sell the rest. Auctionator lists only buy what your total doesn't cover. The guild bank is never counted.
+- **Icon tint (off by default):** Lightly tints marked items in your bags, bank, and merchant window—including the **buyback tab**, so you can catch a valuable mat you sold by mistake.
+- **Loot toast (off by default):** A small pop-up when you loot a marked material, showing the item icon, count, and whether it's for endgame or leveling. Plays a customizable game sound (auction house opening by default, or None). Adjust background and text opacity separately, scale it, preview it, and drag it anywhere on your screen before locking it in place.
+- **Your choice, item by item:** Browse all materials by profession on the Materials page, turn any item on or off, search by name (or `/kt find <name>`), and copy Wowhead links with one click.
+
+**Professions covered:** Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Cooking, First Aid, and Mining (smelting).
+
+**Where the lists come from:** Classic Era uses wow-professions.com and Wowhead. WoW Forever uses Metabot and RankedBoost. If you have DFL Profession Journal installed, its route counts as one more guide.
+
+**Optional addon integrations (WoW Forever):**
+- **Baganator, Bagnon, and EllesmereUI Bags:** Show the icon tint directly in your bag addon.
+- **Auctionator:** Export a shopping list of only the materials you still need for a profession, and optionally show a gold cost estimate for leveling materials (from Auctionator's last scan) on profession pages and in the Shift tooltip.
+- **DFL Profession Journal:** Adds its leveling route and counts alongside the built-in guides.
+
+If any optional addon is missing or changes, KeepThat turns off only that integration and keeps working with no errors. (Integrations are not yet available on Classic Era; Blizzard bags and bank tinting still work there.)
+
+**Try it out:** Type `/kt` to open settings, `/kt demo` to preview sample toasts, tooltips, and bag tints without touching your real settings, or `/kt help` to see all commands.
 
 **Good to know**
 
 - Counts follow the free guides above. Your own route may need more or less, so a range shows how much the guides agree.
-- WoW Forever uses the Classic Era endgame lists for now. They will change as Forever's new content and guides settle.
-- Stock counts a character after it logs in once and you open its bank and mailbox there. Only your characters on the same realm and faction are counted. `/kt status stock` lists what is missing.
-- Settings are shared by your whole account. You can switch one character to its own settings on the Advanced page.
-- If another addon changes and KeepThat can't work with it, KeepThat turns off only that part and says why on the Integrations page.
+- WoW Forever uses the Classic Era endgame lists for now. They will update as Forever's new content and guides settle.
+- Cross-character stock counts a character after it logs in once and you open its bank and mailbox there. Only characters on the same realm and faction are counted. `/kt status stock` lists any missing banks or mailboxes.
+- Settings are shared across your whole account by default. You can switch any character to its own settings on the Advanced page.
 
 **Problems?** Type `/kt debug on`, repeat what went wrong, then type `/kt log`. Copy the report and send it with your client (Classic Era or Forever).
 
@@ -64,13 +96,21 @@ Free and open source (MIT). The Ace3 libraries in the addon keep their own licen
 
 ---
 
+## Store images
+
+Ready-to-upload promotional graphics in `docs/images/`:
+
+1. **Hero banner** — [`images/banner-hoard-vs-sell.jpg`](images/banner-hoard-vs-sell.jpg) (CurseForge/Wago header and gallery lead)
+2. **Hoard vs. sell visual guide** — [`images/guide-hoard-vs-sell.jpg`](images/guide-hoard-vs-sell.jpg) (3-panel Endgame / Leveling / No Tag overview)
+3. **Bag & Shift tooltip showcase** — [`images/showcase-bag-and-tooltip.jpg`](images/showcase-bag-and-tooltip.jpg) (tinted bag grid + recipes and cross-character stock)
+
 ## Screenshots to capture
 
-1. An endgame tooltip line, and the same item with Shift held.
-2. A leveling tooltip with a count and range.
-3. Bags with the icon tint on.
-4. A material page (Materials > Blacksmithing > Thorium Bar).
-5. A loot toast.
+1. Bags or vendor window with **Icon tint** on, showing keepers highlighted next to unmarked vendor trash.
+2. An endgame tooltip line, and the same item with **Shift** held (recipes + alt stock).
+3. A leveling tooltip with a count, range, and `owned` total showing when you have enough.
+4. A material page (`Materials > Blacksmithing > Thorium Bar`).
+5. A loot toast pop-up.
 
 ## After creating the projects
 
@@ -80,5 +120,3 @@ Put both IDs in both TOC files (`## X-Curse-Project-ID`, `## X-Wago-ID`). With t
 
 1. Check the Game versions row still matches the `## Interface` values in both TOCs.
 2. Skim the description against `README.md` and the specs; update both if the features changed.
-
-Use `/kt demo` for three synthetic toasts, a mouse tooltip and an isolated tint, or `/kt preview` to choose one sample. Samples leave real loot state and settings intact. `/kt help` groups the commands, and `/kt status` reports your current scope and settings.
