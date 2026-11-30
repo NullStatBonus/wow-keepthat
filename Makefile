@@ -1,6 +1,8 @@
 .PHONY: test test-lua test-py test-ct check catalog plan
 
+# test also runs the ct tests when the CheckThat tools are found (CT, default ct), and says so when it skips them.
 test: test-lua test-py
+	@if command -v $(firstword $(CT)) >/dev/null 2>&1; then $(MAKE) --no-print-directory test-ct; else echo "test: skipping test-ct ($(CT) not found)"; fi
 
 # luajit tests/run.lua [pattern] runs a subset, e.g. luajit tests/run.lua core
 test-lua:
@@ -18,23 +20,24 @@ catalog:
 
 # The checks before a tester runs the in-game test plan, with the installed CheckThat tools: validate, compile to
 # build/<plan>.ct, replay-flow, lines and offline. Install them once with `make install-skill BIN_DIR=$$HOME/bin`
-# in CheckThat (its docs/skills.md), or set CT=<path to ct>. Not part of test or check: CI has no CheckThat.
+# in CheckThat (its docs/skills.md), or set CT=<command>, such as CT="python3 .checkthat/tools/ct.py" (CI does this).
+# Not part of check.
 CT ?= ct
 PLANS := plans/keepthat.yaml plans/keepthat.data.yaml
 plan:
-	@command -v "$(CT)" >/dev/null 2>&1 || { echo "plan: no CheckThat tools ($(CT) not found); install them with make install-skill BIN_DIR=\$$HOME/bin in CheckThat, or set CT=<path to ct>" >&2; exit 1; }
+	@command -v $(firstword $(CT)) >/dev/null 2>&1 || { echo "plan: no CheckThat tools ($(CT) not found); install them with make install-skill BIN_DIR=\$$HOME/bin in CheckThat, or set CT=<path to ct>" >&2; exit 1; }
 	@mkdir -p build
 	@for p in $(PLANS); do n=$$(basename $$p .yaml); \
-		"$(CT)" validate $$p --addon-src KeepThat && \
-		"$(CT)" compile $$p -o build/$$n.ct && \
-		"$(CT)" replay-flow $$p && \
-		"$(CT)" lines $$p --addon-src KeepThat --strict || exit 1; done
-	@"$(CT)" offline plans/keepthat.yaml --addons . --client both
+		$(CT) validate $$p --addon-src KeepThat && \
+		$(CT) compile $$p -o build/$$n.ct && \
+		$(CT) replay-flow $$p && \
+		$(CT) lines $$p --addon-src KeepThat --strict || exit 1; done
+	@$(CT) offline plans/keepthat.yaml --addons . --client both
 
 # ct test: whole-addon tests in CheckThat's fake client, on both clients.
 test-ct:
-	@command -v "$(CT)" >/dev/null 2>&1 || { echo "test-ct: no CheckThat tools ($(CT) not found)" >&2; exit 1; }
-	@"$(CT)" test KeepThat --tests tests/ct
+	@command -v $(firstword $(CT)) >/dev/null 2>&1 || { echo "test-ct: no CheckThat tools ($(CT) not found)" >&2; exit 1; }
+	@$(CT) test KeepThat --tests tests/ct
 
 # The same checks the release workflow runs.
 check:

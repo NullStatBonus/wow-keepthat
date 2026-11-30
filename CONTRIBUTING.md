@@ -14,12 +14,18 @@ Thanks for helping. KeepThat is a WoW Classic addon (Lua) that adds a short tool
 2. Install [LuaJIT](https://luajit.org) and Python 3, then run from the repository root:
 
    ```
-   make test     # LuaJIT tests plus Python tests
+   make test     # LuaJIT tests plus Python tests, and ct test when the CheckThat tools (ct) are found
    make check    # TOC, embeds and version checks; CI and the release workflow run the same
-   make plan     # check the in-game test plan with the installed CheckThat tools (ct; see docs/test-plan.md)
+   make plan     # check the in-game test plans with the installed CheckThat tools (ct; see docs/test-plan.md); CI runs it too
    ```
 
 3. In game, `/reload` after a change, and `/console scriptErrors 1` so errors show as popups.
+
+### Raise the CheckThat pin
+
+CI and the release workflow check out CheckThat at a commit pinned in `.github/workflows/ci.yml` and `release.yml` (`ref:`), and run `make test` and `make plan` with `CT="python3 .checkthat/tools/ct.py"`. The pin is a commit, not a tag, because CheckThat tags a release only when its addon code changes.
+
+Raise it in both files, to the same commit, when this repository needs a newer `ct test` or fake-client feature, or when the contract in CheckThat's `docs/agent-integration.md` moves. Check it first: clone CheckThat at that commit outside this repository, then run `make test CT="python3 <clone>/tools/ct.py"` and the same for `make plan`.
 
 ## How changes are made
 
