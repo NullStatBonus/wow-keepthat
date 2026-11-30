@@ -1,8 +1,12 @@
 # KeepThat
 
+![KeepThat — Know What to Hoard. Know What to Sell.](docs/images/banner-hoard-vs-sell.jpg)
+
 Know at a glance which crafting materials to **hoard** for level 60 endgame crafting or 1–300 profession leveling, how many you already own across your alts, and what is **safe to sell**. For **WoW Forever** and **Classic Era**.
 
 ## Hoard vs. sell at a glance
+
+![KeepThat — Hoard vs. Sell at a Glance](docs/images/guide-hoard-vs-sell.jpg)
 
 | What you see | What it means |
 | --- | --- |
@@ -28,6 +32,8 @@ Know at a glance which crafting materials to **hoard** for level 60 endgame craf
 **Professions covered:** Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Cooking, First Aid, and Mining (smelting).
 
 ## What it does
+
+![Spot Keepers Instantly — Bags, Tooltips & Alt Stock](docs/images/showcase-bag-and-tooltip.jpg)
 
 - **Endgame materials** (on by default): materials for raid and dungeon consumables, best-in-slot crafted gear, and other crafts that guides call essential at level 60. Raw inputs that make them are marked too, for example Thorium Ore because it makes Thorium Bar for Arcanite Bar.
 - **Leveling materials** (off by default): materials the common free leveling guides use to take a profession from 1 to 300. The count is what the guides need from your current skill to 300. When the guides differ, it shows a range to keep on hand, such as `40-55`, so you know when to stop hoarding and sell the rest.
