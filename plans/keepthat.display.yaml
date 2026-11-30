@@ -59,7 +59,7 @@ sections:
     call:
       addon: KeepThat
       entry: version
-    timeout: 30
+    timeout: 10
     assertions:
     - kind: fact
       source: facts

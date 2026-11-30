@@ -361,6 +361,7 @@ Wording is fixed: a reword is a plan change (`plans/keepthat*.yaml`). `ct lines 
 
 | Line | Written | Plan step |
 | --- | --- | --- |
+| `[tooltip] hooked <path>` (`postcall` or `settitem`) | once at login, when the item tooltips are hooked | kt.s14.1 |
 | `[tooltip] line added <itemID> via <path>` (`postcall` or `settitem`) | once per item and path per session | kt.s14.1, kt.s2.1, s2.3, s2.4 (diagnostic) |
 | `[tooltip] line skipped <itemID>: already on this tooltip` | once per item per session | kt.s2.2 (diagnostic) |
 | `[toast] shown <itemID>` | a toast is shown | kt.s3.1 |

@@ -162,6 +162,7 @@ ns.Start(function(addon)
         fail("no item tooltip hook on this client")
         return
     end
+    if ns.Log and ns.Log.Record then ns.Log.Record("tooltip", "hooked " .. path) end
     addon:RegisterEvent("MODIFIER_STATE_CHANGED", Tooltip.OnModifier)
 end)
 

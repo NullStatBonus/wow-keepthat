@@ -58,7 +58,7 @@ sections:
     call:
       addon: KeepThat
       entry: version
-    timeout: 30
+    timeout: 10
     assertions:
     - kind: fact
       source: facts
@@ -107,6 +107,7 @@ sections:
       pattern: ^%[options%] opened home$
       scope: attempt
       label: KeepThat opened its window on Home
+    timeout: 10
   - id: kt.s6.2
     title: Options launcher
     action:

@@ -3,18 +3,17 @@ kind: plan
 addon: KeepThat
 title: KeepThat foundation plan
 purpose: foundation
-preamble: 'The release gate. One character of any class and level, in a capital city with a trade supplies vendor,
-  on one client at a time. Run the steps in order: the first two change two settings the later steps use. Everything
-  that needs a profession, loot, a bank, a mailbox, another addon or a fight is in the feature plans: |cff99ccffkeepthat.display.yaml|r
-  (tooltip extras, loot toast, icon tint in bags, bank and bag addons), |cff99ccffkeepthat.settings.yaml|r (settings
-  window, Move mode, demo) and |cff99ccffkeepthat.data.yaml|r (Auctionator, Profession Journal, leveling, recipes,
-  stock). Run them when those features change.
+preamble: 'The release gate: does KeepThat work at all? One character of any class, anywhere in the world, on each
+  client. Every check after setup records by itself within 10 seconds, and none needs a vendor, a bank, loot or
+  a profession. It proves that KeepThat loads, keeps its saved settings across a reload, hooks the game, opens its
+  window and ships the right data. It does not prove what is drawn: that is in the feature plans |cff99ccffkeepthat.display.yaml|r
+  (tooltip, toast, icon tint), |cff99ccffkeepthat.settings.yaml|r (settings window, Move mode, demo) and |cff99ccffkeepthat.data.yaml|r
+  (Auctionator, Profession Journal, leveling, recipes, stock). Run them when those features change.
 
 
-  Before the checks, press Run on the first setup step to turn on the debug log. After the checks, type |cff99ccff/kt
-  log|r, press Ctrl+A and Ctrl+C, and give the reviewer the copied report. Or copy |cff99ccffKeepThat.lua|r from
-  |cff99ccffWTF/Account/<account>/SavedVariables|r and say where it is. Run the checks on WoW Forever and on Classic
-  Era unless a step says otherwise.'
+  Press Run on the setup step first. After the checks, type |cff99ccff/kt log|r, press Ctrl+A and Ctrl+C, and give
+  the reviewer the copied report. Or copy |cff99ccffKeepThat.lua|r from |cff99ccffWTF/Account/<account>/SavedVariables|r
+  and say where it is.'
 logs:
   debug:
     global: KeepThatDB
@@ -112,7 +111,7 @@ sections:
     call:
       addon: KeepThat
       entry: version
-    timeout: 30
+    timeout: 10
     assertions:
     - kind: fact
       source: facts
@@ -150,63 +149,60 @@ sections:
       absent: true
       diagnostic: true
       label: CheckThat recorded no Lua error from KeepThat
+    - kind: log
+      source: debug
+      pattern: '^%[checkthat%] entries registered: %d+$'
+      scope: attempt
+      label: 'The debug setting survived the reload: KeepThat wrote its login line after it'
 - id: s14
-  title: Tooltip
+  title: Tooltip hook
   steps:
   - id: kt.s14.1
-    title: Tooltip line on a real item
+    title: Tooltip hook is installed
+    auto: true
+    timeout: 10
     covers:
-    - One short line per marked item
     - Works wherever item tooltips appear
     action:
       kind: manual
-      text:
-      - Press Run to open KeepThat, then tick Leveling materials on Home.
-      - Open a trade supplies vendor in a capital city.
-      - Hover Crystal Vial in the vendor window.
-      commands:
-      - /kt
-    expect:
-    - The tooltip has exactly one KeepThat line.
-    - The line names the profession that needs the material.
+      text: CheckThat checks that KeepThat hooked the item tooltips of this client.
+    expect: KeepThat hooked the item tooltips of this client.
     verify:
-    - player
     - assertions
     assertions:
     - kind: log
       source: debug
-      pattern: ^%[tooltip%] line added %d+ via %a+$
-      scope: attempt
-      label: KeepThat added its tooltip line through the hook of this client
+      pattern: ^%[tooltip%] hooked %a+$
+      scope: session
+      label: KeepThat hooked the item tooltips (postcall on Forever, settitem on Classic Era)
 - id: s15
-  title: Icon tint
+  title: Icon tint hooks
   steps:
   - id: kt.s15.1
-    title: Icon tint on a vendor page
+    title: Bag and vendor hooks are installed
+    auto: true
+    timeout: 10
     covers:
     - Tint marked item icons
     action:
       kind: manual
-      text:
-      - Press Run to open KeepThat, then turn on Icon mask.
-      - Open the same vendor and look at its first page.
-      commands:
-      - /kt
-    expect:
-    - Crystal Vial and the other marked materials are tinted.
-    - Unmarked items are not tinted.
-    - Stack counts and borders stay readable.
+      text: CheckThat checks that KeepThat hooked the default bags and the vendor window.
+    expect: KeepThat hooked the default bags and the vendor window.
     verify:
-    - player
     - assertions
     assertions:
     - kind: log
       source: debug
-      pattern: ^%[merchant%] tinted [1-9]%d* of %d+ on page %d+$
-      scope: attempt
-      label: KeepThat tinted the marked items on the vendor page
+      pattern: '^%[blizzard%] hooked '
+      scope: session
+      label: KeepThat hooked the default bags
+    - kind: log
+      source: debug
+      pattern: '^%[merchant%] hooked '
+      scope: session
+      label: KeepThat hooked the vendor window
 - id: s16
-  title: Settings
+  title: Settings window
   steps:
   - id: kt.s16.1
     title: Settings window opens
@@ -227,22 +223,7 @@ sections:
       pattern: ^%[options%] opened home$
       scope: attempt
       label: KeepThat opened its window on Home
-  - id: kt.s16.2
-    title: Settings survive a reload
-    action:
-      kind: manual
-      text:
-      - Press Run to reload the game.
-      - Press Run to open KeepThat.
-      commands:
-      - /reload
-      - /kt
-    expect:
-    - Leveling materials is still ticked on Home.
-    - Icon mask is still on.
-    verify:
-    - player
-    reload: after_action
+    timeout: 10
 - id: s17
   title: Shipped data
   steps:
@@ -260,7 +241,7 @@ sections:
       entry: classify
       args:
       - 12360
-    timeout: 30
+    timeout: 10
     assertions:
     - kind: fact
       source: facts

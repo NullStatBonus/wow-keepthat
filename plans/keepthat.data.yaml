@@ -59,7 +59,7 @@ sections:
     call:
       addon: KeepThat
       entry: version
-    timeout: 30
+    timeout: 10
     assertions:
     - kind: fact
       source: facts
@@ -91,7 +91,6 @@ sections:
   steps:
   - id: kt.s5.1
     title: Auctionator export
-    auto: true
     covers:
     - Export a shopping list for a profession
     - Only what is still needed
@@ -104,6 +103,7 @@ sections:
     - 'Auctionator''s Shopping tab has a list named KeepThat: Tailoring Leveling.'
     - The list includes a Tailoring material you still need.
     verify:
+    - player
     - assertions
     assertions:
     - kind: log
@@ -130,7 +130,6 @@ sections:
     - player
   - id: kt.s5.3
     title: Leveling cost estimate
-    auto: true
     covers:
     - Estimated cost of the leveling materials
     - Estimate leveling cost setting
@@ -144,6 +143,7 @@ sections:
     - Above the Shopping list section, a gold amount from Auctionator shows.
     - The amount says At least when some prices are missing.
     verify:
+    - player
     - assertions
     reviewer: '[auctionator] estimate on, then [auctionator] estimate tailoring: <copper> copper, <n> priced, <n>
       unknown. If it fails, /kt probe shows "present  GetAuctionPriceByItemID(14047) = <a number>" under "Auctionator
@@ -185,7 +185,6 @@ sections:
   steps:
   - id: kt.s8.1
     title: Bank and mailbox are counted
-    auto: true
     covers:
     - Sources read while open
     - Readings replace whole containers
@@ -199,6 +198,7 @@ sections:
       - /kt status stock
     expect: Chat does not list this character as not counted.
     verify:
+    - player
     - assertions
     reviewer: 'under Stock: in the report, the missing = line does not name this character.'
     assertions:
@@ -272,10 +272,10 @@ sections:
       commands:
       - /reload
     expect: KeepThat reads the real skill rank while the header is collapsed.
-    auto: true
     covers:
     - Count to keep
     verify:
+    - player
     - assertions
     reload: after_action
     reviewer: '[skills] cooking=54; collapsed headers: Secondary Skills (your profession and rank).'
@@ -296,10 +296,10 @@ sections:
     expect:
     - Its materials leave the KeepThat lists when it is off.
     - They come back when it is on, with no reload.
-    auto: true
     covers:
     - Profession Journal adds to the sources when installed
     verify:
+    - player
     - assertions
     reviewer: '[professionjournal] off: 0 materials listed, then [professionjournal] on: N materials listed (...)
       with N above 0.'
@@ -336,10 +336,10 @@ sections:
       commands:
       - /reload
     expect: KeepThat remembers your Tailoring recipes.
-    auto: true
     covers:
     - Knowledge is recorded when the profession window opens
     verify:
+    - player
     - assertions
     assertions:
     - kind: log
