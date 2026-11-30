@@ -4,7 +4,7 @@ The in-game test plan is a set of four plans. [`plans/keepthat.yaml`](../plans/k
 
 "Test plan check 4.1" in the code and docs means step `kt.s4.1`; "section 4" means section `s4`. `tests/test_plan.lua` fails when such a reference names a step the plan does not have.
 
-Each plan starts with a version step (`kt.s1.1`, `kt.s12.1`, `kt.s20.1`, `kt.s22.1`) that checks the KeepThat version through the `version` entry, and ends with an automatic no-Lua-error step (`kt.s11.1`, `kt.s13.1`) that checks the whole run. Raise the version value (702 for 0.7.2) in the version step and in the `offline:` `version` call at every release. Steps marked `auto: true` record their result from KeepThat's debug lines, facts and entries, with no player judgment. The plan's `offline:` block calls the entries in CheckThat's fake client (`ct offline`); `docs/contracts.md` ("CheckThat", "Fake client limits") says what the fake client cannot load yet.
+Each plan starts with a version step (`kt.s1.1`, `kt.s12.1`, `kt.s20.1`, `kt.s22.1`) that checks the KeepThat version through the `version` entry, and ends with an automatic no-Lua-error step (`kt.s11.1`, `kt.s13.1`) that checks the whole run. Raise the version value (703 for 0.7.3) in the version step and in the `offline:` `version` call at every release. Steps marked `auto: true` record their result from KeepThat's debug lines, facts and entries, with no player judgment. The plan's `offline:` block calls the entries in CheckThat's fake client (`ct offline`); `docs/contracts.md` ("CheckThat", "Fake client limits") says what the fake client cannot load yet.
 
 To run it, with the CheckThat skills installed (`make install-skill BIN_DIR=$HOME/bin` in the CheckThat checkout, so `ct` is on your PATH):
 

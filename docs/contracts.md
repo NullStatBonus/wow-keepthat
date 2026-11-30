@@ -387,5 +387,5 @@ Wording is fixed: a reword is a plan change (`plans/keepthat*.yaml`). `ct lines 
 
 - `ct offline` follows `embeds.xml` and accepts `covers:`: AceAddon, AceDB and the Gate start, and the plan's 7 offline steps pass as written.
 - `ct offline` reads `offline.toc` and `offline.tocs` as paths from the repository root (`KeepThat/KeepThat_Vanilla.toc`), so run it with `--addons .`; the block works in any clone. It declares level 7 and passes on both clients (`make plan`).
-- The fake client reads the TOC version, so the `version` entry returns 702 for 0.7.2 there; the offline step expects that value.
+- The fake client reads the TOC version, so the `version` entry returns 703 for 0.7.3 there; the offline step expects that value.
 - `ct replay-flow` needs no hooks file: it writes the lines and facts each step expects itself ("evidence assumed": 5, 7, 5 and 4 to 11 checks in the four plans). It proves the plan flow, not that KeepThat writes them; `ct lines --addon-src KeepThat` proves that (5, 7, 6 and 14 found, 0 missing).
