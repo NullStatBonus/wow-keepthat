@@ -35,6 +35,13 @@ local function color(kind)
     return colors[kind] or WHITE
 end
 
+-- "hooked" while the item tooltips are hooked and working, "failed" after an error turned the line off,
+-- "none" when this client gave no hook (the CheckThat hooks entry reads it).
+function Tooltip.State()
+    if disabled then return "failed" end
+    return Tooltip.path and "hooked" or "none"
+end
+
 local function fail(err)
     disabled = true
     if ns.Log then ns.Log.Failure("tooltip", err) end

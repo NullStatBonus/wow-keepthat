@@ -81,3 +81,34 @@ ct.test("the Profession Journal toggle reports pj.listed", function(ctx)
     ctx.ns.ProfessionJournal.LogToggle()
     ctx.same(ctx.reports(), { "[KeepThat] pj.listed=0" }, "nothing listed from an empty Profession Journal")
 end)
+
+ct.test("the hooks and failures entries read live state", function(ctx)
+    login(ctx)
+    ctx.eq(ctx.entry("hooks"), "tooltip:hooked;blizzard:working;merchant:working", "every hook is in place")
+    -- The fake client has no Settings category, so the options starter fails there: the entry must list it.
+    local before = ctx.entry("failures")
+    ctx.eq(before == "none" or before == "start", true, "failures lists only what failed: " .. tostring(before))
+    ctx.ns.Log.Failure("probe", "boom")
+    ctx.eq(ctx.entry("failures"):find("probe", 1, true) ~= nil, true, "a new failure is listed")
+end)
+
+ct.test("demo and window refuse outside a run and act during one", function(ctx)
+    login(ctx)
+    ctx.eq(ctx.entry("demo"), "refused: no run", "demo without a run")
+    ctx.eq(ctx.entry("window"), "refused: no run", "window without a run")
+    ctx.run("start", { plan = "KeepThat" })
+    local seen = ctx.entry("demo")
+    ctx.eq(seen:find("^toasts:%d;tooltip:%a+;tint:%a+$") ~= nil, true, "demo says what it showed: " .. tostring(seen))
+    local win = ctx.entry("window")
+    ctx.eq(win == "shown:home" or win == "hidden", true, "window says what it showed: " .. tostring(win))
+end)
+
+ct.test("a login writes a line that differs every time", function(ctx)
+    ctx.ns.addon.db.profile.debug = true
+    ctx.reload()
+    ctx.fire("PLAYER_LOGIN")
+    local log = KeepThatDB.global.log
+    local found
+    for _, line in ipairs(log) do if line:find("^%[core%] login %d+%.%d+%.%d+ %a+ session=%d+$") then found = line end end
+    ctx.eq(found ~= nil, true, "the login line is in the log")
+end)

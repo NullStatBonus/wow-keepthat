@@ -1068,12 +1068,21 @@ function Options.MaterialsLauncher()
     return g
 end
 
+-- True while the KeepThat window is on screen (the CheckThat window entry reads it).
+function Options.IsOpen()
+    local dialog = LibStub("AceConfigDialog-3.0")
+    local widget = dialog.OpenFrames and dialog.OpenFrames[APP]
+    local frame = widget and widget.frame
+    return frame ~= nil and frame:IsShown() == true
+end
+
 function Options.Open(pageName)
-    if ns.Log then ns.Log.Record("options", "opened " .. (pageName or "home")) end
     local dialog = LibStub("AceConfigDialog-3.0")
     Options.CollapseMaterials(dialog)
     dialog:Open(APP)
     dialog:SelectGroup(APP, pageName or "home")
+    -- After the dialog opened, so the line is never written for a window that did not show.
+    if ns.Log then ns.Log.Record("options", "opened " .. (pageName or "home")) end
     pcall(Options.UpdateFooter)
 end
 

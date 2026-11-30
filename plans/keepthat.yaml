@@ -3,10 +3,10 @@ kind: plan
 addon: KeepThat
 title: KeepThat foundation plan
 purpose: foundation
-preamble: 'The release gate: does KeepThat work at all? One character, anywhere, on each client. Press Run on the
-  setup step, then wait: the other checks record by themselves within 10 seconds. Drawing, loot, vendors, banks
-  and other addons are in the feature plans |cff99ccffkeepthat.display.yaml|r, |cff99ccffkeepthat.settings.yaml|r
-  and |cff99ccffkeepthat.data.yaml|r. Run them when those features change.
+preamble: 'The release gate: does KeepThat work at all? One character, anywhere, out of combat, on each client.
+  Press Run on the setup step and wait for the reload. The other checks record by themselves within 10 seconds.
+  Real loot, tooltips on real items, vendors and other addons are in the feature plans |cff99ccffkeepthat.display.yaml|r,
+  |cff99ccffkeepthat.settings.yaml|r and |cff99ccffkeepthat.data.yaml|r.
 
 
   After the checks, type |cff99ccff/kt log|r, press Ctrl+A and Ctrl+C, and give the reviewer the copied report.'
@@ -101,7 +101,7 @@ sections:
     action:
       kind: manual
       text: CheckThat reads the KeepThat version.
-    expect: The KeepThat version is 0.7.2 or newer. If the step fails, copy KeepThat 0.7.2 into the game again.
+    expect: The KeepThat version is the one under test.
     verify:
     - assertions
     call:
@@ -116,23 +116,20 @@ sections:
       op: ge
       value: 702
       label: KeepThat is 0.7.2 or newer
-    - kind: log
-      source: debug
-      contains: '[checkthat] entries registered:'
-      scope: session
-      diagnostic: true
     notes: The entry returns major*10000 + minor*100 + patch, so 0.7.2 is 702.
   - id: kt.s1.2
-    title: Lua errors and debug log
+    title: Debug log on and reload
     action:
       kind: manual
-      text: Press Run to turn on Lua errors and the KeepThat debug log, and reload.
+      text:
+      - Press Run to turn on Lua errors and the KeepThat debug log, and reload.
+      - Wait until the game has loaded again.
       commands:
       - /console scriptErrors 1
       - /kt debug on
       - /reload
     expect:
-    - KeepThat loads again.
+    - The game reloads.
     - No error window appears.
     verify:
     - player
@@ -140,71 +137,43 @@ sections:
     reload: after_action
     assertions:
     - kind: log
+      source: debug
+      pattern: ^%[core%] login %d+%.%d+%.%d+ %a+ session=%d+$
+      scope: attempt
+      label: KeepThat logged its login after the reload, so the saved debug setting survived
+    - kind: log
       source: errors
       pattern: '%[KeepThat%]'
       absent: true
       diagnostic: true
       label: CheckThat recorded no Lua error from KeepThat
-    - kind: log
-      source: debug
-      pattern: '^%[checkthat%] entries registered: %d+$'
-      scope: attempt
-      label: 'The debug setting survived the reload: KeepThat wrote its login line after it'
-- id: s14
+- id: s24
   title: Game hooks
   steps:
-  - id: kt.s14.1
+  - id: kt.s24.1
     title: KeepThat is hooked into the game
     auto: true
     timeout: 10
+    action:
+      kind: manual
+      text: CheckThat asks KeepThat which game hooks it holds.
+    expect: KeepThat holds the item tooltip, bag and vendor hooks.
+    verify:
+    - assertions
+    call:
+      addon: KeepThat
+      entry: hooks
+    assertions:
+    - kind: fact
+      source: facts
+      addon: KeepThat
+      key: entry.hooks
+      op: eq
+      value: tooltip:hooked;blizzard:working;merchant:working
+      label: KeepThat holds the tooltip, bag and vendor hooks
     covers:
     - Works wherever item tooltips appear
     - Tint marked item icons
-    action:
-      kind: manual
-      text: CheckThat checks that KeepThat hooked the item tooltips, the default bags and the vendor window.
-    expect: KeepThat hooked the item tooltips, the default bags and the vendor window.
-    verify:
-    - assertions
-    assertions:
-    - kind: log
-      source: debug
-      pattern: ^%[tooltip%] hooked %a+$
-      scope: session
-      label: KeepThat hooked the item tooltips (postcall on Forever, settitem on Classic Era)
-    - kind: log
-      source: debug
-      pattern: '^%[blizzard%] hooked '
-      scope: session
-      label: KeepThat hooked the default bags
-    - kind: log
-      source: debug
-      pattern: '^%[merchant%] hooked '
-      scope: session
-      label: KeepThat hooked the vendor window
-- id: s16
-  title: Settings window
-  steps:
-  - id: kt.s16.1
-    title: Settings window opens
-    auto: true
-    covers:
-    - Settings pages
-    action:
-      kind: manual
-      text: Press Run to open KeepThat.
-      commands:
-      - /kt
-    expect: The KeepThat window opens on Home.
-    verify:
-    - assertions
-    assertions:
-    - kind: log
-      source: debug
-      pattern: ^%[options%] opened home$
-      scope: attempt
-      label: KeepThat opened its window on Home
-    timeout: 10
 - id: s18
   title: Demo
   steps:
@@ -212,28 +181,69 @@ sections:
     title: Demo shows the key systems
     auto: true
     timeout: 10
-    covers:
-    - Broad synthetic demo
     action:
       kind: manual
-      text: Press Run to show the KeepThat demo.
-      commands:
-      - /kt demo
+      text: CheckThat starts the KeepThat demo.
     expect:
-    - Three labeled sample toasts appear and the toast sound plays.
-    - A sample item tooltip appears.
-    - A sample tint appears.
+    - Three sample toasts appear.
+    - A sample item tooltip appears at the cursor.
+    - A sample tint appears in the middle of the screen.
     - The toasts and the tint go away by themselves.
     verify:
     - assertions
+    call:
+      addon: KeepThat
+      entry: demo
     assertions:
+    - kind: fact
+      source: facts
+      addon: KeepThat
+      key: entry.demo
+      op: eq
+      value: toasts:3;tooltip:true;tint:true
+      label: The demo has three toasts, the tooltip and the tint on screen
     - kind: log-sequence
       source: debug
       scope: attempt
       sequence:
       - pattern: '^%[demo%] started: toasts=3 tooltip=true tint=true$'
       - pattern: ^%[demo%] ended$
-      label: The demo drew three toasts, the tooltip and the tint, then the tint ended
+      diagnostic: true
+      label: The demo logged its start and its end
+    covers:
+    - Broad synthetic demo
+- id: s16
+  title: Settings window
+  steps:
+  - id: kt.s16.1
+    title: Settings window opens
+    auto: true
+    timeout: 10
+    action:
+      kind: manual
+      text: CheckThat opens KeepThat.
+    expect: The KeepThat window opens on Home.
+    verify:
+    - assertions
+    call:
+      addon: KeepThat
+      entry: window
+    assertions:
+    - kind: fact
+      source: facts
+      addon: KeepThat
+      key: entry.window
+      op: eq
+      value: shown:home
+      label: The KeepThat window is on screen on Home
+    - kind: log
+      source: debug
+      pattern: ^%[options%] opened home$
+      scope: attempt
+      diagnostic: true
+      label: KeepThat logged that it opened Home
+    covers:
+    - Settings pages
 - id: s11
   title: Finish
   steps:
@@ -254,3 +264,14 @@ sections:
       contains: '[KeepThat]'
       absent: true
       label: CheckThat recorded no Lua error from KeepThat in this run
+    - kind: fact
+      source: facts
+      addon: KeepThat
+      key: entry.failures
+      op: eq
+      value: none
+      label: No KeepThat hook or integration failed
+      diagnostic: true
+    call:
+      addon: KeepThat
+      entry: failures

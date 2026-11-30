@@ -184,8 +184,10 @@ function Auctionator.EstimateLines(profession)
     if not est or est.priced + est.unknown == 0 then return nil end
     -- One debug line per changed result (the page redraws often), the evidence a reviewer reads in /kt log.
     local summary = ("estimate %s: %d copper, %d priced, %d unknown"):format(profession, est.copper, est.priced, est.unknown)
-    if summary ~= Auctionator.lastSummary then
-        Auctionator.lastSummary = summary
+    -- Kept for each profession: one page draws all of them in turn, and one shared value never matched.
+    Auctionator.lastSummary = Auctionator.lastSummary or {}
+    if summary ~= Auctionator.lastSummary[profession] then
+        Auctionator.lastSummary[profession] = summary
         if ns.Log then ns.Log.Record("auctionator", summary) end
         if ns.CheckThat then ns.CheckThat.Report("estimate.copper", est.copper) end
     end
@@ -256,7 +258,7 @@ function Auctionator.Export(profession, category)
 end
 
 -- Turning the estimate setting on or off logs the next page draw's estimate line again.
-function Auctionator.ResetEstimate() Auctionator.lastSummary = nil end
+function Auctionator.ResetEstimate() Auctionator.lastSummary = {} end
 
 -- For the options page (Settings).
 ns.AuctionatorExport = { Export = Auctionator.Export, Available = Auctionator.Available,

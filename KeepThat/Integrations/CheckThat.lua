@@ -117,6 +117,56 @@ add("stockCounted", function()
     return true
 end)
 
+-- "tooltip:hooked;blizzard:working;merchant:working", or the reason a hook is missing ("none", "failed", the Gate's
+-- reason). Reads live state, so it needs no debug log.
+add("hooks", function()
+    local function state(key)
+        local I = gate()
+        local s = I and I.Status and I.Status(key)
+        if type(s) ~= "table" then return "unknown" end
+        if s.working then return "working" end
+        return tostring(s.reason or "not started")
+    end
+    local T = ns.Tooltip
+    return cut(("tooltip:%s;blizzard:%s;merchant:%s"):format(T and T.State and T.State() or "unknown", state("blizzard"), state("merchant")))
+end)
+
+-- The areas that failed this session (a hook or integration turned off), "none" when nothing failed.
+add("failures", function()
+    local seen, out = {}, {}
+    for _, f in ipairs(ns.Log and ns.Log.failures or {}) do
+        if not seen[f.area] then seen[f.area] = true; out[#out + 1] = f.area end
+    end
+    return #out > 0 and cut(table.concat(out, ",")) or "none"
+end)
+
+-- The next two entries act (they draw), so they run only while a CheckThat run of KeepThat is open and
+-- refuse otherwise: CheckThat's own "run self-checks after login" setting must not make them draw at login.
+local function running()
+    local t = api()
+    if not t or type(t.ActiveRun) ~= "function" then return false end
+    local ok, plan = pcall(t.ActiveRun, CT.ADDON)
+    return ok and plan ~= nil
+end
+
+-- Shows the same demo as /kt demo and says what is on screen: "toasts:3;tooltip:true;tint:true".
+add("demo", function()
+    if not running() then return "refused: no run" end
+    local S = ns.Slash
+    if not (S and S.Demo and S.deps) then return "unavailable" end
+    local toasts, tooltip, tint = S.Demo(S.deps)
+    return ("toasts:%d;tooltip:%s;tint:%s"):format(toasts or 0, tostring(tooltip), tostring(tint))
+end)
+
+-- Opens the KeepThat window on Home and says whether it is on screen: "shown:home" or "hidden".
+add("window", function()
+    if not running() then return "refused: no run" end
+    local O = ns.Options
+    if not (O and O.Open and O.IsOpen) then return "unavailable" end
+    O.Open("home")
+    return O.IsOpen() and "shown:home" or "hidden"
+end)
+
 local function pack(...) return { n = select("#", ...), ... } end
 
 -- fn in pcall; zero results stay zero (CheckThat reports them as "(none)").

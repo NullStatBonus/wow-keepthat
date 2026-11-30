@@ -345,6 +345,10 @@ KeepThat makes every CheckThat call in `KeepThat/Integrations/CheckThat.lua` (Ga
 | `setting` | public key (`/kt help appearance`) | the value `/kt get` prints (`on`, `off`, a number) | the key is unknown |
 | `integration` | Gate key | `working`, or the Gate reason (`not detected`, `off`, `not on Classic Era`, `not started`, `failed: ...`) | no Gate |
 | `stockCounted` | none | true when this character's bank and mailbox are both counted, false when one is not | stock is unknown |
+| `hooks` | none | `tooltip:hooked;blizzard:working;merchant:working`, or the reason a hook is missing (`none`, `failed`, the Gate's reason) | never |
+| `failures` | none | the areas that failed this session joined by commas, or `none` | never |
+| `demo` | none | `toasts:<n>;tooltip:<bool>;tint:<bool>` for what the same demo as `/kt demo` has on screen; **acts**, and returns `refused: no run` outside an open run | never |
+| `window` | none | `shown:home` or `hidden`; **acts** (opens Home), and returns `refused: no run` outside an open run | never |
 
 ### Facts
 
@@ -361,18 +365,19 @@ Wording is fixed: a reword is a plan change (`plans/keepthat*.yaml`). `ct lines 
 
 | Line | Written | Plan step |
 | --- | --- | --- |
-| `[tooltip] hooked <path>` (`postcall` or `settitem`) | once at login, when the item tooltips are hooked | kt.s14.1 |
-| `[tooltip] line added <itemID> via <path>` (`postcall` or `settitem`) | once per item and path per session | kt.s14.1, kt.s2.1, s2.3, s2.4 (diagnostic) |
+| `[tooltip] hooked <path>` (`postcall` or `settitem`) | once at login, when the item tooltips are hooked | none (the `hooks` entry reads live state) |
+| `[core] login <version> <client> session=<seconds>` | the last start line of every login; it differs each time, so CheckThat finds where a step began even when the log is full of repeats | kt.s1.2 |
+| `[tooltip] line added <itemID> via <path>` (`postcall` or `settitem`) | once per item and path per session | kt.s2.1, s2.3, s2.4 (diagnostic) |
 | `[tooltip] line skipped <itemID>: already on this tooltip` | once per item per session | kt.s2.2 (diagnostic) |
 | `[toast] shown <itemID>` | a toast is shown | kt.s3.1 |
 | `[toast] skipped <itemID>: shown this session` | once per item per session | none |
 | `[toast] sound <name> on <channel>` | the saved sound played | kt.s3.3 |
 | `[toast] sound <name> unavailable; played the default` | the saved sound is gone, the default played | none |
 | `[toast] move started`, `[toast] move done at <point> <x> <y>`, `[toast] move cancelled` | Move mode on Appearance; a move in combat is allowed today and writes no other line | kt.s6.4 |
-| `[merchant] tinted <n> of <m> on page <p>`, `[merchant] tinted <n> of <m> on buyback` | once per page shown (a repaint with the same page and counts writes nothing; closing the vendor resets it) | kt.s14.1, kt.s4.2, s4.3 |
+| `[merchant] tinted <n> of <m> on page <p>`, `[merchant] tinted <n> of <m> on buyback` | once per page shown (a repaint with the same page and counts writes nothing; closing the vendor resets it) | kt.s4.2, s4.3 |
 | `[auctionator] export <profession> <category>: <n> items` | after the list is written | kt.s5.1 |
 | `[auctionator] estimate on`, `[auctionator] estimate off` | the "Estimate leveling cost" toggle; each resets the last estimate line so the next page draw writes it again | kt.s5.3 |
-| `[options] opened <page>` | `Options.Open` | kt.s16.1, kt.s6.1 |
+| `[options] opened <page>` | `Options.Open`, written after the window opened | kt.s16.1 (diagnostic), kt.s6.1 |
 | `[options] launcher closed the game's Options and opened <page>` | the Open KeepThat button in the game's Options | kt.s6.2 |
 | `[demo] started: toasts=<n> tooltip=<bool> tint=<bool>`, `[demo] ended` | `/kt demo`; `ended` when the tint sample hides (only when the tint showed) | kt.s18.1 |
 | `[stock] bank counted: <n> materials`, `[stock] mailbox counted: <n> materials` | a bank or inbox reading replaced the record; n is the number of tracked materials in it; once per visit unless n changes | kt.s8.1 |

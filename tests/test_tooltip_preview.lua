@@ -39,6 +39,7 @@ function tip:SetOwner() end
 function tip:Show() self.shown = true end
 function tip:Hide() self.shown = false end
 function tip:IsShown() return self.shown end
+function tip:NumLines() return #self.lines end
 function tip:SetScript(k, fn) self.scripts[k] = fn end
 function tip:SetItemByID(id)
     nativeCalls = nativeCalls + 1

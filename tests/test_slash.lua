@@ -58,7 +58,8 @@ ns.Log = { Record = function(area, m) rec[#rec + 1] = "[" .. area .. "] " .. m e
 local endTint
 local dd = { testToastAll = function() return 3 end, testTooltip = function() return true end,
     showTint = function(onEnd) endTint = onEnd; return true end }
-ns.Slash.Demo(dd)
+local shownToasts, shownTooltip, shownTint = ns.Slash.Demo(dd)
+eq(shownToasts .. tostring(shownTooltip) .. tostring(shownTint), "3truetrue", "Demo returns what it showed")
 eq(rec[1], "[demo] started: toasts=3 tooltip=true tint=true", "demo start line")
 eq(#rec, 1, "no ended line before the tint hides")
 endTint()
