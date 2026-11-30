@@ -23,11 +23,11 @@ This page has the text and field values for the CurseForge and Wago projects. Th
 
 ## Description
 
-Paste this into the description box (CurseForge and Wago both take Markdown or HTML; use the Markdown editor if offered). When pasting onto CurseForge or Wago, either replace the relative `images/...` paths with `https://raw.githubusercontent.com/NullStatBonus/wow-keepthat/main/docs/images/...` (once merged to `main`) or upload the files from `docs/images/` to the project's image gallery.
+Paste this into the description box (CurseForge and Wago both take Markdown or HTML; use the Markdown editor if offered). The image URLs point directly to the raw files on `main`, so they render as-is when pasted.
 
 ---
 
-![KeepThat — Know What to Hoard. Know What to Sell.](images/banner-hoard-vs-sell.jpg)
+![KeepThat — Know What to Hoard. Know What to Sell.](https://raw.githubusercontent.com/NullStatBonus/wow-keepthat/main/docs/images/banner-hoard-vs-sell.jpg)
 
 **Stop guessing which crafting materials to hoard and which to sell.**
 
@@ -35,7 +35,7 @@ When your bags and bank fill up with ore, herbs, leather, cloth, and elemental d
 
 ### Hoard vs. sell at a glance
 
-![KeepThat — Hoard vs. Sell at a Glance](images/guide-hoard-vs-sell.jpg)
+![KeepThat — Hoard vs. Sell at a Glance](https://raw.githubusercontent.com/NullStatBonus/wow-keepthat/main/docs/images/guide-hoard-vs-sell.jpg)
 
 | What you see | What it means |
 | --- | --- |
@@ -59,7 +59,7 @@ When your bags and bank fill up with ore, herbs, leather, cloth, and elemental d
 
 ### Features
 
-![Spot Keepers Instantly — Bags, Tooltips & Alt Stock](images/showcase-bag-and-tooltip.jpg)
+![Spot Keepers Instantly — Bags, Tooltips & Alt Stock](https://raw.githubusercontent.com/NullStatBonus/wow-keepthat/main/docs/images/showcase-bag-and-tooltip.jpg)
 
 - **Endgame materials (on by default):** Tooltips show `KeepThat: Endgame: Blacksmithing`, with "Endgame" in purple. Hold **Shift** to see which recipes use the item and how many each needs.
 - **Raw inputs included:** If a bar is made from ore, the ore is marked too, and Shift tells you what it builds into.
