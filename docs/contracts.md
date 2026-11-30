@@ -357,21 +357,21 @@ KeepThat makes every CheckThat call in `KeepThat/Integrations/CheckThat.lua` (Ga
 
 ### Debug lines the plan checks
 
-Wording is fixed: a reword is a plan change (`plans/keepthat.yaml`, `plans/keepthat.data.yaml`). `ct lines <plan> --addon-src KeepThat --strict` fails when the source no longer writes a line or fact key the plan asserts.
+Wording is fixed: a reword is a plan change (`plans/keepthat*.yaml`). `ct lines <plan> --addon-src KeepThat --strict` fails when the source no longer writes a line or fact key the plan asserts.
 
 | Line | Written | Plan step |
 | --- | --- | --- |
-| `[tooltip] line added <itemID> via <path>` (`postcall` or `settitem`) | once per item and path per session | kt.s2.1, s2.3, s2.4 (diagnostic) |
+| `[tooltip] line added <itemID> via <path>` (`postcall` or `settitem`) | once per item and path per session | kt.s14.1, kt.s2.1, s2.3, s2.4 (diagnostic) |
 | `[tooltip] line skipped <itemID>: already on this tooltip` | once per item per session | kt.s2.2 (diagnostic) |
 | `[toast] shown <itemID>` | a toast is shown | kt.s3.1 |
 | `[toast] skipped <itemID>: shown this session` | once per item per session | none |
 | `[toast] sound <name> on <channel>` | the saved sound played | kt.s3.3 |
 | `[toast] sound <name> unavailable; played the default` | the saved sound is gone, the default played | none |
 | `[toast] move started`, `[toast] move done at <point> <x> <y>`, `[toast] move cancelled` | Move mode on Appearance; a move in combat is allowed today and writes no other line | kt.s6.4 |
-| `[merchant] tinted <n> of <m> on page <p>`, `[merchant] tinted <n> of <m> on buyback` | once per page shown (a repaint with the same page and counts writes nothing; closing the vendor resets it) | kt.s4.2, s4.3 |
+| `[merchant] tinted <n> of <m> on page <p>`, `[merchant] tinted <n> of <m> on buyback` | once per page shown (a repaint with the same page and counts writes nothing; closing the vendor resets it) | kt.s15.1, kt.s4.2, s4.3 |
 | `[auctionator] export <profession> <category>: <n> items` | after the list is written | kt.s5.1 |
 | `[auctionator] estimate on`, `[auctionator] estimate off` | the "Estimate leveling cost" toggle; each resets the last estimate line so the next page draw writes it again | kt.s5.3 |
-| `[options] opened <page>` | `Options.Open` | kt.s6.1 |
+| `[options] opened <page>` | `Options.Open` | kt.s16.1, kt.s6.1 |
 | `[options] launcher closed the game's Options and opened <page>` | the Open KeepThat button in the game's Options | kt.s6.2 |
 | `[demo] started: toasts=<n> tooltip=<bool> tint=<bool>`, `[demo] ended` | `/kt demo`; `ended` when the tint sample hides (only when the tint showed) | kt.s7.1 |
 | `[stock] bank counted: <n> materials`, `[stock] mailbox counted: <n> materials` | a bank or inbox reading replaced the record; n is the number of tracked materials in it; once per visit unless n changes | kt.s8.1 |
@@ -382,4 +382,4 @@ Wording is fixed: a reword is a plan change (`plans/keepthat.yaml`, `plans/keept
 - `ct offline` follows `embeds.xml` and accepts `covers:`: AceAddon, AceDB and the Gate start, and the plan's 7 offline steps pass as written.
 - `ct offline` reads `offline.toc` and `offline.tocs` as paths from the repository root (`KeepThat/KeepThat_Vanilla.toc`), so run it with `--addons .`; the block works in any clone. It declares level 7 and passes on both clients (`make plan`).
 - The fake client reads the TOC version, so the `version` entry returns 702 for 0.7.2 there; the offline step expects that value.
-- `ct replay-flow` needs no hooks file: it writes the lines and facts each step expects itself ("evidence assumed": 11 checks in `plans/keepthat.yaml`, 4 in `plans/keepthat.data.yaml`). It proves the plan flow, not that KeepThat writes them; `ct lines --addon-src KeepThat` proves that (12 and 14 found, 0 missing).
+- `ct replay-flow` needs no hooks file: it writes the lines and facts each step expects itself ("evidence assumed": 5, 7, 5 and 4 to 11 checks in the four plans). It proves the plan flow, not that KeepThat writes them; `ct lines --addon-src KeepThat` proves that (5, 7, 6 and 14 found, 0 missing).

@@ -1,16 +1,18 @@
 ct: 1
 kind: plan
 addon: KeepThat
-title: KeepThat in-game test plan, data and stock
-preamble: 'Manual in-game checks, only for what the unit tests cannot prove: real client hooks, drawing,
-  sound, and other addons. Run each section on WoW Forever and on Classic Era unless it says otherwise.
-  The tooltip, toast, icon and settings checks are in |cff99ccffkeepthat.yaml|r. Section numbers are unique; add new checks at the end of their section.
+title: KeepThat feature plan, data and stock
+purpose: feature
+preamble: 'Feature plan: Auctionator, Profession Journal, leveling counts, recipes and stock. Run it when that data
+  or those integrations change. Use a Tailoring character with leveling marks on. The foundation plan is |cff99ccffkeepthat.yaml|r.
+  Other feature plans: |cff99ccffkeepthat.display.yaml|r, |cff99ccffkeepthat.settings.yaml|r. Import, run and finish
+  one plan before you import the next.
 
 
-  Before the checks, type |cff99ccff/kt debug on|r, then |cff99ccff/reload|r. After them, type |cff99ccff/kt
-  log|r, press Ctrl+A and Ctrl+C, and give the reviewer the copied report. Or copy |cff99ccffKeepThat.lua|r
-  from |cff99ccffWTF/Account/<account>/SavedVariables|r and say where it is. The |cff99ccffLog:|r line
-  is for the reviewer. Where a check has no |cff99ccffLog:|r line, the result shows only on screen.'
+  Before the checks, press Run on the first setup step to turn on the debug log. After the checks, type |cff99ccff/kt
+  log|r, press Ctrl+A and Ctrl+C, and give the reviewer the copied report. Or copy |cff99ccffKeepThat.lua|r from
+  |cff99ccffWTF/Account/<account>/SavedVariables|r and say where it is. Run the checks on WoW Forever and on Classic
+  Era unless a step says otherwise.'
 logs:
   debug:
     global: KeepThatDB
@@ -51,8 +53,7 @@ sections:
     action:
       kind: manual
       text: CheckThat reads the KeepThat version.
-    expect: The KeepThat version is 0.7.2 or newer. If the step fails, copy KeepThat 0.7.2 into the game
-      again.
+    expect: The KeepThat version is 0.7.2 or newer. If the step fails, copy KeepThat 0.7.2 into the game again.
     verify:
     - assertions
     call:
@@ -77,7 +78,7 @@ sections:
     title: Debug log on
     action:
       kind: manual
-      text: Type |cff99ccff/kt debug on|r, then |cff99ccff/reload|r.
+      text: Press Run to turn on the KeepThat debug log and reload.
       commands:
       - /kt debug on
       - /reload
@@ -96,11 +97,12 @@ sections:
     - Only what is still needed
     action:
       kind: manual
-      text: With Auctionator loaded and at least one Tailoring leveling material still needed (its tooltip
-        shows "needed" and you carry fewer), export the Tailoring leveling materials from the Materials
-        page.
-    expect: 'Auctionator''s Shopping tab has a list "KeepThat: Tailoring Leveling" that includes that
-      material. The card records the result by itself.'
+      text:
+      - Use a character with Tailoring and Auctionator.
+      - On Materials, export the Tailoring leveling materials.
+    expect:
+    - 'Auctionator''s Shopping tab has a list named KeepThat: Tailoring Leveling.'
+    - The list includes a Tailoring material you still need.
     verify:
     - assertions
     assertions:
@@ -120,9 +122,10 @@ sections:
     title: Profession Journal sources
     action:
       kind: manual
-      text: With DFL Profession Journal loaded, pick a material from a step of its Tailoring route still
-        ahead of your skill (shown in its own window). Hover that material and hold Shift.
-    expect: the details list "DFL Profession Journal" among the sources.
+      text:
+      - Pick a material from a Tailoring step in DFL Profession Journal that is still ahead of your skill.
+      - Hover that material and hold Shift.
+    expect: The details list DFL Profession Journal among the sources.
     verify:
     - player
   - id: kt.s5.3
@@ -133,21 +136,24 @@ sections:
     - Estimate leveling cost setting
     action:
       kind: manual
-      text: With Auctionator loaded and a recent scan, turn "Estimate leveling cost" on the Integrations
-        page off, then on. Open Materials, then Tailoring.
-    expect: above the "Shopping list" section, a gold amount from Auctionator's last scan shows, or "At
-      least" an amount if some prices are missing. The card records the result by itself.
+      text:
+      - Open the Integrations page.
+      - Turn Estimate leveling cost off, then on.
+      - Open Materials, then Tailoring.
+    expect:
+    - Above the Shopping list section, a gold amount from Auctionator shows.
+    - The amount says At least when some prices are missing.
     verify:
     - assertions
-    reviewer: '[auctionator] estimate on, then [auctionator] estimate tailoring: <copper> copper, <n> priced,
-      <n> unknown. If it fails, /kt probe shows "present  GetAuctionPriceByItemID(14047) = <a number>" under
-      "Auctionator prices".'
+    reviewer: '[auctionator] estimate on, then [auctionator] estimate tailoring: <copper> copper, <n> priced, <n>
+      unknown. If it fails, /kt probe shows "present  GetAuctionPriceByItemID(14047) = <a number>" under "Auctionator
+      prices".'
     assertions:
     - kind: log-sequence
       source: debug
       scope: attempt
       sequence:
-      - pattern: '^%[auctionator%] estimate on$'
+      - pattern: ^%[auctionator%] estimate on$
       - pattern: '^%[auctionator%] estimate tailoring: %d+ copper, %d+ priced, %d+ unknown$'
       label: Turning the estimate on writes a new Tailoring estimate
     - kind: fact
@@ -161,9 +167,12 @@ sections:
     title: Cost in the tooltip
     action:
       kind: manual
-      text: With the estimate on, hold Shift over a Tailoring leveling material that you still need.
-    expect: the leveling details show "Estimated cost for" a number and an amount below the count, or
-      say no recent price is known.
+      text:
+      - Turn on Estimate leveling cost.
+      - Hold Shift over a Tailoring leveling material that you still need.
+    expect:
+    - The leveling details show Estimated cost for a number and an amount below the count.
+    - If no recent price is known, the details say so.
     verify:
     - player
   clients:
@@ -182,11 +191,13 @@ sections:
     - Readings replace whole containers
     action:
       kind: manual
-      text: Open the bank, then the mailbox, then close both and type |cff99ccff/kt status stock|r.
+      text:
+      - Open the bank, then the mailbox, then close both.
+      - Press Run to show the stock status.
       commands:
       - /kt set tooltip on
       - /kt status stock
-    expect: chat does not list this character as not counted. The card records the result by itself.
+    expect: Chat does not list this character as not counted.
     verify:
     - assertions
     reviewer: 'under Stock: in the report, the missing = line does not name this character.'
@@ -205,15 +216,19 @@ sections:
     title: Take from the bank and close at once
     action:
       kind: manual
-      text: Open the bank, right-click a stack of Runecloth in it, and press Escape in the same moment.
-        Hover Runecloth.
-    expect: the |cff99ccffowned|r total is the same as before, or lower. It is never higher.
+      text:
+      - Open the bank.
+      - Right-click a stack of Runecloth and press Escape in the same moment.
+      - Hover Runecloth.
+    expect:
+    - The owned total is the same as before, or lower.
+    - The owned total is never higher.
     verify:
     - player
     - reviewer
     - assertions
-    reviewer: '[stock] bank changed as it closed; not counted until it is opened again, when the game
-      reported the move after the close.'
+    reviewer: '[stock] bank changed as it closed; not counted until it is opened again, when the game reported the
+      move after the close.'
     assertions:
     - kind: log
       source: debug
@@ -223,23 +238,27 @@ sections:
     title: Take from the mailbox and close at once
     action:
       kind: manual
-      text: Open the letter with the Runecloth, click the attachment, and press Escape in the same moment.
-        Hover Runecloth.
-    expect: the |cff99ccffowned|r total is the same as before, or lower. It is never higher.
+      text:
+      - Open the letter with the Runecloth.
+      - Click the attachment and press Escape in the same moment.
+      - Hover Runecloth.
+    expect:
+    - The owned total is the same as before, or lower.
+    - The owned total is never higher.
     verify:
     - player
     - reviewer
     - assertions
-    reviewer: '[stock] mail changed as it closed; not counted until it is opened again, when the game
-      reported the change after the close.'
+    reviewer: '[stock] mail changed as it closed; not counted until it is opened again, when the game reported the
+      change after the close.'
     assertions:
     - kind: log
       source: debug
       contains: '[stock] mail changed as it closed; not counted until it is opened again'
       diagnostic: true
-  intro: Use WoW Forever and Classic Era. Use a character with Tailoring, leveling marks and the tooltip
-    line on, and Runecloth in its bags, its bank and an unopened letter. Before each check, hover Runecloth
-    and note the |cff99ccffowned|r total.
+  intro: Use WoW Forever and Classic Era. Use a character with Tailoring, leveling marks and the tooltip line on,
+    and Runecloth in its bags, its bank and an unopened letter. Before each check, hover Runecloth and note the
+    |cff99ccffowned|r total.
 - id: s9
   title: Leveling numbers
   steps:
@@ -247,13 +266,12 @@ sections:
     title: Classic Era, collapsed Skills header
     action:
       kind: manual
-      text: Use a character with any profession; Cooking or First Aid count. On the Skills tab, collapse
-        the header the profession sits under (|cffffd100Professions|r, or |cffffd100Secondary Skills|r
-        for Cooking and First Aid), then type |cff99ccff/reload|r.
+      text:
+      - On the Skills tab, collapse the header your profession sits under.
+      - Press Run to reload.
       commands:
       - /reload
-    expect: KeepThat reads the real skill rank while the header is collapsed. The card records the result
-      by itself.
+    expect: KeepThat reads the real skill rank while the header is collapsed.
     auto: true
     covers:
     - Count to keep
@@ -272,16 +290,19 @@ sections:
     title: WoW Forever with DFL Profession Journal
     action:
       kind: manual
-      text: On the Integrations page, turn |cffffd100DFL Profession Journal|r off, then on again.
-    expect: Profession Journal's materials leave KeepThat's lists when it is off and come back when it
-      is on, with no reload. The card records the result by itself.
+      text:
+      - Open the Integrations page.
+      - Turn DFL Profession Journal off, then on.
+    expect:
+    - Its materials leave the KeepThat lists when it is off.
+    - They come back when it is on, with no reload.
     auto: true
     covers:
     - Profession Journal adds to the sources when installed
     verify:
     - assertions
-    reviewer: '[professionjournal] off: 0 materials listed, then [professionjournal] on: N materials listed
-      (...) with N above 0.'
+    reviewer: '[professionjournal] off: 0 materials listed, then [professionjournal] on: N materials listed (...)
+      with N above 0.'
     assertions:
     - kind: log-sequence
       source: debug
@@ -309,11 +330,12 @@ sections:
     title: Tailoring recipes
     action:
       kind: manual
-      text: Use a character with Tailoring, with debug recording on and |cff99ccff/reload|r done (see
-        the top of this page). Open the Tailoring window.
+      text:
+      - Press Run to reload.
+      - Open the Tailoring window.
       commands:
       - /reload
-    expect: KeepThat remembers your Tailoring recipes. The card records the result by itself.
+    expect: KeepThat remembers your Tailoring recipes.
     auto: true
     covers:
     - Knowledge is recorded when the profession window opens
@@ -322,7 +344,7 @@ sections:
     assertions:
     - kind: log
       source: debug
-      pattern: '^%[recipes%] tailoring complete=true known=%d+'
+      pattern: ^%[recipes%] tailoring complete=true known=%d+
       scope: attempt
       label: KeepThat recorded the Tailoring recipes
     - kind: log
@@ -331,9 +353,9 @@ sections:
       scope: attempt
       label: A recipe read matched the game with nothing stale
     reload: after_action
-    reviewer: '[recipes] tailoring complete=true known=<n>, and a [recipes] recipe probe: tailoring ...
-      stale=0 ... mismatches=0 line. The first probe line after the window opens can show stale=<n> and
-      mismatches; that read is not recorded.'
+    reviewer: '[recipes] tailoring complete=true known=<n>, and a [recipes] recipe probe: tailoring ... stale=0
+      ... mismatches=0 line. The first probe line after the window opens can show stale=<n> and mismatches; that
+      read is not recorded.'
   clients:
   - forever-camelot
   intro: 'WoW Forever only: Classic Era does not record recipe knowledge in this version.'

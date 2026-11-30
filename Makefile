@@ -23,7 +23,7 @@ catalog:
 # in CheckThat (its docs/skills.md), or set CT=<command>, such as CT="python3 .checkthat/tools/ct.py" (CI does this).
 # Not part of check.
 CT ?= ct
-PLANS := plans/keepthat.yaml plans/keepthat.data.yaml
+PLANS := plans/keepthat.yaml plans/keepthat.display.yaml plans/keepthat.settings.yaml plans/keepthat.data.yaml
 plan:
 	@command -v $(firstword $(CT)) >/dev/null 2>&1 || { echo "plan: no CheckThat tools ($(CT) not found); install them with make install-skill BIN_DIR=\$$HOME/bin in CheckThat, or set CT=<path to ct>" >&2; exit 1; }
 	@mkdir -p build

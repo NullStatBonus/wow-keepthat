@@ -1,0 +1,280 @@
+ct: 1
+kind: plan
+addon: KeepThat
+title: KeepThat feature plan, settings window
+purpose: feature
+preamble: 'Feature plan: the settings window and its tools. Run it when Options, Move mode or the demo change, on
+  each client. The foundation plan is |cff99ccffkeepthat.yaml|r. Other feature plans: |cff99ccffkeepthat.display.yaml|r,
+  |cff99ccffkeepthat.data.yaml|r. Import, run and finish one plan before you import the next.
+
+
+  Before the checks, press Run on the first setup step to turn on the debug log. After the checks, type |cff99ccff/kt
+  log|r, press Ctrl+A and Ctrl+C, and give the reviewer the copied report. Or copy |cff99ccffKeepThat.lua|r from
+  |cff99ccffWTF/Account/<account>/SavedVariables|r and say where it is. Run the checks on WoW Forever and on Classic
+  Era unless a step says otherwise.'
+logs:
+  debug:
+    global: KeepThatDB
+    path: global.log
+    format: strings
+    cap: 300
+  facts:
+    global: CheckThatDB
+    path: global.facts
+    format: strings
+    cap: 300
+  errors:
+    global: CheckThatDB
+    path: global.errors
+    format: strings
+    quiet: true
+    cap: 100
+requirements:
+  addon-loaded:
+    text: KeepThat is loaded
+    probe: addon-loaded
+    name: KeepThat
+  dfl:
+    text: DFL Profession Journal is installed
+    probe: addon-loaded
+    name: DFLProfessionJournal
+sections:
+- id: s22
+  title: Setup
+  steps:
+  - id: kt.s22.1
+    title: KeepThat version
+    auto: true
+    covers:
+    - Plan checks the version first
+    - Version entry
+    - Entries registered at login
+    action:
+      kind: manual
+      text: CheckThat reads the KeepThat version.
+    expect: The KeepThat version is 0.7.2 or newer. If the step fails, copy KeepThat 0.7.2 into the game again.
+    verify:
+    - assertions
+    call:
+      addon: KeepThat
+      entry: version
+    timeout: 30
+    assertions:
+    - kind: fact
+      source: facts
+      addon: KeepThat
+      key: entry.version
+      op: ge
+      value: 702
+      label: KeepThat is 0.7.2 or newer
+    - kind: log
+      source: debug
+      contains: '[checkthat] entries registered:'
+      scope: session
+      diagnostic: true
+    notes: The entry returns major*10000 + minor*100 + patch, so 0.7.2 is 702.
+  - id: kt.s22.2
+    title: Debug log on
+    action:
+      kind: manual
+      text: Press Run to turn on the KeepThat debug log and reload.
+      commands:
+      - /kt debug on
+      - /reload
+    expect: KeepThat loads again with no error window.
+    verify:
+    - player
+    reload: after_action
+- id: s6
+  title: Settings window
+  covers:
+  - Settings pages
+  steps:
+  - id: kt.s6.1
+    title: Open settings
+    auto: true
+    action:
+      kind: manual
+      text: Press Run to open KeepThat.
+      commands:
+      - /kt
+    expect: The KeepThat window opens on Home.
+    verify:
+    - assertions
+    assertions:
+    - kind: log
+      source: debug
+      pattern: ^%[options%] opened home$
+      scope: attempt
+      label: KeepThat opened its window on Home
+  - id: kt.s6.2
+    title: Options launcher
+    action:
+      kind: manual
+      text:
+      - Open Esc > Options > AddOns > KeepThat > Materials.
+      - Click Open KeepThat.
+    expect:
+    - The page shows the Open KeepThat button and no material list.
+    - The game Options window closes.
+    - KeepThat opens on Materials.
+    covers:
+    - Materials launcher in the game's Settings window
+    verify:
+    - player
+    - assertions
+    assertions:
+    - kind: log
+      source: debug
+      pattern: ^%[options%] launcher closed the game's Options and opened materials$
+      scope: attempt
+      label: The launcher closed the game's Options and opened Materials
+  - id: kt.s6.3
+    title: Copy Wowhead link
+    action:
+      kind: manual
+      text:
+      - Open Materials > Blacksmithing > Arcanite Bar.
+      - Click Copy Wowhead link.
+    expect:
+    - A box opens with the link selected.
+    - Ctrl+C copies the link.
+    verify:
+    - player
+  - id: kt.s6.4
+    title: Moved toast
+    action:
+      kind: manual
+      text:
+      - Press Run to turn on the loot toast.
+      - On Appearance, click Move.
+      - Drag the placeholder to a new place, then click Done.
+      - Loot a marked material.
+      commands:
+      - /kt set toast on
+    expect: The toast appears where you dropped the placeholder.
+    covers:
+    - Loot toast position
+    - Transactional Move mode
+    verify:
+    - player
+    - assertions
+    assertions:
+    - kind: log
+      source: debug
+      pattern: ^%[toast%] move done at %u+ %-?%d+ %-?%d+$
+      scope: attempt
+      label: KeepThat saved the new toast position
+  - id: kt.s6.5
+    title: Move in combat
+    action:
+      kind: manual
+      text:
+      - Start a fight.
+      - On Appearance, click Move and drag the placeholder.
+      - Press a movement key.
+    expect:
+    - No error appears.
+    - Your character moves.
+    verify:
+    - player
+    - assertions
+    assertions:
+    - kind: log
+      source: errors
+      pattern: '%[KeepThat%]'
+      absent: true
+      diagnostic: true
+      label: CheckThat recorded no Lua error from KeepThat
+  - id: kt.s6.6
+    title: AddOns list badge
+    action:
+      kind: manual
+      text: Open the game AddOns list.
+    expect: KeepThat shows its round KEEP THAT! badge next to its name.
+    verify:
+    - player
+  - id: kt.s6.7
+    title: Debug report window
+    action:
+      kind: manual
+      text:
+      - Press Run to open the debug report.
+      - Press Ctrl+A, then Ctrl+C.
+      commands:
+      - /kt log
+    expect:
+    - A window opens with the report.
+    - Ctrl+C copies the report.
+    verify:
+    - player
+    - reviewer
+    reviewer: the copied report starts with KeepThat <version>, client <client> and lists the settings, the integration
+      states and the failures.
+- id: s7
+  title: Cohesive presentation
+  steps:
+  - id: kt.s7.1
+    title: Demo
+    action:
+      kind: manual
+      text: Press Run to turn off real toasts and the tooltip, and show the demo.
+      commands:
+      - /kt set toast off
+      - /kt set tooltip off
+      - /kt demo
+    expect:
+    - Three labeled sample toasts appear.
+    - A sample item tooltip appears.
+    - A sample tint appears.
+    - The toasts and the tint go away after about four seconds.
+    covers:
+    - Broad synthetic demo
+    verify:
+    - player
+    - assertions
+    assertions:
+    - kind: log-sequence
+      source: debug
+      scope: attempt
+      sequence:
+      - pattern: '^%[demo%] started: toasts=3 tooltip=true tint=true$'
+      - pattern: ^%[demo%] ended$
+      label: The demo showed three toasts, the tooltip and the tint, then ended
+  - id: kt.s7.2
+    title: Settings layout
+    action:
+      kind: manual
+      text:
+      - Press Run to reload and open KeepThat.
+      - Open each page.
+      commands:
+      - /kt
+      - /reload
+    expect:
+    - The window opens at its compact size.
+    - Text wraps without covering a control.
+    - Every control is reachable by scrolling.
+    verify:
+    - player
+    reload: after_action
+- id: s23
+  title: Finish
+  steps:
+  - id: kt.s23.1
+    title: No Lua errors in this run
+    auto: true
+    action:
+      kind: manual
+      text: CheckThat checks that KeepThat raised no Lua error during the run.
+    expect: KeepThat raised no Lua error during the run.
+    verify:
+    - assertions
+    timeout: 5
+    assertions:
+    - kind: log
+      source: errors
+      scope: run
+      contains: '[KeepThat]'
+      absent: true
+      label: CheckThat recorded no Lua error from KeepThat in this run

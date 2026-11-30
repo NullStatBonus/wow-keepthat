@@ -14,7 +14,7 @@ local function read(path)
 end
 
 -- A plan set: every plan is KeepThat's, and no id appears in two plans (CheckThat, "Plan sets").
-local plans = { "plans/keepthat.yaml", "plans/keepthat.data.yaml" }
+local plans = { "plans/keepthat.yaml", "plans/keepthat.display.yaml", "plans/keepthat.settings.yaml", "plans/keepthat.data.yaml" }
 local sections, steps, order = {}, {}, {}
 for _, path in ipairs(plans) do
     local plan = read(path)
