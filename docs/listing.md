@@ -90,6 +90,14 @@ Free and open source (MIT). The Ace3 libraries in the addon keep their own licen
 
 ---
 
+## Store images
+
+Ready-to-upload promotional graphics in `docs/images/`:
+
+1. **Hero banner** — [`images/banner-hoard-vs-sell.jpg`](images/banner-hoard-vs-sell.jpg) (CurseForge/Wago header and gallery lead)
+2. **Hoard vs. sell visual guide** — [`images/guide-hoard-vs-sell.jpg`](images/guide-hoard-vs-sell.jpg) (3-panel Endgame / Leveling / No Tag overview)
+3. **Bag & Shift tooltip showcase** — [`images/showcase-bag-and-tooltip.jpg`](images/showcase-bag-and-tooltip.jpg) (tinted bag grid + recipes and cross-character stock)
+
 ## Screenshots to capture
 
 1. Bags or vendor window with **Icon tint** on, showing keepers highlighted next to unmarked vendor trash.
