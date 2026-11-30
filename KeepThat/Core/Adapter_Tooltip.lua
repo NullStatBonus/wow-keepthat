@@ -214,5 +214,8 @@ function A.ShowSampleTooltip(itemID, fallbackName, render)
         end)
         sampleTooltip:Show()
     end)
-    return ok and sampleTooltip ~= nil
+    -- True only when the sample is on screen with its item line and ours (a frame that failed to draw is not).
+    if not (ok and sampleTooltip) then return false end
+    local okShown, shown = pcall(function() return sampleTooltip:IsShown() and sampleTooltip:NumLines() >= 2 end)
+    return okShown and shown == true
 end

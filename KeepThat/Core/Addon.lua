@@ -33,6 +33,9 @@ end
 -- (Context.SkillsChanged); a learned spell always refreshes. Newer clients renamed LEARNED_SPELL_IN_TAB to
 -- LEARNED_SPELL_IN_SKILL_LINE.
 function addon:OnEnable()
+    -- The last line of a login burst, and unlike the others it differs on every login: CheckThat finds where a
+    -- step began by matching the log's last lines, and two identical login blocks looked like "nothing new".
+    if ns.Log then ns.Log.Record("core", ("login %s %s session=%s"):format(tostring(ns.version), tostring(ns.client), tostring(ns.Adapter.ServerTime() or 0))) end
     ns.Listen(self, "SKILL_LINES_CHANGED", function() ns.Context.SkillsChanged() end)
     ns.Listen(self, "CHAT_MSG_SKILL", function() ns.Context.SkillsChanged(true) end)
     local invalidate = function() ns.Context.Invalidate() end

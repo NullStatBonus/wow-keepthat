@@ -1,4 +1,4 @@
--- The in-game test plan (plans/keepthat.yaml) keeps its numbers in order, and every reference to a
+-- The in-game test plans (plans/keepthat*.yaml) keep step numbers in order within a section, and every reference to a
 -- check in the code, tests and docs names a step or section the plan has (AGENTS.md, CheckThat).
 -- The plan is read with patterns: CI has no YAML library and no CheckThat. Ids may have gaps (a removed step keeps
 -- its number unused, so no step is renumbered), and no doc points at a CheckThat checkout or a replay hooks file.
@@ -13,31 +13,35 @@ local function read(path)
     return s
 end
 
-local plan = read("plans/keepthat.yaml")
-eq(plan:match("\naddon: (%S+)"), "KeepThat", "the plan is KeepThat's")
-
--- Sections are "- id: s<N>" at the top level; steps are "  - id: kt.s<N>.<M>" inside them.
+-- A plan set: every plan is KeepThat's, and no id appears in two plans (CheckThat, "Plan sets").
+local plans = { "plans/keepthat.yaml", "plans/keepthat.display.yaml", "plans/keepthat.settings.yaml", "plans/keepthat.data.yaml" }
 local sections, steps, order = {}, {}, {}
-local section, lastStep = nil, 0
-for line in (plan .. "\n"):gmatch("([^\n]*)\n") do
-    local s = line:match("^%- id: (%S+)$")
-    if s then
-        eq(sections[s], nil, "section id is unique: " .. s)
-        sections[s] = true
-        order[#order + 1] = s
-        local n = tonumber(s:match("^s(%d+)$"))
-        eq(n ~= nil and n > (section or 0), true, "sections are numbered in increasing order: " .. s)
-        section, lastStep = n or section, 0
+for _, path in ipairs(plans) do
+    local plan = read(path)
+    eq(plan:match("\naddon: (%S+)"), "KeepThat", path .. " is KeepThat's")
+    -- Sections are "- id: s<N>" at the top level; steps are "  - id: kt.s<N>.<M>" inside them.
+    local section, lastStep, count = nil, 0, 0
+    for line in (plan .. "\n"):gmatch("([^\n]*)\n") do
+        local s = line:match("^%- id: (%S+)$")
+        if s then
+            eq(sections[s], nil, "section id is unique: " .. s)
+            sections[s] = true
+            order[#order + 1] = s
+            section, lastStep = tonumber(s:match("^s(%d+)$")), 0
+            eq(section ~= nil, true, "section id is s<N>: " .. s)
+        end
+        local id = line:match("^  %- id: (%S+)$")
+        if id then
+            eq(steps[id], nil, "step id is unique: " .. id)
+            steps[id] = true
+            count = count + 1
+            local sec, n = id:match("^kt%.s(%d+)%.(%d+)$")
+            eq(tonumber(sec), section, "a step's id names its section: " .. id)
+            eq(n ~= nil and tonumber(n) > lastStep, true, "steps are numbered in increasing order within their section: " .. id)
+            lastStep = tonumber(n) or lastStep
+        end
     end
-    local id = line:match("^  %- id: (%S+)$")
-    if id then
-        eq(steps[id], nil, "step id is unique: " .. id)
-        steps[id] = true
-        local sec, n = id:match("^kt%.s(%d+)%.(%d+)$")
-        eq(tonumber(sec), section, "a step's id names its section: " .. id)
-        eq(n ~= nil and tonumber(n) > lastStep, true, "steps are numbered in increasing order within their section: " .. id)
-        lastStep = tonumber(n) or lastStep
-    end
+    eq(count <= 25, true, path .. " has at most 25 steps (" .. count .. ")")
 end
 eq(#order >= 10, true, "the plan has its sections (" .. #order .. ")")
 

@@ -284,16 +284,17 @@ end
 for _, kind in ipairs({ "postcall", "settitem" }) do
     local s = setup(kind)
     local tip = s.tips.GameTooltip
+    eq(s.logs[1], "[tooltip] hooked " .. kind, kind .. ": the hook line, written once at start")
     for _ = 1, 50 do s.show(tip, ARCANITE) end
-    eq(#s.logs, 1, kind .. ": 50 refreshes write one line")
-    eq(s.logs[1], "[tooltip] line added 12360 via " .. kind, kind .. ": the added line")
+    eq(#s.logs, 2, kind .. ": 50 refreshes write one line")
+    eq(s.logs[2], "[tooltip] line added 12360 via " .. kind, kind .. ": the added line")
     for _ = 1, 50 do tip:Fill() end
-    eq(#s.logs, 2, kind .. ": 50 duplicate fills write one more line")
-    eq(s.logs[2], "[tooltip] line skipped 12360: already on this tooltip", kind .. ": the skipped line")
+    eq(#s.logs, 3, kind .. ": 50 duplicate fills write one more line")
+    eq(s.logs[3], "[tooltip] line skipped 12360: already on this tooltip", kind .. ": the skipped line")
     s.show(tip, THORIUM)
-    eq(s.logs[3], "[tooltip] line added 12359 via " .. kind, kind .. ": another item logs again")
+    eq(s.logs[4], "[tooltip] line added 12359 via " .. kind, kind .. ": another item logs again")
     s.show(tip, 1)
-    eq(#s.logs, 3, kind .. ": an unmarked item writes nothing")
+    eq(#s.logs, 4, kind .. ": an unmarked item writes nothing")
 end
 
 -- No hook on the client: logged, nothing raises, no event registered.

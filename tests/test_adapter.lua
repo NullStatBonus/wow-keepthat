@@ -268,6 +268,7 @@ do
             if k == "CreateTexture" or k == "CreateFontString" then return function() return fake() end end
             if k == "Hide" then return function(self) self.hidden = true end end
             if k == "Show" then return function(self) self.hidden = false end end
+            if k == "IsShown" then return function(self) return self.hidden == false end end
             return function() end
         end })
     end

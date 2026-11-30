@@ -279,6 +279,7 @@ function Toast.factory()
         Height = function() return f:GetHeight() end,
         Show = function() f:Show() end,
         Hide = function() f:Hide() end,
+        IsShown = function() return f:IsShown() end,
     }
 end
 

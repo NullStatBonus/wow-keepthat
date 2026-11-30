@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.3
+
+- Changed: **The in-game test plans changed.** One short plan now checks the basics, and three plans check the features.
+- Fixed: **The debug report no longer fills with repeated cost estimate lines.** Before, each page draw added the same lines again.
+
 ## 0.7.2
 
 - Changed: **WoW Forever leveling counts now follow the current guides.** Before, some counts were too low.

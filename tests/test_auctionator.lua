@@ -263,6 +263,14 @@ do
     lines()
     eq(#facts, 2, "ResetEstimate: the next draw reports and logs the estimate again")
     eq(logged[#logged], "[auctionator] estimate tailoring: 200000 copper, 2 priced, 0 unknown", "ResetEstimate: the line is logged again")
+    -- One page draw goes through every profession in turn: each logs once, not on every draw.
+    ns.AuctionatorExport.ResetEstimate()
+    local before = #logged
+    for _ = 1, 3 do
+        ns.AuctionatorExport.EstimateLines("tailoring")
+        ns.AuctionatorExport.EstimateLines("cooking")
+    end
+    eq(#logged - before, 2, "alternating professions: one line each, however often the page draws")
     ns.CheckThat = nil
     ns.defaults.profile.debug = false
     ns.addon = nil

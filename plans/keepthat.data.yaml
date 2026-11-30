@@ -1,0 +1,381 @@
+ct: 1
+kind: plan
+addon: KeepThat
+title: KeepThat feature plan, data and stock
+purpose: feature
+preamble: 'Feature plan: Auctionator, Profession Journal, leveling counts, recipes and stock. Run it when that data
+  or those integrations change. Use a Tailoring character with leveling marks on. The foundation plan is |cff99ccffkeepthat.yaml|r.
+  Other feature plans: |cff99ccffkeepthat.display.yaml|r, |cff99ccffkeepthat.settings.yaml|r. Import, run and finish
+  one plan before you import the next.
+
+
+  Before the checks, press Run on the first setup step to turn on the debug log. After the checks, type |cff99ccff/kt
+  log|r, press Ctrl+A and Ctrl+C, and give the reviewer the copied report. Or copy |cff99ccffKeepThat.lua|r from
+  |cff99ccffWTF/Account/<account>/SavedVariables|r and say where it is. Run the checks on WoW Forever and on Classic
+  Era unless a step says otherwise.'
+logs:
+  debug:
+    global: KeepThatDB
+    path: global.log
+    format: strings
+    cap: 300
+  facts:
+    global: CheckThatDB
+    path: global.facts
+    format: strings
+    cap: 300
+  errors:
+    global: CheckThatDB
+    path: global.errors
+    format: strings
+    quiet: true
+    cap: 100
+requirements:
+  addon-loaded:
+    text: KeepThat is loaded
+    probe: addon-loaded
+    name: KeepThat
+  dfl:
+    text: DFL Profession Journal is installed
+    probe: addon-loaded
+    name: DFLProfessionJournal
+sections:
+- id: s12
+  title: Setup
+  steps:
+  - id: kt.s12.1
+    title: KeepThat version
+    auto: true
+    covers:
+    - Plan checks the version first
+    - Version entry
+    - Entries registered at login
+    action:
+      kind: manual
+      text: CheckThat reads the KeepThat version.
+    expect: The KeepThat version is 0.7.3 or newer. If the step fails, copy KeepThat 0.7.3 into the game again.
+    verify:
+    - assertions
+    call:
+      addon: KeepThat
+      entry: version
+    timeout: 10
+    assertions:
+    - kind: fact
+      source: facts
+      addon: KeepThat
+      key: entry.version
+      op: ge
+      value: 703
+      label: KeepThat is 0.7.3 or newer
+    - kind: log
+      source: debug
+      contains: '[checkthat] entries registered:'
+      scope: session
+      diagnostic: true
+    notes: The entry returns major*10000 + minor*100 + patch, so 0.7.3 is 703.
+  - id: kt.s12.2
+    title: Debug log on
+    action:
+      kind: manual
+      text: Press Run to turn on the KeepThat debug log and reload.
+      commands:
+      - /kt debug on
+      - /reload
+    expect: KeepThat loads again with no error window.
+    verify:
+    - player
+    reload: after_action
+- id: s5
+  title: Auctionator and Profession Journal
+  steps:
+  - id: kt.s5.1
+    title: Auctionator export
+    covers:
+    - Export a shopping list for a profession
+    - Only what is still needed
+    action:
+      kind: manual
+      text:
+      - Use a character with Tailoring and Auctionator.
+      - On Materials, export the Tailoring leveling materials.
+    expect:
+    - 'Auctionator''s Shopping tab has a list named KeepThat: Tailoring Leveling.'
+    - The list includes a Tailoring material you still need.
+    verify:
+    - player
+    - assertions
+    assertions:
+    - kind: log
+      source: debug
+      pattern: '^%[auctionator%] export tailoring leveling: [1-9]%d* items$'
+      scope: attempt
+      label: KeepThat wrote the Tailoring Leveling list
+    - kind: fact
+      source: facts
+      addon: KeepThat
+      key: export.items
+      op: ge
+      value: 1
+      label: The list has at least one material
+  - id: kt.s5.2
+    title: Profession Journal sources
+    action:
+      kind: manual
+      text:
+      - Pick a material from a Tailoring step in DFL Profession Journal that is still ahead of your skill.
+      - Hover that material and hold Shift.
+    expect: The details list DFL Profession Journal among the sources.
+    verify:
+    - player
+  - id: kt.s5.3
+    title: Leveling cost estimate
+    covers:
+    - Estimated cost of the leveling materials
+    - Estimate leveling cost setting
+    action:
+      kind: manual
+      text:
+      - Open the Integrations page.
+      - Turn Estimate leveling cost off, then on.
+      - Open Materials, then Tailoring.
+    expect:
+    - Above the Shopping list section, a gold amount from Auctionator shows.
+    - The amount says At least when some prices are missing.
+    verify:
+    - player
+    - assertions
+    reviewer: '[auctionator] estimate on, then [auctionator] estimate tailoring: <copper> copper, <n> priced, <n>
+      unknown. If it fails, /kt probe shows "present  GetAuctionPriceByItemID(14047) = <a number>" under "Auctionator
+      prices".'
+    assertions:
+    - kind: log-sequence
+      source: debug
+      scope: attempt
+      sequence:
+      - pattern: ^%[auctionator%] estimate on$
+      - pattern: '^%[auctionator%] estimate tailoring: %d+ copper, %d+ priced, %d+ unknown$'
+      label: Turning the estimate on writes a new Tailoring estimate
+    - kind: fact
+      source: facts
+      addon: KeepThat
+      key: estimate.copper
+      op: type
+      value: number
+      label: The estimate is a number of copper
+  - id: kt.s5.4
+    title: Cost in the tooltip
+    action:
+      kind: manual
+      text:
+      - Turn on Estimate leveling cost.
+      - Hold Shift over a Tailoring leveling material that you still need.
+    expect:
+    - The leveling details show Estimated cost for a number and an amount below the count.
+    - If no recent price is known, the details say so.
+    verify:
+    - player
+  clients:
+  - forever-camelot
+  intro: On WoW Forever only, with Tailoring known and leveling marks on.
+- id: s8
+  title: Cross-character stock
+  covers:
+  - Stock recorded per character
+  steps:
+  - id: kt.s8.1
+    title: Bank and mailbox are counted
+    covers:
+    - Sources read while open
+    - Readings replace whole containers
+    action:
+      kind: manual
+      text:
+      - Open the bank, then the mailbox, then close both.
+      - Press Run to show the stock status.
+      commands:
+      - /kt set tooltip on
+      - /kt status stock
+    expect: Chat does not list this character as not counted.
+    verify:
+    - player
+    - assertions
+    reviewer: 'under Stock: in the report, the missing = line does not name this character.'
+    assertions:
+    - kind: log
+      source: debug
+      pattern: '^%[stock%] bank counted: %d+ materials$'
+      scope: attempt
+      label: KeepThat counted the bank
+    - kind: log
+      source: debug
+      pattern: '^%[stock%] mailbox counted: %d+ materials$'
+      scope: attempt
+      label: KeepThat counted the mailbox
+  - id: kt.s8.2
+    title: Take from the bank and close at once
+    action:
+      kind: manual
+      text:
+      - Open the bank.
+      - Right-click a stack of Runecloth and press Escape in the same moment.
+      - Hover Runecloth.
+    expect:
+    - The owned total is the same as before, or lower.
+    - The owned total is never higher.
+    verify:
+    - player
+    - reviewer
+    - assertions
+    reviewer: '[stock] bank changed as it closed; not counted until it is opened again, when the game reported the
+      move after the close.'
+    assertions:
+    - kind: log
+      source: debug
+      contains: '[stock] bank changed as it closed; not counted until it is opened again'
+      diagnostic: true
+  - id: kt.s8.3
+    title: Take from the mailbox and close at once
+    action:
+      kind: manual
+      text:
+      - Open the letter with the Runecloth.
+      - Click the attachment and press Escape in the same moment.
+      - Hover Runecloth.
+    expect:
+    - The owned total is the same as before, or lower.
+    - The owned total is never higher.
+    verify:
+    - player
+    - reviewer
+    - assertions
+    reviewer: '[stock] mail changed as it closed; not counted until it is opened again, when the game reported the
+      change after the close.'
+    assertions:
+    - kind: log
+      source: debug
+      contains: '[stock] mail changed as it closed; not counted until it is opened again'
+      diagnostic: true
+  intro: Use WoW Forever and Classic Era. Use a character with Tailoring, leveling marks and the tooltip line on,
+    and Runecloth in its bags, its bank and an unopened letter. Before each check, hover Runecloth and note the
+    |cff99ccffowned|r total.
+- id: s9
+  title: Leveling numbers
+  steps:
+  - id: kt.s9.1
+    title: Classic Era, collapsed Skills header
+    action:
+      kind: manual
+      text:
+      - On the Skills tab, collapse the header your profession sits under.
+      - Press Run to reload.
+      commands:
+      - /reload
+    expect: KeepThat reads the real skill rank while the header is collapsed.
+    covers:
+    - Count to keep
+    verify:
+    - player
+    - assertions
+    reload: after_action
+    reviewer: '[skills] cooking=54; collapsed headers: Secondary Skills (your profession and rank).'
+    assertions:
+    - kind: log
+      source: debug
+      pattern: '^%[skills%] .*collapsed headers: [^(]'
+      scope: attempt
+    clients:
+    - classic-era
+  - id: kt.s9.2
+    title: WoW Forever with DFL Profession Journal
+    action:
+      kind: manual
+      text:
+      - Open the Integrations page.
+      - Turn DFL Profession Journal off, then on.
+    expect:
+    - Its materials leave the KeepThat lists when it is off.
+    - They come back when it is on, with no reload.
+    covers:
+    - Profession Journal adds to the sources when installed
+    verify:
+    - player
+    - assertions
+    reviewer: '[professionjournal] off: 0 materials listed, then [professionjournal] on: N materials listed (...)
+      with N above 0.'
+    assertions:
+    - kind: log-sequence
+      source: debug
+      scope: attempt
+      sequence:
+      - pattern: '^%[professionjournal%] off: 0 materials listed'
+      - pattern: '^%[professionjournal%] on: [1-9]%d* materials listed'
+      label: The Profession Journal materials leave and come back
+    - kind: fact
+      source: facts
+      addon: KeepThat
+      key: pj.listed
+      op: gt
+      value: 0
+      label: Profession Journal lists materials again
+    clients:
+    - forever-camelot
+    requires:
+    - dfl
+  intro: The reviewer reads each result from its debug log, so there is nothing to look for on screen.
+- id: s10
+  title: Recipe status
+  steps:
+  - id: kt.s10.1
+    title: Tailoring recipes
+    action:
+      kind: manual
+      text:
+      - Press Run to reload.
+      - Open the Tailoring window.
+      commands:
+      - /reload
+    expect: KeepThat remembers your Tailoring recipes.
+    covers:
+    - Knowledge is recorded when the profession window opens
+    verify:
+    - player
+    - assertions
+    assertions:
+    - kind: log
+      source: debug
+      pattern: ^%[recipes%] tailoring complete=true known=%d+
+      scope: attempt
+      label: KeepThat recorded the Tailoring recipes
+    - kind: log
+      source: debug
+      pattern: '^%[recipes%] recipe probe: tailoring source=.* stale=0 .*mismatches=0 '
+      scope: attempt
+      label: A recipe read matched the game with nothing stale
+    reload: after_action
+    reviewer: '[recipes] tailoring complete=true known=<n>, and a [recipes] recipe probe: tailoring ... stale=0
+      ... mismatches=0 line. The first probe line after the window opens can show stale=<n> and mismatches; that
+      read is not recorded.'
+  clients:
+  - forever-camelot
+  intro: 'WoW Forever only: Classic Era does not record recipe knowledge in this version.'
+- id: s13
+  title: Finish
+  steps:
+  - id: kt.s13.1
+    title: No Lua errors in this run
+    auto: true
+    action:
+      kind: manual
+      text: CheckThat checks that KeepThat raised no Lua error during the run.
+    expect: KeepThat raised no Lua error during the run.
+    verify:
+    - assertions
+    timeout: 5
+    assertions:
+    - kind: log
+      source: errors
+      scope: run
+      contains: '[KeepThat]'
+      absent: true
+      label: CheckThat recorded no Lua error from KeepThat in this run

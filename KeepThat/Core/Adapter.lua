@@ -32,6 +32,12 @@ function A.Call(path, ...)
     return unpack(res, 2, table.maxn(res))
 end
 
+-- Seconds since 1970 from the game's clock, or nil. The login line carries it so no two logins look alike.
+function A.ServerTime()
+    local t = A.Call("GetServerTime") or A.Call("time")
+    return type(t) == "number" and math.floor(t) or nil
+end
+
 -- AceDB-3.0 minor 33's character key, "Name - Realm" (UnitName and GetRealmName, realm spaces kept), used
 -- to find a profile choice saved before AceDB 40 changed the key on WoW Forever (Model/ProfileKey.lua).
 -- nil when either part is missing or empty.
@@ -361,7 +367,9 @@ function A.ShowTintSample(p, onEnd)
         tintSample.tint:SetColorTexture(c.r, c.g, c.b, p.maskOpacity or 0.4)
         tintSample.age = 0; tintSample.onEnd = onEnd; tintSample:Show()
     end)
-    return ok and tintSample ~= nil
+    if not (ok and tintSample) then return false end
+    local okShown, shown = pcall(tintSample.IsShown, tintSample)
+    return okShown and shown == true
 end
 
 -- Font objects are client-owned. Prefer the requested role, then the game's normal font.
