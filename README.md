@@ -1,15 +1,36 @@
 # KeepThat
 
-KeepThat adds a short tooltip line to the materials worth keeping for endgame crafting or profession leveling, so you never sell what you'll need later. For WoW Forever and Classic Era.
+Know at a glance which crafting materials to **hoard** for level 60 endgame crafting or 1–300 profession leveling, how many you already own across your alts, and what is **safe to sell**. For **WoW Forever** and **Classic Era**.
+
+## Hoard vs. sell at a glance
+
+| What you see | What it means |
+| --- | --- |
+| **Purple (`Endgame`)** | Used for level 60 raid consumables, BiS crafted gear, or their raw inputs (like Thorium Ore for Arcanite Bar). **Hoard it—or sell it on the AH, not to a vendor.** |
+| **Green (`Leveling`)** | Needed by 1–300 profession guides from your current skill. **Hoard until your `owned` count across alts hits the range, then sell the surplus.** |
+| **No KeepThat tag** | Not on any active endgame or leveling list. **Safe to vendor or sell.** |
+
+### Who it's for
+
+- **Levelers with full bags:** Instantly see whether a random drop is worth bank space or safe to vendor.
+- **Gatherers & AH sellers:** Even if you don't craft, spot materials that crafters and raiders buy so you list them on the AH instead of vendoring them.
+- **Profession levelers:** See how many mats you still need from your current skill to 300, estimate the gold cost with Auctionator, and export a one-click shopping list for only what you're missing.
+- **Altaholics & bank-alt managers:** Track your combined stock across bags, bank, and mailbox on the same realm and faction so you stop over-hoarding.
 
 ## Quick start
 
-Install it, then hover a material. Endgame materials show a line such as `KeepThat: Endgame: Blacksmithing (Shift)`, with "Endgame" in purple. Hold Shift to see which recipes use the item and how many you need. Type `/kt` for the settings.
+1. **Install and hover any material.** Endgame materials show a line such as `KeepThat: Endgame: Blacksmithing (Shift)`, with "Endgame" in purple. Hold **Shift** to see which recipes use the item, how many you need, and how many you own across your characters.
+2. **Type `/kt` to open settings.** If you are leveling professions or clearing bags often:
+   - Turn on **Leveling materials** to mark 1–300 guide materials.
+   - Turn on **Icon mask** to tint keepers directly in your bags, bank, and vendor buyback tab.
+   - Type `/kt demo` anytime to preview sample toasts, tooltips, and bag tints without changing your settings.
+
+**Professions covered:** Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Cooking, First Aid, and Mining (smelting).
 
 ## What it does
 
-- **Endgame materials** (on by default): materials for raid and dungeon consumables, best-in-slot crafted gear, and other crafts that guides call essential at level 60. Materials that make them are marked too, for example Thorium Ore because it makes Thorium Bar for Arcanite Bar.
-- **Leveling materials** (off by default): materials the common free leveling guides use to take a profession from 1 to 300. The count is what the guides need from your current skill to 300. When the guides differ, it is a range to keep on hand, such as `40-55`.
+- **Endgame materials** (on by default): materials for raid and dungeon consumables, best-in-slot crafted gear, and other crafts that guides call essential at level 60. Raw inputs that make them are marked too, for example Thorium Ore because it makes Thorium Bar for Arcanite Bar.
+- **Leveling materials** (off by default): materials the common free leveling guides use to take a profession from 1 to 300. The count is what the guides need from your current skill to 300. When the guides differ, it shows a range to keep on hand, such as `40-55`, so you know when to stop hoarding and sell the rest.
 - KeepThat works on its own. Other addons only add to it.
 
 ### Tooltip line
@@ -114,7 +135,6 @@ When DFL Profession Journal is installed, its leveling route counts as one more 
 - Profession Journal's live plan (which changes with your bags and prices) is not used; KeepThat uses its fixed route for your faction, so the counts stay steady.
 - Turning Profession Journal off on the Integrations page removes the materials only its route uses from Materials, `/kt find`, the leveling counts and the Auctionator lists at once; turning it on brings them back. No reload needed. Stock keeps counting them either way.
 - Where Profession Journal gives no count for the steps still ahead, KeepThat shows no count rather than claiming you have enough.
-- KeepThat also works with [CheckThat](https://github.com/NullStatBonus/wow-checkthat), the in-game test runner, on both clients. This support has no setting and no row on the Integrations page, and it changes nothing you see. Without CheckThat, or with an older copy, KeepThat works the same. `/kt log` lists it as `checkthat` under "Integrations:" with the other integrations; if a CheckThat call fails, KeepThat stops calling it for the session and the report names the reason.
 
 ### Stock across characters
 
@@ -162,17 +182,17 @@ Search Materials by part of an item name and press Enter. Clear search works fro
 | `/kt` | Opens the settings on the Home page. |
 | `/kt settings [page]` | Opens Home, Materials, Integrations, Appearance, Advanced or About; page names are case insensitive. |
 | `/kt help [topic]` | Lists commands or targeted appearance, diagnostics or domain help. |
-| `/kt status [topic]` | Reports scope, effective public values and integration availability; accepts the same topics as help. |
-| `/kt get <key>` | Reads an allowlisted setting without writing. |
-| `/kt set <key> <value>` | Validates and updates one public setting, with one acknowledgement. |
+| `/kt status [topic]` | Reports whether settings are shared or per-character, current setting values, and integration status; accepts the same topics as help. |
+| `/kt get <key>` | Reads a supported setting without changing it. |
+| `/kt set <key> <value>` | Validates and updates one setting, with a short confirmation. |
 | `/kt status stock` | Lists the characters counted in your stock and which banks or mailboxes are not counted yet. |
 | `/kt help stock` | Explains the stock commands and settings. |
-| `/kt preview [kind]` | Lists kinds, or shows one isolated toast, tooltip, tint or copy sample. |
-| `/kt log clear` | Confirms before clearing recorded diagnostics and failures; retains gameplay data and settings. |
+| `/kt preview [kind]` | Lists preview kinds, or shows one sample toast, tooltip, tint or copy box. |
+| `/kt log clear` | Confirms before clearing recorded diagnostics and failures; keeps your gameplay data and settings. |
 | `/kt test toast` | Shows one sample loot toast. |
 | `/kt test tooltip` | Shows a random real material tooltip with sample profession skills and bag counts; hold Shift for details. |
 | `/kt test copy` | Shows the copy-link box. |
-| `/kt demo` | Shows three synthetic loot toasts, a private mouse tooltip and an isolated tint sample even with features off. Repeating replaces samples; real loot state remains separate. |
+| `/kt demo` | Previews three sample loot toasts, a sample tooltip and a tint sample even with features off. Repeating replaces samples; real loot state stays separate. |
 | `/kt debug on` | Starts recording diagnostics. |
 | `/kt debug off` | Stops recording. |
 | `/kt log` | Opens a window with the debug report (every setting, each integration's state, including CheckThat, failures and recorded lines) that you can select and copy. |
@@ -192,7 +212,7 @@ Public keys use the active profile. `toast` (off), `tooltip` (on), `stock.remind
 
 - `make test` runs the Lua and Python tests; `make check` runs the TOC, embeds and version checks; `make plan` checks the in-game test plans and `make test-ct` runs the `ct test` files with the installed CheckThat tools (`ct`; see `docs/test-plan.md`).
 - `make catalog` regenerates `KeepThat/Data/` from the DB2 tables and `tools/routes/`, `tools/endgame/`.
-- See `CLAUDE.md` for conventions and `docs/` for publishing, localization and the client contracts. The in-game test plans are the foundation plan `plans/keepthat.yaml` and the feature plans `plans/keepthat.display.yaml`, `plans/keepthat.settings.yaml` and `plans/keepthat.data.yaml`, run with [CheckThat](https://github.com/NullStatBonus/wow-checkthat); `KeepThat/Integrations/CheckThat.lua` gives it facts and entry points (see `docs/contracts.md`).
+- See `CLAUDE.md` for conventions and `docs/` for publishing, localization and the client contracts. The in-game test plans are the foundation plan `plans/keepthat.yaml` and the feature plans `plans/keepthat.display.yaml`, `plans/keepthat.settings.yaml` and `plans/keepthat.data.yaml`, run with [CheckThat](https://github.com/NullStatBonus/wow-checkthat); `KeepThat/Integrations/CheckThat.lua` gives it facts and entry points (see `docs/contracts.md`). CheckThat support has no setting and no row on the Integrations page, and changes nothing players see; `/kt log` lists it as `checkthat` under "Integrations:", and if a CheckThat call fails, KeepThat stops calling it for the session and records the reason.
 
 ## License
 

@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: KeepThat
-## Notes: Adds a short tooltip line to the materials worth keeping for endgame crafting or profession leveling, so you never sell what you'll need later.
+## Notes: Know at a glance which crafting materials to hoard for endgame or 1-300 profession leveling, how many you own across alts, and what's safe to sell.
 ## Version: 0.7.3
 ## Author: NullStatBonus
 ## SavedVariables: KeepThatDB
