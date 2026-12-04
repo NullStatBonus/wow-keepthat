@@ -5,7 +5,7 @@ local ct = ...
 local OLD, NEW = "Tester - Realm", "Tester Smith"
 
 -- WoW Forever has regional unique names, so AceDB's character key is "Name Surname" (docs/contracts.md, "AceDB
--- character keys"). No CTProbe recording of these two functions exists yet, so the values are written by hand.
+-- character keys"). Real saves prove the shape of both values; CTProbe cannot record them (one holds a name).
 local function forever(saved, surname)
     return {
         clients = { "forever" },
