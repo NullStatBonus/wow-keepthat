@@ -1,0 +1,62 @@
+# KeepThat — Commands
+
+![KeepThat — Know What to Hoard. Know What to Sell.](images/banner-hoard-vs-sell.jpg)
+
+**[Overview](../README.md)** · **[Settings & Setup](settings.md)** · **Commands** · **[FAQ & Troubleshooting](faq.md)** · **[Changelog](../CHANGELOG.md)**
+
+---
+
+This page lists every `/kt` slash command and every public setting key supported by `/kt get` and `/kt set`.
+
+## Slash commands
+
+| Command | What it does |
+| --- | --- |
+| `/kt find <name>` | Finds materials by client or English name; one match opens its page, several open Materials filtered to the name. |
+| `/kt` | Opens the settings on the Home page. |
+| `/kt settings [page]` | Opens Home, Materials, Integrations, Appearance, Advanced or About; page names are case insensitive. |
+| `/kt help [topic]` | Lists commands or targeted appearance, diagnostics or domain help. |
+| `/kt status [topic]` | Reports whether settings are shared or per-character, current setting values, and integration status; accepts the same topics as help. |
+| `/kt get <key>` | Reads a supported setting without changing it. |
+| `/kt set <key> <value>` | Validates and updates one setting, with a short confirmation. |
+| `/kt status stock` | Lists the characters counted in your stock and which banks or mailboxes are not counted yet. |
+| `/kt help stock` | Explains the stock commands and settings. |
+| `/kt preview [kind]` | Lists preview kinds, or shows one sample toast, tooltip, tint or copy box. |
+| `/kt log clear` | Confirms before clearing recorded diagnostics and failures; keeps your gameplay data and settings. |
+| `/kt test toast` | Shows one sample loot toast. |
+| `/kt test tooltip` | Shows a random real material tooltip with sample profession skills and bag counts; hold Shift for details. |
+| `/kt test copy` | Shows the copy-link box. |
+| `/kt demo` | Previews three sample loot toasts, a sample tooltip and a tint sample even with features off. Repeating replaces samples; real loot state stays separate. |
+| `/kt debug on` | Starts recording diagnostics. |
+| `/kt debug off` | Stops recording. |
+| `/kt log` | Opens a window with the debug report (every setting, each integration's state, including CheckThat, failures and recorded lines) that you can select and copy. |
+| `/kt probe` | Opens a window with a report on the game's API (for bug reports). |
+| `/kt probe hover` | The same for the item under the mouse. |
+| `/kt probe path <name>` | Describes one global table, e.g. `DFLProfessionJournalNS.API`. |
+
+## Public keys (`/kt get` & `/kt set`)
+
+Public keys read and update the active profile (shared or per-character):
+
+| Key | Accepted values | Default (new installs) |
+| --- | --- | --- |
+| `toast` | `on` or `off` | `off` |
+| `tooltip` | `on` or `off` | `on` |
+| `stock.reminder` | `on` or `off` | `on` |
+| `appearance.toast.locked` | `on` or `off` | `off` |
+| `appearance.toast.background-opacity` | Whole numbers `0`–`100` | `100` |
+| `appearance.toast.text-opacity` | Whole numbers `0`–`100` | `100` |
+| `appearance.toast.scale` | Whole numbers `50`–`200` | `100` |
+
+Example:
+
+```text
+/kt set appearance.toast.text-opacity 80
+```
+
+### Command & preview rules
+
+- Existing saved values take precedence over defaults.
+- No SavedVariables paths, executable input, or trailing arguments are accepted.
+- Existing command names remain; no new aliases are introduced.
+- Preview samples do not consume real loot deduplication or trigger integrations. Sample toasts fade after four seconds, the tooltip sample expires after fifteen seconds, and the tint sample expires after four seconds.

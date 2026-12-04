@@ -4,14 +4,15 @@
 
 When player-visible behavior, a setting, or a command changes, update the supporting docs in the same change.
 
-- Cover affected features, settings, commands, and “Good to know” limits in `README.md`.
+- Keep `README.md` as a concise user landing page; only update it when headline features, quick start, or top commands change.
+- Route detailed user documentation to the focused guides in `docs/`: features, settings pages, and integrations in `docs/settings.md`; slash commands and `/kt set` keys in `docs/commands.md`; caveats, client notes, and troubleshooting in `docs/faq.md`.
 - Update the CurseForge/Wago text in `docs/listing.md`. Update its summary when the headline behavior changes.
 - Update the in-game test plans, the plans under `plans/`, as the CheckThat section says. `docs/test-plan.md` only points to it. `tests/test_plan.lua` checks its step ids and every "test plan N.M" reference to them.
-- Document every new setting in the README and include its value in the debug report.
+- Document every new setting in `docs/settings.md` (and `docs/commands.md` if it has a `/kt set` key) and include its value in the debug report.
 - Check the report with `/kt log`.
 - Update `docs/data.md` when a data format or generator changes.
 - Record what a client or another addon provides in `docs/contracts.md` whenever a probe or source review measures it.
-- `tests/test_readme.lua` checks the README command list.
+- `tests/test_readme.lua` checks the command lists in `README.md` and `docs/commands.md`.
 
 ## Testing
 
@@ -79,5 +80,5 @@ CheckThat runs the in-game test plan. Write plans with the `/ct-test-plan` skill
 - Set the same `## Version:` in `KeepThat/KeepThat_Vanilla.toc` and `KeepThat/KeepThat_Camelot.toc`. These are the only files that hard-code the addon version.
 - Before 1.0, bump minor for a new capability or player-visible feature and patch for a fix or modification to existing behavior. From 1.0 onward, follow semantic versioning. Breaking saved settings or data requires a major bump from 1.0 onward.
 - Archive before committing, pushing, or opening a PR for the change. Keep the code, synced specs, archive, version bump, and matching `## X.Y.Z` changelog section in the same commit. Name the new version in the commit message. A change still active in `openspec/changes/` is ineligible for commit.
-- Write `CHANGELOG.md` at archive. Order entries by `New:`, `Changed:`, `Fixed:`, and `Removed:`. Bold the main item. For each fix, say what players saw before. Write one short line per entry in ASD-STE100 Simplified Technical English. Use active voice, simple tenses, common words, one fact per sentence, and at most 20 words per sentence. Describe what players see. Put settings-page, debug-report, and implementation details in the README.
+- Write `CHANGELOG.md` at archive. Order entries by `New:`, `Changed:`, `Fixed:`, and `Removed:`. Bold the main item. For each fix, say what players saw before. Write one short line per entry in ASD-STE100 Simplified Technical English. Use active voice, simple tenses, common words, one fact per sentence, and at most 20 words per sentence. Describe what players see. Put settings-page, debug-report, and implementation details in the `docs/` guides.
 - To publish, tag the archive commit `vX.Y.Z`, matching the TOC version, and push the tag as described in `docs/publishing.md`.
