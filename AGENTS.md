@@ -45,6 +45,20 @@ CheckThat runs the in-game test plan. Write plans with the `/ct-test-plan` skill
 - **Contracts.** A new log format, saved variable or fact key goes in `docs/contracts.md` and in the plan's `logs:` block.
 - **Stay in this repository.** Run the tools; do not edit, create or leave files in CheckThat's. Write temporary copies only to the session scratchpad and delete them. When CheckThat lacks something, file an issue in the CheckThat repository (`gh issue create -R NullStatBonus/wow-checkthat`) and note it in the change, instead of patching locally.
 
+## Completion summary
+
+- Start the final message of a finished change, review or investigation with a summary of at most five sentences, in ASD-STE100 Simplified Technical English.
+- Give the result, how you verified it, the main risk, what stays open and what the author must decide. Skip what does not apply.
+- Put any full report or draft after the summary, uncut.
+
+## Jev judgments
+
+- When the evidence leaves a cause unclear (plan or addon fault, addon or fake client drift), ask a Jev tool if one is available, at any point in the work.
+- Report the answer with its probability. Below 0.8, the cause is unknown: look for more evidence or say so. For a "no", use 1 minus the "yes" probability.
+- Tests, log lines and `ct.py` results outrank Jev.
+- Send only the excerpt the question needs, without character names. Never send API keys, whole saved variables files or evidence folders.
+- Never call Jev from an addon's code, tests, tools or build scripts. Their results stay deterministic.
+
 ## Conventions
 
 - **Game calls live in `Core/Adapter*.lua` only** (`Core/Adapter.lua` plus one `Core/Adapter_<Area>.lua` per feature area, each adding functions to `ns.Adapter`). Every function the game provides is read there, guarded and in `pcall`, returning nil when missing; feature modules never call `C_*`, container, unit, item or tooltip functions directly. Unknown data is nil, never 0 or false.
