@@ -73,6 +73,6 @@ See **[Commands](docs/commands.md)** for all 21 slash commands and `/kt get` / `
 
 ## Contributing & license
 
-Bug reports, data corrections, and pull requests are welcome—see [CONTRIBUTING.md](CONTRIBUTING.md). For architecture, UI conventions, and testing (`make test`, `make check`, `make plan`), see [AGENTS.md](AGENTS.md), [DESIGN.md](DESIGN.md), and [docs/test-plan.md](docs/test-plan.md).
+Bug reports, data corrections, translations, and pull requests are welcome—see [CONTRIBUTING.md](CONTRIBUTING.md), [docs/data.md](docs/data.md), and [docs/localization.md](docs/localization.md). For architecture, UI conventions, and testing (`make test`, `make check`, `make plan`), see [AGENTS.md](AGENTS.md), [DESIGN.md](DESIGN.md), and [docs/test-plan.md](docs/test-plan.md).
 
 MIT License. See [LICENSE](LICENSE) and [THIRD_PARTY.md](THIRD_PARTY.md).
