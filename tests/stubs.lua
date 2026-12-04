@@ -14,20 +14,13 @@ function M.restore()
     saved = {}
 end
 
--- The real shipped AceDB-3.0 (with LibStub and CallbackHandler) on a fake client, as a fresh copy each
--- call. opts.forever: WoW Forever (regional unique names: the character key is "Name Surname").
+-- The real shipped AceDB-3.0 (with LibStub and CallbackHandler) on a fake client, as a fresh copy each call.
 -- Returns the db and the LibStub it was loaded into; _G.LibStub and the globals are put back.
-function M.loadAceDB(saved, defaults, opts)
-    opts = opts or {}
-    local forever = opts.forever
-    local rule = { RPRuleset = 1, PvPRuleset = 2, HardcoreRuleset = 3 }
+function M.loadAceDB(saved, defaults)
     M.install({
-        UnitName = function() return opts.name or "Me" end,
-        UnitNameUnmodified = function()
-            if forever then return opts.name or "Me", opts.surname or "Smith" end
-            return opts.name or "Me"
-        end,
-        GetRealmName = function() return opts.realm or "Realm" end,
+        UnitName = function() return "Me" end,
+        UnitNameUnmodified = function() return "Me" end,
+        GetRealmName = function() return "Realm" end,
         UnitClass = function() return "Mage", "MAGE" end,
         UnitRace = function() return "Human", "Human" end,
         UnitFactionGroup = function() return "Alliance" end,
@@ -35,9 +28,6 @@ function M.loadAceDB(saved, defaults, opts)
         GetCurrentRegion = function() return 1 end,
         GetCurrentRegionName = function() return "US" end,
         strlenutf8 = function(s) return #s end,
-        RegionalUniqueNamesEnabled = function() return forever and true or false end,
-        C_GameRules = { IsGameRuleActive = function() return false end },
-        Enum = { GameRule = rule },
         CreateFrame = function() return { RegisterEvent = function() end, SetScript = function() end } end,
     })
     _G.KeepThatDB = saved

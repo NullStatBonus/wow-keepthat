@@ -1,0 +1,51 @@
+-- The item tooltip line through each client's own hook: OnTooltipSetItem on Classic Era, TooltipDataProcessor
+-- on WoW Forever. Wording and Shift details are unit tests in tests/test_tooltip.lua.
+local ct = ...
+
+local function plain(t) return (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+
+-- SetHyperlink, because the fake client has no item data and GetItem then answers the link itself.
+local function show(itemID)
+    GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+    GameTooltip:SetHyperlink("item:" .. itemID)
+    local lines = {}
+    for i = 1, GameTooltip:NumLines() do lines[i] = plain(_G["GameTooltipTextLeft" .. i]:GetText()) end
+    return lines
+end
+
+ct.test("each client uses its own tooltip hook", function(ctx)
+    ctx.eq(ctx.ns.Tooltip.path, ct.client == "forever" and "postcall" or "settitem", "hook path")
+end)
+
+ct.test("a marked item gets one line and an unmarked item none", function(ctx)
+    ctx.same(show(12360), { "KeepThat: Endgame: Blacksmithing, Engineering (Shift)" }, "Arcanite Bar")
+    ctx.same(show(6948), {}, "Hearthstone")
+    ctx.same(show(12360), { "KeepThat: Endgame: Blacksmithing, Engineering (Shift)" }, "Arcanite Bar again")
+end)
+
+ct.test("the tooltip setting turns the line off and on without a reload", function(ctx)
+    local profile = ctx.ns.addon.db.profile
+    profile.tooltip = false
+    ctx.same(show(12360), {}, "off")
+    profile.tooltip = true
+    ctx.eq(#show(12360), 1, "on again")
+end)
+
+ct.test("Shift shows the details", function(ctx)
+    ctx.modifier("shift", true)
+    local lines = show(12360)
+    ctx.eq(lines[1], "KeepThat: Endgame: Blacksmithing, Engineering", "no Shift hint")
+    ctx.eq(lines[2], "  Endgame - Blacksmithing", "the first block")
+    ctx.modifier("shift", false)
+    ctx.eq(#show(12360), 1, "one line without Shift")
+end)
+
+-- Forever redraws with GameTooltip:RefreshData, which the fake client does not model
+-- (NullStatBonus/wow-checkthat#362); tests/test_tooltip.lua does.
+ct.test("pressing Shift redraws a tooltip that is on screen", { clients = { "era" } }, function(ctx)
+    show(12360)
+    ctx.modifier("shift", true)
+    ctx.ok(GameTooltip:NumLines() > 1, "details appear")
+    ctx.modifier("shift", false)
+    ctx.eq(GameTooltip:NumLines(), 1, "details go away")
+end)
