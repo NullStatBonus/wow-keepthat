@@ -1,0 +1,127 @@
+# KeepThat — Settings & Setup
+
+![KeepThat — Know What to Hoard. Know What to Sell.](images/banner-hoard-vs-sell.jpg)
+
+**[Overview](../README.md)** · **Settings & Setup** · **[Commands](commands.md)** · **[FAQ & Troubleshooting](faq.md)** · **[Changelog](../CHANGELOG.md)**
+
+---
+
+This guide covers every KeepThat feature, settings page, and optional addon integration. For slash commands and `/kt set` keys, see [Commands](commands.md). For client differences, caveats, and bug reporting, see [FAQ & Troubleshooting](faq.md).
+
+## Features in detail
+
+### Tooltip line
+
+Hover over a material and KeepThat adds one short line to its tooltip saying why it is worth keeping:
+
+- `KeepThat: Endgame: Blacksmithing`, with "Endgame" in purple, for a material that endgame recipes use. Raw inputs that make them are marked too (for example, Thorium Ore because it makes Thorium Bar for Arcanite Bar).
+- `KeepThat: Leveling: Tailoring`, with "Leveling" in green, for a material you need to level a profession (only when leveling marks are on).
+- `KeepThat: Endgame + Leveling: Blacksmithing`, each category word in its color, for an item marked in both.
+
+While Shift is not held, the line ends with a grey `(Shift)` hint.
+
+An item used by several professions lists them in the same line: up to two by name, then `+N` for the rest (`Endgame: Alchemy, Blacksmithing +2`). Items that are not marked get no line.
+
+Hold **Shift** to see the details below the line:
+
+- **Endgame materials:** the recipes that use it, with the quantity each needs (`Storm Gauntlets x2`). For a material that is marked because it makes another one, it says so (`Blacksmithing: used to make Thorium Bar for Arcanite Bar`).
+- **Recipe status (for professions you have):** each recipe line also says whether you know the recipe and how hard it is at your current skill: `Transmute: Arcanite - 1 per craft (Learned · Yellow)`, `(Not learned · Gray)`, `(Not learned)`, or only the color when KeepThat does not yet know your recipes. The color word is drawn in the profession window's own color (Orange, Yellow, Green, Gray), and the word is always there too. Learned recipes come first; **Recipe order** on Home can list not-learned recipes first or ignore learned status.
+- **First-time profession scan:** if you have a profession but never opened its window on this character, its block ends with `Open Tailoring to see which recipes you know`. Open the profession window once and KeepThat remembers your recipes for this character. It updates when you learn a recipe or your skill rises.
+- **Leveling materials:** the skill range, how many you still need from your current skill to 300, and how many you carry in your bags (`Tailoring 260-280: 40 needed, 12 in bags`). When the leveling guides disagree, the count is a range (`40-55 needed`) so you know when to stop hoarding and sell the rest.
+
+**Stock across characters:** when any of your characters holds the item, the line ends with the total you own, such as `KeepThat: Leveling: Tailoring - 55 owned (Shift)`. The total covers every character on this realm and faction, counting bags, bank, and mailbox, and never the guild bank or the account bank. Holding Shift adds a short `Stock` block below the details: `This character: 20`, then one line per other character (`Bankmule: 30`), with `+3 more` after five lines.
+
+Release Shift and the tooltip goes back to the single line. The line shows on item tooltips everywhere the game shows them: bags, bank, merchant, auction house, loot, mail, trade, chat item links, and recipe reagents, and only once per tooltip. Colors can be changed in **Appearance**, and **Tooltip line** on **Home** turns the line off (on by default). Changes take effect on the next tooltip without a reload.
+
+### Loot toast (optional)
+
+Turn on **Loot toast** on **Home** (off by default) and KeepThat shows a small pop-up when you loot a marked material: the item icon, its name and count (for example, `Thorium Ore x5`), and the same colored line the tooltip shows.
+
+- **Behavior:** it fades in, stays about four seconds, fades out gently, ignores the mouse, and sits near the top center of the screen. The newest toast shows at that position and older ones glide up above it.
+- **Deduplication & queue:** each item toasts once per session (login or reload). More of the same item looted while its toast is showing are added to its count, and pickups after it faded show nothing. At most three toasts show at once; others wait and show as earlier ones fade.
+- **What triggers it:** only items you loot count. Purchases, mail, trades, and crafting or quest rewards do not toast.
+- **Sound:** when a new toast appears it plays a sound (the auction house opening sound by default). In **Appearance**, pick **None**, one of ten game sounds (*Auction open*, *Level up*, *Quest complete*, *Ready check*, *Raid warning*, *PvP queue ready*, *Murloc aggro*, *Bell toll* for Alliance or Horde, *Battle.net toast*), or a sound pack registered with LibSharedMedia when another addon provides it. Choosing a different sound previews it once. Looting several items at once plays one sound, and adding to a toast's count is silent. The sound plays on the **Master** channel so you hear it with game sound effects off; choose **Sound effects** to follow that setting instead. KeepThat ships no sound files; if a chosen sound pack is removed, the default plays.
+
+### Icon mask (optional)
+
+Turn on **Icon mask** on **Home** (off by default) to tint the icons of marked materials:
+
+- Endgame materials are tinted purple, and leveling materials green. Both colors can be changed in **Appearance**.
+- An item that is both uses the endgame color.
+- The tint is light, so the icon, its stack count, and its quality border stay readable.
+
+**Show marks in** picks where the tint appears: bags, bank, and the merchant window (including its buyback tab, so you can spot a material you sold by mistake). All three are on by default. The auction house, mail, loot, and trade windows are not tinted in this version; the tooltip line still shows there.
+
+Changing a color or setting updates icons already on screen without a reload. When a marked item leaves a slot, the slot loses its tint.
+
+The tint works in:
+
+- Blizzard's default bags and bank, on both WoW Forever and Classic Era.
+- Baganator, Bagnon, and EllesmereUI Bags, on WoW Forever.
+
+### Stock across characters
+
+KeepThat remembers what each of your characters has in bags, bank, and mailbox and adds it up for tooltips, the Materials page, and Auctionator shopping lists. Nothing needs setting up: log in on a character, open its bank and mailbox once, and it counts from then on. The guild bank and the account bank are never counted.
+
+- `/kt status stock` shows `Stock: 3 characters on <Realm> (<Faction>).`, then one line per character whose bank or mailbox is not counted (`<Name>: bank not counted.`, `mailbox not counted.`, or `bank and mailbox not counted.`), or `Every bank and mailbox is counted.`
+- While any bank or mailbox is not counted, the item page hides "Still to get" because the total could be too low.
+- **Login reminder** (on **Home**, on by default; `/kt set stock.reminder off` turns it off): once per session, at login and after a `/reload`, prints a chat line such as `KeepThat: 2 characters have a bank or mailbox not counted. /kt status stock lists them.` It stays silent when every bank and mailbox is counted.
+
+See [FAQ & Troubleshooting](faq.md#stock-across-characters) for ruleset details, mail limits, and 90-day expiry.
+
+## Optional integrations
+
+KeepThat works on its own; other addons only add to it. On Classic Era, third-party integrations are not yet available (the icon mask still works in Blizzard's bags and bank).
+
+### Integrations page
+
+The **Integrations** settings page lists each supported addon with a **Use this integration** toggle and a status line:
+
+- **not detected**
+- **detected and working**
+- **turned off**
+- **failed**, with the reason
+
+Each integration is detected automatically. Turning one off affects only that addon.
+
+### Auctionator shopping lists & cost estimates (WoW Forever)
+
+With Auctionator installed, KeepThat can turn the materials you still need into an Auctionator shopping list, so buying them takes one search instead of many. Pick a profession on the **Materials** page and export either endgame or leveling materials: Auctionator gets a list named `KeepThat: <Profession> <Category>` (for example, `KeepThat: Tailoring Leveling`) with one exact search per material you have left turned on.
+
+- Leveling lists only include what you still need from your current skill. When a guide gives a count, a material you already own enough of across your characters (same realm and faction) is left out, and the rest carry the difference as the quantity.
+- Exporting the same profession and category again replaces that KeepThat list. Your own Auctionator lists are never touched.
+- Without Auctionator, or with an Auctionator version whose interface has changed, the export control is disabled and says why. Nothing errors.
+- **Estimate leveling cost** (**Integrations** page, in the "Auctionator options" box under Auctionator, off by default) adds a gold estimate for the leveling materials you still need. It shows on each profession page above the Shopping list section, and while you hold Shift over a leveling material its leveling details also show the cost of the quantity you still need. One setting turns on both.
+- The estimate uses prices from Auctionator's last scan. It is a guide, not a promised price or quantity. A price Auctionator does not have, or that is older than about 21 days, counts as unknown, never as zero. With any unknown price the page says "At least" (rounded down) and how many materials could not be priced; if no price is known it shows no amount. Materials with no count are unknown too. In the tooltip, the cost line sits directly below the count.
+- If an Auctionator price function is missing or fails, only the estimate stops for the session and `/kt log` records why. The export keeps working.
+
+### DFL Profession Journal (WoW Forever)
+
+When DFL Profession Journal is installed, its leveling route counts as one more source for leveling materials alongside the built-in guides:
+
+- Materials its route uses become leveling materials, and its counts take part in the range shown. If it needs more of a material from your current skill than any built-in guide, the top of the range is its count, and the Shift details name "DFL Profession Journal".
+- KeepThat reads Profession Journal's own route each session and never copies or saves it.
+- If Profession Journal's data cannot be read or has an unexpected shape (for example after one of its updates), KeepThat quietly uses only the built-in guides, shows no error, and `/kt log` records why.
+- It can be turned off on the **Integrations** page without a reload.
+
+## Settings pages
+
+For reusable layout and interaction decisions, see [DESIGN.md](../DESIGN.md).
+
+Open settings with `/kt`, or under **Options > AddOns > KeepThat**. In Blizzard's Options window, **Materials** shows an **Open KeepThat** button that closes Options and opens the standalone KeepThat window on Materials; the full material list lives there. Changes apply on the next tooltip or bag refresh with no reload needed. Settings are saved for your whole account by default.
+
+The standalone settings window opens at a compact 600×460 and remains resizable. Controls use compact widths while explanations wrap across the page, and each page explains its purpose and whose settings it changes. Disabled controls explain their prerequisite without discarding their values.
+
+- **Home:** choose what to mark and where to show it. Endgame and tooltips start on; leveling, loot toasts, and icon tint start off. Choose bags, bank, and merchant for icon tint. **Login reminder** (on by default) tells you at login when a character's bank or mailbox is not counted in your stock. **Recipe order**, under Tooltip line, sorts the recipe lines in Shift details: **Learned first** (default), **Not learned first**, or **Highest skill first** (greyed out while the tooltip line is off).
+- **Materials:** organized by profession, then material, following what you mark on Home. A small square in each tint color shows whether a material is for endgame, leveling, or both. Each material page shows its icon and name (in quality color), **Keep for endgame** / **Keep for leveling** toggles, what it is used for, how many you still need, every recipe that uses it, your stock (`Your stock`: `55 owned - 20 on this character, 35 on your other characters`, then a line per character such as `Bankmule: 30 in the bank (3 days ago)`), and a button that copies its Wowhead link. Search by part of an item name at the top and press Enter; **Clear search** works from any profession page, and search lasts only for the session. Each profession page can export its endgame or leveling list to Auctionator, and with **Estimate leveling cost** on it shows the estimated cost of the leveling list. Every profession starts collapsed each time settings open. Materials added by an update start on; ones you turned off stay off.
+- **Integrations:** Baganator, Bagnon, EllesmereUI Bags, Auctionator, and DFL Profession Journal, each describing what it contributes, its detected status, and a toggle. Under Auctionator, in an "Auctionator options" box, **Estimate leveling cost** (off by default) shows the leveling cost estimate on profession pages and in the Shift tooltip (greyed out with a reason when Auctionator cannot be used). Integrations are not yet available on Classic Era.
+- **Appearance:** category colors, icon tint strength, independent **Background opacity** and **Text and icon opacity** (0–100), **Scale** (50–200), toast **Sound** and **Sound channel**, separate toast/tooltip/tint **Preview** controls, **Move**, **Lock position**, and **Reset position**. Move saves only on Done (or right-click); Cancel or Escape restores the start. Reset affects only the anchor. Black surfaces and accents disappear at background opacity 0. Older whole-toast opacity migrates to both layers without changing brightness.
+- **Advanced:** use separate settings for this character (switches to a profile named after the character and back to the shared Default profile; scope changes retain both profiles without copying them), debug recording, and a button for the debug report.
+- **About:** the version and the commands.
+
+## Where the data comes from
+
+- **Professions covered:** Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Cooking, First Aid, and Mining (smelting).
+- **Recipes and reagents:** each client's own game data (see [THIRD_PARTY.md](../THIRD_PARTY.md) for the builds).
+- **Leveling routes:** wow-professions.com and Wowhead for Classic Era; Metabot and RankedBoost for WoW Forever; DFL Profession Journal when installed (read in game, never copied).
+- **Endgame lists:** curated for KeepThat. WoW Forever uses the Classic Era lists for now.

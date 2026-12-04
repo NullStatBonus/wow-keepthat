@@ -90,6 +90,8 @@ If any optional addon is missing or changes, KeepThat turns off only that integr
 - Cross-character stock counts a character after it logs in once and you open its bank and mailbox there. Only characters on the same realm and faction are counted. `/kt status stock` lists any missing banks or mailboxes.
 - Settings are shared across your whole account by default. You can switch any character to its own settings on the Advanced page.
 
+**Documentation:** [Settings & Setup](https://github.com/NullStatBonus/wow-keepthat/blob/main/docs/settings.md) · [Commands](https://github.com/NullStatBonus/wow-keepthat/blob/main/docs/commands.md) · [FAQ & Troubleshooting](https://github.com/NullStatBonus/wow-keepthat/blob/main/docs/faq.md)
+
 **Problems?** Type `/kt debug on`, repeat what went wrong, then type `/kt log`. Copy the report and send it with your client (Classic Era or Forever).
 
 Free and open source (MIT). The Ace3 libraries in the addon keep their own license.
@@ -119,4 +121,4 @@ Put both IDs in both TOC files (`## X-Curse-Project-ID`, `## X-Wago-ID`). With t
 ## Before each release
 
 1. Check the Game versions row still matches the `## Interface` values in both TOCs.
-2. Skim the description against `README.md` and the specs; update both if the features changed.
+2. Skim the description against `README.md`, the user guides in `docs/` (`settings.md`, `commands.md`, `faq.md`), and the specs; update them if the features changed.
