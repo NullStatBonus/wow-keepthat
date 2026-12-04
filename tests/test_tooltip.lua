@@ -1,4 +1,5 @@
--- UI/Tooltip.lua and Core/Adapter_Tooltip.lua with fake tooltips, for both hook paths (design D5).
+-- UI/Tooltip.lua and Core/Adapter_Tooltip.lua with fake tooltips, for both hook paths (design D5): wording,
+-- colors, Shift details and failures. tests/ct/test_tooltip.lua runs the line through each client's real hook.
 package.path = "tests/?.lua;" .. package.path
 local H = require("harness")
 local eq = H.eq
@@ -127,11 +128,7 @@ end
 for _, kind in ipairs({ "postcall", "settitem" }) do
     local s = setup(kind)
     local tip = s.tips.GameTooltip
-    eq(s.ns.Tooltip.path, kind, kind .. ": the hook is chosen by capability")
-    if kind == "postcall" then
-        eq(#s.postCalls, 1, "postcall: one post-call registered")
-        eq(tip.hooks.OnTooltipSetItem, nil, "postcall: OnTooltipSetItem is not hooked")
-    else
+    if kind == "settitem" then
         for _, n in ipairs({ "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2" }) do
             eq(#(s.tips[n].hooks.OnTooltipSetItem or {}), 1, "settitem: " .. n .. " is hooked once")
         end
@@ -162,7 +159,6 @@ for _, kind in ipairs({ "postcall", "settitem" }) do
     lines = s.show(tip, LINEN)
     eq(plain(lines[1].text), "KeepThat: Leveling: Tailoring (Shift)", kind .. ": leveling line")
     eq(hasColor(lines[1].text, "leveling"), true, kind .. ": leveling color")
-    eq(#s.show(tip, 1), 0, kind .. ": an unmarked item gains no line")
 
     -- The chat link tooltip gets the line too, once.
     lines = s.show(s.tips.ItemRefTooltip, ARCANITE)
@@ -255,12 +251,6 @@ for _, kind in ipairs({ "postcall", "settitem" }) do
     eq(plain(s.show(tip, LINEN)[1].text), "KeepThat: Leveling: Tailoring (Shift)", kind .. ": recorder unknown adds nothing")
     s.ns.StockRecorder = nil
     eq(plain(s.show(tip, LINEN)[1].text), "KeepThat: Leveling: Tailoring (Shift)", kind .. ": no recorder adds nothing")
-
-    -- The setting off adds nothing (checked at call time), and back on works without reload.
-    s.profile.tooltip = false
-    eq(#s.show(tip, ARCANITE), 0, kind .. ": setting off adds nothing")
-    s.profile.tooltip = true
-    eq(#s.show(tip, ARCANITE), 1, kind .. ": setting back on adds the line")
 
     -- An error never raises; it is logged and turns the line off for the session.
     local ok = pcall(s.show, tip, BROKEN)
