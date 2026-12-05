@@ -1076,6 +1076,12 @@ function Options.IsOpen()
     return frame ~= nil and frame:IsShown() == true
 end
 
+-- Closes the KeepThat window (test settings close it before they swap every setting).
+function Options.Close()
+    local dialog = LibStub("AceConfigDialog-3.0")
+    if dialog.OpenFrames and dialog.OpenFrames[APP] then dialog:Close(APP) end
+end
+
 function Options.Open(pageName)
     local dialog = LibStub("AceConfigDialog-3.0")
     Options.CollapseMaterials(dialog)

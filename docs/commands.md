@@ -44,6 +44,9 @@ See [Reporting a problem](faq.md#reporting-a-problem) for step-by-step bug-repor
 | `/kt test toast` | Shows one sample loot toast. |
 | `/kt test tooltip` | Shows a random real material tooltip with sample profession skills and bag counts; hold Shift for details. |
 | `/kt test copy` | Shows the copy-link box. |
+| `/kt testsettings` | Says whether test settings are on. |
+| `/kt testsettings on` | Puts your settings aside and uses test settings: defaults with the icon mask and leveling marks on. See [Test settings](settings.md#test-settings-for-testers). |
+| `/kt testsettings off` | Gives your own settings back and drops changes made with test settings. |
 | `/kt probe` | Opens a window with a report on the game's API (for bug reports). |
 | `/kt probe hover` | The same for the item under the mouse. |
 | `/kt probe path <name>` | Describes one global table, e.g. `DFLProfessionJournalNS.API`. |

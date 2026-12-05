@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+- New: **Test settings for testers.** Type /kt testsettings on to put your settings aside. Type /kt testsettings off to get them back.
+- New: A CheckThat test run of KeepThat turns test settings on. Your own settings come back when the run ends.
+- Changed: The feature test plans no longer ask you to change settings before the checks.
+
 ## 0.7.3
 
 - Changed: **The in-game test plans changed.** One short plan now checks the basics, and three plans check the features.

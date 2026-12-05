@@ -53,7 +53,7 @@ sections:
     action:
       kind: manual
       text: CheckThat reads the KeepThat version.
-    expect: The KeepThat version is 0.7.3 or newer. If the step fails, copy KeepThat 0.7.3 into the game again.
+    expect: The KeepThat version is 0.8.0 or newer. If the step fails, copy KeepThat 0.8.0 into the game again.
     verify:
     - assertions
     call:
@@ -66,14 +66,14 @@ sections:
       addon: KeepThat
       key: entry.version
       op: ge
-      value: 703
-      label: KeepThat is 0.7.3 or newer
+      value: 800
+      label: KeepThat is 0.8.0 or newer
     - kind: log
       source: debug
       contains: '[checkthat] entries registered:'
       scope: session
       diagnostic: true
-    notes: The entry returns major*10000 + minor*100 + patch, so 0.7.3 is 703.
+    notes: The entry returns major*10000 + minor*100 + patch, so 0.8.0 is 800.
   - id: kt.s20.2
     title: Debug log on
     action:
@@ -86,6 +86,38 @@ sections:
     verify:
     - player
     reload: after_action
+  - id: kt.s20.3
+    title: Test settings on
+    auto: true
+    covers:
+    - A CheckThat run turns test settings on
+    action:
+      kind: manual
+      text: CheckThat checks that the run turned on KeepThat's test settings.
+    expect: KeepThat uses its test settings for this run, with the icon mask and leveling marks on.
+    verify:
+    - assertions
+    timeout: 10
+    assertions:
+    - kind: log
+      source: debug
+      pattern: ^%[checkthat%] run hook registered$
+      scope: run
+      label: KeepThat registered its run hook at login
+    - kind: log
+      source: debug
+      pattern: '^%[testsettings%] on: run .+, kept$'
+      scope: run
+      label: Test settings stayed on for this run after the reload
+    - kind: log
+      source: debug
+      contains: '[testsettings] FAILED'
+      absent: true
+      scope: run
+      label: No test settings swap failed
+    notes: The run start turns test settings on before the debug log is on, so this step reads the lines written
+      after the reload of the step before, when CheckThat starts the run again and KeepThat keeps the copy it put
+      aside. The player's settings come back when the run ends; ct test proves that (tests/ct/test_testsettings.lua).
 - id: s2
   title: Tooltip line
   covers:
@@ -99,7 +131,7 @@ sections:
       text: Hover Arcanite Bar in your bags.
     expect:
     - The tooltip has exactly one KeepThat line.
-    - 'The line starts with KeepThat: Endgame and names Blacksmithing.'
+    - 'The line starts with KeepThat: Endgame (it can add + Leveling) and names Blacksmithing.'
     - Endgame is purple.
     - The line can end with how many you own.
     verify:
@@ -166,7 +198,7 @@ sections:
       scope: session
       diagnostic: true
   intro: 'Run every check on |cffffd100both clients|r: Classic Era (the |cff99ccffOnTooltipSetItem|r path) and WoW
-    Forever (the |cff99ccffTooltipDataProcessor|r path). Use the default settings. Have Blacksmithing on the character
+    Forever (the |cff99ccffTooltipDataProcessor|r path). Have Blacksmithing on the character
     and Arcanite Bar in your bags.'
 - id: s3
   title: Loot toast
@@ -186,7 +218,7 @@ sections:
       - /kt set toast on
       - /reload
     expect:
-    - A toast with the item icon and name appears at the saved position.
+    - A toast with the item icon and name appears near the top of the screen.
     - The auction house sound plays once.
     - The toast fades without a click.
     verify:
@@ -267,7 +299,6 @@ sections:
     action:
       kind: manual
       text:
-      - Turn on leveling marks.
       - Open a trade supplies vendor that sells a marked material, such as Crystal Vial.
       - Turn to the next vendor page.
     expect: On each page, only the marked materials are tinted.
@@ -337,7 +368,6 @@ sections:
       diagnostic: true
     clients:
     - forever-camelot
-  intro: 'Turn on the icon mask: |cff99ccff/kt|r > Icon mask. Keep "Show marks in" at its defaults.'
 - id: s21
   title: Finish
   steps:

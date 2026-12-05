@@ -75,6 +75,12 @@ function Log.Report()
     local nPacks = 0
     if okP and type(packs) == "table" then for _ in pairs(packs) do nPacks = nPacks + 1 end end
     out[#out + 1] = "  sound packs = " .. ((okP and type(packs) == "table") and tostring(nPacks) or "none")
+    -- Test settings (Core/TestSettings.lua): the run id is CheckThat's, never a character or profile name.
+    out[#out + 1] = "Test settings:"
+    local TS = ns.TestSettings
+    local okT, state, runId = pcall(function() if TS and TS.State then return TS.State() end end)
+    out[#out + 1] = "  state = " .. (okT and state or "unknown")
+    out[#out + 1] = "  run = " .. ((okT and state == "on") and (runId and tostring(runId) or "by hand") or "(none)")
     out[#out + 1] = "Stock:"
     local R = ns.StockRecorder
     local okS, st = pcall(function() return R and R.State and R.State() end)

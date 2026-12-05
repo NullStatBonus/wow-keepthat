@@ -221,9 +221,49 @@ function CT.RegisterCommands()
     return CT.commands
 end
 
+-- True only when CheckThat has ActiveRun and it names an open run of KeepThat. False without CheckThat,
+-- without ActiveRun (api 2 and older), with the integration off, or when the call raises.
+function CT.RunOpen()
+    local I = gate()
+    if I and I.Active and not I.Active(KEY) then return false end
+    local t = api()
+    if not t or type(t.ActiveRun) ~= "function" then return false end
+    local ok, plan = pcall(t.ActiveRun, CT.ADDON)
+    return ok and plan ~= nil
+end
+
+-- CheckThat calls this in pcall: "start" turns test settings on for the run, "end" gives the player's
+-- settings back (Core/TestSettings.lua). A reload sends "start" again for the same run.
+function CT.OnRun(event, info)
+    local TS = ns.TestSettings
+    if not TS then return end
+    info = type(info) == "table" and info or {}
+    if event == "start" then TS.Enter(info.runId or info.plan or "run")
+    elseif event == "end" then TS.RunEnded(info.reason) end
+end
+
+-- Registers CT.OnRun through CheckThat.OnRun (api 3). CT.runHook keeps the answer: true, false (refused,
+-- logged once and not retried), or nil when CheckThat lacks OnRun. A raised error turns the integration off.
+function CT.RegisterRunHook()
+    local I = gate()
+    if CT.runHook ~= nil then return CT.runHook end
+    if I and I.Active and not I.Active(KEY) then return end
+    local t = api()
+    if not t or type(t.OnRun) ~= "function" then return end
+    local ok, accepted = pcall(t.OnRun, CT.ADDON, CT.OnRun)
+    if not ok then
+        if I then I.Fail(KEY, "OnRun: " .. tostring(accepted)) end
+        return
+    end
+    CT.runHook = accepted == true
+    if ns.Log then ns.Log.Record(KEY, CT.runHook and "run hook registered" or "run hook refused") end
+    return CT.runHook
+end
+
 local function atLogin()
     CT.RegisterEntries()
     CT.RegisterCommands()
+    CT.RegisterRunHook()
 end
 
 -- The Gate starts this at CheckThat's ADDON_LOADED, before PLAYER_LOGIN. CheckThat.Entry must be called at

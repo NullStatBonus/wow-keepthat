@@ -69,6 +69,16 @@ KeepThat remembers what each of your characters has in bags, bank, and mailbox a
 
 See [FAQ & Troubleshooting](faq.md#stock-across-characters) for ruleset details, mail limits, and 90-day expiry.
 
+### Test settings (for testers)
+
+Test settings give a test run known settings and keep yours safe. `/kt testsettings on` puts your settings aside and uses test settings; `/kt testsettings off` gives yours back. A [CheckThat](https://github.com/NullStatBonus/wow-checkthat) test run of a KeepThat plan turns them on when it starts and off when it ends, even after a `/reload` or a run that ended while KeepThat was off.
+
+- **Test settings:** every setting at its default, with **Icon mask** and **Leveling materials** on. **Debug recording** stays as you had it.
+- **Swapped:** every setting on Home, Materials, Integrations and Appearance, including the toast position. They live in a profile named `KeepThat Test`, which is deleted when test settings turn off. Your own profile is not changed while test settings are on, so a change made during a run does not stay.
+- **Kept:** your stock counts, recipe records, the debug log and Auctionator's shopping lists. Your profile choice (shared or this character) comes back with your settings.
+- Test settings you turn on by hand stay on, across logins, until `/kt testsettings off`. A run that starts while they are on takes them over and turns them off at its end.
+- `/kt log` shows `Test settings:` with `state = on` or `off` and `run = <run id>`, `by hand` or `(none)`. See [docs/contracts.md](contracts.md) for the log lines.
+
 ## Optional integrations
 
 KeepThat works on its own; other addons only add to it. On Classic Era, third-party integrations are not yet available (the icon mask still works in Blizzard's bags and bank).

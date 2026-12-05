@@ -55,7 +55,7 @@ offline:
       addon: KeepThat
       entry: version
     returns:
-    - 703
+    - 800
   - label: Arcanite Bar is an endgame Blacksmithing and Engineering material
     call:
       addon: KeepThat
@@ -114,9 +114,9 @@ sections:
       addon: KeepThat
       key: entry.version
       op: ge
-      value: 703
-      label: KeepThat is 0.7.3 or newer
-    notes: The entry returns major*10000 + minor*100 + patch, so 0.7.3 is 703.
+      value: 800
+      label: KeepThat is 0.8.0 or newer
+    notes: The entry returns major*10000 + minor*100 + patch, so 0.8.0 is 800.
   - id: kt.s1.2
     title: Debug log on and reload
     action:

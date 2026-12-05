@@ -52,7 +52,7 @@ sections:
     action:
       kind: manual
       text: CheckThat reads the KeepThat version.
-    expect: The KeepThat version is 0.7.3 or newer. If the step fails, copy KeepThat 0.7.3 into the game again.
+    expect: The KeepThat version is 0.8.0 or newer. If the step fails, copy KeepThat 0.8.0 into the game again.
     verify:
     - assertions
     call:
@@ -65,14 +65,14 @@ sections:
       addon: KeepThat
       key: entry.version
       op: ge
-      value: 703
-      label: KeepThat is 0.7.3 or newer
+      value: 800
+      label: KeepThat is 0.8.0 or newer
     - kind: log
       source: debug
       contains: '[checkthat] entries registered:'
       scope: session
       diagnostic: true
-    notes: The entry returns major*10000 + minor*100 + patch, so 0.7.3 is 703.
+    notes: The entry returns major*10000 + minor*100 + patch, so 0.8.0 is 800.
   - id: kt.s22.2
     title: Debug log on
     action:
@@ -85,6 +85,38 @@ sections:
     verify:
     - player
     reload: after_action
+  - id: kt.s22.3
+    title: Test settings on
+    auto: true
+    covers:
+    - A CheckThat run turns test settings on
+    action:
+      kind: manual
+      text: CheckThat checks that the run turned on KeepThat's test settings.
+    expect: KeepThat uses its test settings for this run, with the icon mask and leveling marks on.
+    verify:
+    - assertions
+    timeout: 10
+    assertions:
+    - kind: log
+      source: debug
+      pattern: ^%[checkthat%] run hook registered$
+      scope: run
+      label: KeepThat registered its run hook at login
+    - kind: log
+      source: debug
+      pattern: '^%[testsettings%] on: run .+, kept$'
+      scope: run
+      label: Test settings stayed on for this run after the reload
+    - kind: log
+      source: debug
+      contains: '[testsettings] FAILED'
+      absent: true
+      scope: run
+      label: No test settings swap failed
+    notes: The run start turns test settings on before the debug log is on, so this step reads the lines written
+      after the reload of the step before, when CheckThat starts the run again and KeepThat keeps the copy it put
+      aside. The player's settings come back when the run ends; ct test proves that (tests/ct/test_testsettings.lua).
 - id: s6
   title: Settings window
   covers:
@@ -211,7 +243,7 @@ sections:
     - player
     - reviewer
     reviewer: the copied report starts with KeepThat <version>, client <client> and lists the settings, the integration
-      states and the failures.
+      states, the failures, and Test settings with state = on and run = <the run id>.
 - id: s7
   title: Cohesive presentation
   steps:
