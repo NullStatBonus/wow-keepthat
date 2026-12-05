@@ -326,13 +326,15 @@ KeepThat makes every CheckThat call in `KeepThat/Integrations/CheckThat.lua` (Ga
 - `CheckThat.API_VERSION` is 2. Later versions only add.
 - `CheckThat.Report(addon, key, value)` records `[addon] key=value` and returns true. It returns false and records nothing when no run is open, an argument is refused or the rate limit drops the fact. It does not raise by design. `addon` is 1 to 32 of `[%w_-]`; `key` is 1 to 48 of `[%w_.-]`; `value` is text up to 120 characters with no control characters, a finite number or a boolean. 30 facts a second per addon; the list (`CheckThatDB.global.facts`) keeps the newest 300 lines.
 - `CheckThat.Entry(addon, name, fn)` stores an entry and returns true (name up to 42 of `[%w_-]`). Register at `PLAYER_LOGIN`: CheckThat loads after the addons it lists. A step's `call` runs the entry when the step opens; the outcome is the fact `[KeepThat] entry.<name>=<returns joined by commas>`, or `(none)` for no returns, `threw: <text>`, `not registered`, `refused: in combat`. A fact reported before a step opened does not count for that step.
+- `CheckThat.Commands(addon, list)` (API_VERSION 4) declares 1 to 8 slash prefixes and returns true; a later call replaces the list. It returns false when a prefix is denied (`/run`, `/reload` and the like) or ships with CheckThat for another addon. A plan may then offer the prefixes as Run buttons. Read from CheckThat's `docs/agent-integration.md` (doc 5), 2026-12-05.
 - Version encoding: `major*10000 + minor*100 + patch` (CheckThat 0.17.0 is 1700; KeepThat 0.7.0 is 700).
 - Lua errors while a run is open: `CheckThatDB.global.errors` (strings, quiet, 100 lines).
 
 ### How KeepThat uses it
 
-- `ns.CheckThat.Report(key, value)` is a no-op unless the integration is active and `CheckThat.Report` exists. A false return is normal. An error raised inside the call turns the integration off for the session (`[checkthat] FAILED: Report: <error>` in `/kt log`) and no later call is made. An error from `CheckThat.Entry` does the same (`FAILED: Entry: ...`).
+- `ns.CheckThat.Report(key, value)` is a no-op unless the integration is active and `CheckThat.Report` exists. A false return is normal. An error raised inside the call turns the integration off for the session (`[checkthat] FAILED: Report: <error>` in `/kt log`) and no later call is made. An error from `CheckThat.Entry` does the same (`FAILED: Entry: ...`), and so does one from `CheckThat.Commands` (`FAILED: Commands: ...`).
 - Entries register on an AceAddon module of their own (`CheckThat`), at `PLAYER_LOGIN`, or at once when the Gate starts the integration after login (`ns.Adapter.LoggedIn()`). Log: `[checkthat] started` (the Gate), then `[checkthat] entries registered: <n>`.
+- At the same moment KeepThat declares its slash prefixes `/kt` and `/keepthat` (`ns.CheckThat.COMMANDS`) with `CheckThat.Commands`, when that function exists. `ns.CheckThat.commands` keeps the answer (`true`, `false`, or `nil` when CheckThat lacks `Commands`). A false answer writes `[checkthat] commands refused: /kt /keepthat` once and is not retried.
 - Each entry body runs in `pcall`. An error records `[checkthat] FAILED: entry <name>: <message>` and returns `error: <message>` cut to 100 characters; it does not turn the integration off. No entry writes saved variables, and no result holds a character name.
 
 ### Entries
@@ -383,6 +385,7 @@ Wording is fixed: a reword is a plan change (`plans/keepthat*.yaml`). `ct lines 
 | `[demo] started: toasts=<n> tooltip=<bool> tint=<bool>`, `[demo] ended` | `/kt demo`; `ended` when the tint sample hides (only when the tint showed) | kt.s18.1 |
 | `[stock] bank counted: <n> materials`, `[stock] mailbox counted: <n> materials` | a bank or inbox reading replaced the record; n is the number of tracked materials in it; once per visit unless n changes | kt.s8.1 |
 | `[checkthat] entries registered: <n>` | the entries were registered | kt.s1.1, kt.s12.1 (diagnostic) |
+| `[checkthat] commands refused: /kt /keepthat` | once per session, when `CheckThat.Commands` returns false | none |
 
 ### Fake client limits (installed CheckThat skills 1.1.1, 2026-11-30)
 
