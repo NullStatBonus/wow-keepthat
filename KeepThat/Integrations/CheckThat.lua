@@ -12,7 +12,7 @@
 local _, ns = ...
 
 local KEY = "checkthat"
-local CT = { ADDON = "KeepThat", ORDER = {}, entries = {} }
+local CT = { ADDON = "KeepThat", ORDER = {}, entries = {}, COMMANDS = { "/kt", "/keepthat" } }
 ns.CheckThat = CT
 
 local function api()
@@ -200,13 +200,39 @@ function CT.RegisterEntries()
     return CT.registered
 end
 
+-- Declares KeepThat's slash prefixes (Core/Slash.lua) through CheckThat.Commands (api 4), so a plan's steps
+-- may offer them as Run buttons. CT.commands keeps the answer: true, false (refused, logged once and not
+-- retried: a second call returns the first answer), or nil when CheckThat lacks Commands. A raised error turns the integration off.
+function CT.RegisterCommands()
+    local I = gate()
+    if CT.commands ~= nil then return CT.commands end
+    if I and I.Active and not I.Active(KEY) then return end
+    local t = api()
+    if not t or type(t.Commands) ~= "function" then return end
+    local ok, accepted = pcall(t.Commands, CT.ADDON, CT.COMMANDS)
+    if not ok then
+        if I then I.Fail(KEY, "Commands: " .. tostring(accepted)) end
+        return
+    end
+    CT.commands = accepted == true
+    if not CT.commands and ns.Log then
+        ns.Log.Record(KEY, "commands refused: " .. table.concat(CT.COMMANDS, " "))
+    end
+    return CT.commands
+end
+
+local function atLogin()
+    CT.RegisterEntries()
+    CT.RegisterCommands()
+end
+
 -- The Gate starts this at CheckThat's ADDON_LOADED, before PLAYER_LOGIN. CheckThat.Entry must be called at
 -- login, so the entries wait for it on a module of their own: AceEvent keeps one handler per event per
 -- object, and the Gate already listens for PLAYER_LOGIN on the addon. After login (CheckThat loaded late,
 -- or the Gate's own login start) they register at once.
 function CT.Start(ctx)
     if ns.Adapter and ns.Adapter.LoggedIn and ns.Adapter.LoggedIn() then
-        CT.RegisterEntries()
+        atLogin()
         return
     end
     local a = ns.addon
@@ -215,9 +241,9 @@ function CT.Start(ctx)
         local ok, module = pcall(a.NewModule, a, "CheckThat", "AceEvent-3.0")
         if ok and module then target = module end
     end
-    local register = ctx and ctx.guard and ctx.guard(CT.RegisterEntries) or CT.RegisterEntries
+    local register = ctx and ctx.guard and ctx.guard(atLogin) or atLogin
     if not (target and ns.Listen and ns.Listen(target, "PLAYER_LOGIN", function() register() end)) then
-        CT.RegisterEntries()
+        atLogin()
     end
 end
 
