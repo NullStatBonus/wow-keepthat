@@ -51,7 +51,7 @@ Edge cases, client differences between **WoW Forever** and **Classic Era**, and 
 - **Per-character settings on WoW Forever:** a character that used its own settings before 0.4.3 keeps them, including after turning "This character" off and on on the **Advanced** page.
 - **Whole-toast opacity migration:** older single-slider toast opacity migrates automatically to both **Background opacity** and **Text and icon opacity** without changing brightness.
 
-## Reporting a bug
+## Reporting a problem
 
 1. Type `/kt debug on` in chat.
 2. Perform the action that went wrong.

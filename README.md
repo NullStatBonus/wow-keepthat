@@ -4,6 +4,8 @@
 
 **[Settings & Setup](docs/settings.md)** · **[Commands](docs/commands.md)** · **[FAQ & Troubleshooting](docs/faq.md)** · **[Changelog](CHANGELOG.md)**
 
+---
+
 Know at a glance which crafting materials to **hoard** for level 60 endgame crafting or 1–300 profession leveling, how many you already own across your alts, and what is **safe to sell**. For **WoW Forever** and **Classic Era**.
 
 ## Hoard vs. sell at a glance
@@ -27,8 +29,8 @@ Install **KeepThat** from CurseForge or Wago using your addon manager (CurseForg
 
 1. Download the latest release zip from the Releases page (or clone this repository).
 2. Copy the `KeepThat/` folder into your WoW AddOns directory:
-   - Classic Era: `_classic_era_/Interface/AddOns/KeepThat`
-   - WoW Forever: `_classic_beta_/Interface/AddOns/KeepThat`
+   - **Classic Era:** `World of Warcraft/_classic_era_/Interface/AddOns/`
+   - **WoW Forever:** `World of Warcraft/_classic_beta_/Interface/AddOns/`
 3. Restart WoW (or `/reload` if the addon was already enabled).
 
 </details>
