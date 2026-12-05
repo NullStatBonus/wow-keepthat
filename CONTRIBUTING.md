@@ -10,7 +10,7 @@ Thanks for helping. KeepThat is a WoW Classic addon (Lua) that adds a short tool
 
 ## Setup
 
-1. Clone the repository and link or copy `KeepThat/` into your AddOns folder (`_classic_era_` or `_classic_beta_` for Forever).
+1. Clone the repository and link or copy `KeepThat/` into your AddOns folder (`_classic_era_` or `_forever_` for Forever).
 2. Install [LuaJIT](https://luajit.org) and Python 3, then run from the repository root:
 
    ```

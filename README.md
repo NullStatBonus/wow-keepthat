@@ -30,7 +30,7 @@ Install **KeepThat** from CurseForge or Wago using your addon manager (CurseForg
 1. Download the latest release zip from the Releases page (or clone this repository).
 2. Copy the `KeepThat/` folder into your WoW AddOns directory:
    - **Classic Era:** `World of Warcraft/_classic_era_/Interface/AddOns/`
-   - **WoW Forever:** `World of Warcraft/_classic_beta_/Interface/AddOns/`
+   - **WoW Forever:** `World of Warcraft/_forever_/Interface/AddOns/`
 3. Restart WoW (or `/reload` if the addon was already enabled).
 
 </details>
