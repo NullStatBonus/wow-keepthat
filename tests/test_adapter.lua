@@ -277,7 +277,10 @@ do
     local ended = 0
     local p = { colors = { endgame = { r = 1, g = 0, b = 1 } }, maskOpacity = 0.4 }
     eq(A.ShowTintSample(p, function() ended = ended + 1 end), true, "the tint sample shows")
+    p.maskOpacity = 0
     frame.scripts.OnUpdate(frame, 2)
+    eq(frame.tint.hidden, true, "zero hides preview tint")
+    p.maskOpacity = 0.4
     eq(ended, 0, "not ended before 4 seconds")
     frame.scripts.OnUpdate(frame, 2.5)
     eq(ended, 1, "onEnd runs when the sample hides")
@@ -287,5 +290,23 @@ do
     eq(A.ShowTintSample(p), true, "shown again without a callback")
     frame.scripts.OnUpdate(frame, 5)
     eq(ended, 1, "no callback: nothing runs")
+end
+do
+    local f = { old = {} }
+    function f:GetBackdrop() return self.old end
+    function f:GetBackdropColor() return 0, 0, 0, 1 end
+    function f:GetBackdropBorderColor() return 1, 1, 1, 1 end
+    function f:SetBackdrop(value) self.style = value end
+    function f:SetBackdropColor(_, _, _, a) self.opacity = a end
+    function f:SetBackdropBorderColor(r) self.edge = r end
+    local w = { frame = f, OnRelease = function(self) self.released = true end }
+    A.StyleSettings(w)
+    A.StyleSettings(w)
+    eq(f.opacity, 0.8, "settings surface")
+    eq(f.style.edgeSize, 1, "fine edge")
+    w:OnRelease()
+    eq(f.style, f.old, "pooled widget gets its backdrop back")
+    eq(f.edge, 1, "pooled edge restored")
+    eq(w.released, true, "original release still runs")
 end
 H.done()

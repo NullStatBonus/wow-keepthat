@@ -96,7 +96,7 @@ KT retains **AceConfig/AceGUI**, with a tree navigation sidebar and a scrolling 
 
 | Element | Current KT decision |
 | --- | --- |
-| Standalone initial window | **600 × 460** logical units |
+| Standalone initial window | **720 × 560** logical units |
 | Window title | **KeepThat** only |
 | Scope information | Visible page content, not a title suffix |
 | Navigation | Ace tree; native initial sidebar width is 175 |
@@ -125,7 +125,7 @@ The previous standalone default was Ace's 700 × 500. Reducing it avoids a dispr
 
 Every top-level page, profession page and material detail must work when opened directly. The player should not need to remember a previous page or hover every control to understand the current page.
 
-Show the active scope in Advanced, where players choose it. Repeat it only when it changes a decision. Do not add the same scope notice to every page.
+Show the active scope below each page title. Use selected edges and visible outcomes on the two material categories and the profile choice. Keep ordinary controls compact.
 
 The common reading order is:
 
@@ -171,7 +171,7 @@ The hierarchy is **Materials → profession → item**. The list follows the cat
 
 ### Material details
 
-Start with the real item icon and quality-colored name. Below that, show the profession context before the keep toggles. Explain the active scope only if it changes how those choices apply.
+Start with the real item icon and quality-colored name. Below that, show the profession context before the keep toggles. Show the active scope and color key above those choices.
 
 The important consequence is explicit: an item's category toggle applies to that material **in every profession**, within the active settings scope. The corresponding Home category must also be enabled for marks to appear.
 
@@ -227,21 +227,21 @@ KT's loot toast is informational and mouse-transparent. It is not a purchase pro
 | Part | Current geometry / behavior |
 | --- | --- |
 | Panel | 280 wide; minimum height 40; pure black background |
-| Category accent | 2 × 24; left inset 1; category color at base alpha 0.45 |
+| Category accent | 2 × 24; left inset 3; category color at base alpha 0.45 |
 | Icon | 28 × 28; left inset 8; centered vertically |
 | Icon crop | Texture coordinates 0.08–0.92 on each axis |
-| Title | Left 44, top inset 8; neutral item name and count |
+| Title | Left 44, top inset 6; neutral item name and count |
 | Subtitle | 4 below title; category words colored, remaining copy neutral |
 | Text width | 228 units, leaving an 8-unit right inset |
-| Height | `max(40, titleHeight + subtitleHeight + 20)` |
-| Stack | Downward, measured previous-frame height plus 8-unit gap |
+| Height | `max(40, titleHeight + subtitleHeight + 16)` |
+| Stack | Newest at the saved anchor, older panels above it with 8-unit gaps |
 | Default anchor | TOP, x = 0, y = −140 |
 | Visible limit | Three live toasts; additional eligible entries queue |
 | Lifetime | Four seconds total |
 | Fade in | First 0.15 seconds |
 | Fade out | Last one second |
 
-Long titles and subtitles wrap and grow the panel. Never clip the category or essential recommendation to maintain a fixed 40-unit height. The older 46-unit fallback spacing is used only when a frame cannot provide its height; real frames use measured height.
+Long titles and subtitles wrap and grow the panel. Never clip the category or essential recommendation to maintain a fixed 40-unit height. The 48-unit fallback spacing is used only when a frame cannot provide its height; real frames use measured height.
 
 KT shows these only for the player's loot messages, not purchases, crafting, mail or trades. Additional pickups combine into a currently active entry's count; an item is otherwise deduplicated for the session. These are KT gameplay rules, not universal rules for every addon's notifications.
 
@@ -253,11 +253,11 @@ Use the same labels wherever applicable:
 
 | Control | KT public units | New-install default |
 | --- | --- | --- |
-| Background opacity | Integer 0–100 | 100 |
+| Background opacity | Integer 0–100 | 80 |
 | Text and icon opacity | Integer 0–100 | 100 |
 | Scale | Integer 50–200; 100 is normal | 100 |
 | Lock position | on/off | off |
-| Icon tint strength | 0–100% in the native percent slider, 5% steps | 40% |
+| Icon tint strength | 0–100% in the native percent slider, 5% steps | 15% |
 
 Background opacity applies to the custom panel **and decorative accent**. At zero, neither draws. Text/icon opacity is independent and affects both existing and newly created elements. The lifetime fade multiplies both layers; it is not another saved opacity setting. Native tooltip chrome is outside custom toast opacity controls.
 
@@ -286,7 +286,7 @@ The preview uses an independent 180 × 64 frame centered on screen, with a 28 ×
 
 ### Copy and diagnostic dialogs
 
-Use native patterns: KT's link copy box uses StaticPopup with a selected edit box, a Ctrl+C hint and Close/Enter/Escape dismissal. Its edit box is 350 units wide. Accidental edits restore the original link. Diagnostic reports use a standard AceGUI Frame with a fill-layout MultiLineEditBox, focused and selected on opening. The footer explains Ctrl+A/Ctrl+C, the edit action button is disabled and attempted edits restore the original report. This report window keeps AceGUI sizing; the 600 × 460 decision applies to settings only. Destructive diagnostic clearing uses a separate explicit confirmation with Cancel/Escape rollback.
+Use native patterns: KT's link copy box uses StaticPopup with a selected edit box, a Ctrl+C hint and Close/Enter/Escape dismissal. Its edit box is 350 units wide. Accidental edits restore the original link. Diagnostic reports use a standard AceGUI Frame with a fill-layout MultiLineEditBox, focused and selected on opening. The footer explains Ctrl+A/Ctrl+C, the edit action button is disabled and attempted edits restore the original report. This report window keeps AceGUI sizing; the 720 × 560 decision applies to settings only. Destructive diagnostic clearing uses a separate explicit confirmation with Cancel/Escape rollback.
 
 The settings window's conditional Clear search footer action uses a 100 × 20 native button immediately left of Close. It appears only while filtering, narrows the status area to make room and is cleaned up when the pooled AceGUI window is released, so it cannot remain in another addon's window.
 

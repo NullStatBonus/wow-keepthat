@@ -31,7 +31,7 @@ local function color(kind)
     if kind == "both" then kind = "endgame" end
     if kind == "note" then return NOTE end
     if kind == "body" then return BODY end
-    if kind == "line" then return WHITE end           -- the main line carries its own color codes
+    if kind == "line" then return BODY end
     return colors[kind] or WHITE
 end
 
@@ -107,7 +107,9 @@ end
 function Tooltip.Draw(tooltip, itemID, result, shift, carried, stock, recipes)
     local colors = profile() and profile().colors or {}
     stock = stock or liveStock(itemID)
-    add(tooltip, ns.Wording.ColoredLine(result, colors, { hint = not shift, owned = stock and stock.total }), "line")
+    -- The first wrapped line beneath the item is the reason. Shift expands below it.
+    local reason = ns.Wording.ColoredLine(result, colors, { hint = not shift, owned = stock and stock.total })
+    add(tooltip, reason, "line")
     if shift then
         for _, line in ipairs(details(result, itemID, carried, stock, recipes)) do add(tooltip, line.text, line.kind) end
     end

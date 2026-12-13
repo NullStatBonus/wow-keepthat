@@ -52,7 +52,7 @@ sections:
     action:
       kind: manual
       text: CheckThat reads the KeepThat version.
-    expect: The KeepThat version is 0.8.0 or newer. If the step fails, copy KeepThat 0.8.0 into the game again.
+    expect: The KeepThat version is 0.8.0 or newer.
     verify:
     - assertions
     call:
@@ -81,7 +81,9 @@ sections:
       commands:
       - /kt debug on
       - /reload
-    expect: KeepThat loads again with no error window.
+    expect:
+    - KeepThat loads again with no error window.
+    - Press Pass.
     verify:
     - player
     reload: after_action
@@ -142,6 +144,7 @@ sections:
     timeout: 10
   - id: kt.s6.2
     title: Options launcher
+    notes: The player checks the visible launcher and the transition between windows.
     action:
       kind: manual
       text:
@@ -151,6 +154,7 @@ sections:
     - The page shows the Open KeepThat button and no material list.
     - The game Options window closes.
     - KeepThat opens on Materials.
+    - Press Pass.
     covers:
     - Materials launcher in the game's Settings window
     verify:
@@ -172,10 +176,12 @@ sections:
     expect:
     - A box opens with the link selected.
     - Ctrl+C copies the link.
+    - Press Pass.
     verify:
     - player
   - id: kt.s6.4
     title: Moved toast
+    notes: The player checks where the toast appears after dragging.
     action:
       kind: manual
       text:
@@ -185,7 +191,9 @@ sections:
       - Loot a marked material.
       commands:
       - /kt set toast on
-    expect: The toast appears where you dropped the placeholder.
+    expect:
+    - The toast appears where you dropped the placeholder.
+    - Press Pass.
     covers:
     - Loot toast position
     - Transactional Move mode
@@ -209,6 +217,7 @@ sections:
     expect:
     - No error appears.
     - Your character moves.
+    - Press Pass.
     verify:
     - player
     - assertions
@@ -224,7 +233,9 @@ sections:
     action:
       kind: manual
       text: Open the game AddOns list.
-    expect: KeepThat shows its round KEEP THAT! badge next to its name.
+    expect:
+    - KeepThat shows its round KEEP THAT! badge next to its name.
+    - Press Pass.
     verify:
     - player
   - id: kt.s6.7
@@ -233,16 +244,19 @@ sections:
       kind: manual
       text:
       - Press Run to open the debug report.
-      - Press Ctrl+A, then Ctrl+C.
+      - Press Ctrl+C.
+      - Press Escape.
       commands:
       - /kt log
     expect:
-    - A window opens with the report.
+    - The full report is selected when the window opens.
     - Ctrl+C copies the report.
+    - Escape closes the window.
+    - Press Pass.
     verify:
     - player
     - reviewer
-    reviewer: the copied report starts with KeepThat <version>, client <client> and lists the settings, the integration
+    reviewer: the copied report starts with KeepThat <version>, client <client> and lists the packaged and active library versions, the settings, the integration
       states, the failures, and Test settings with state = on and run = <the run id>.
 - id: s7
   title: Cohesive presentation
@@ -254,13 +268,17 @@ sections:
       text:
       - Press Run to reload and open KeepThat.
       - Open each page.
+      - On About, select Library versions.
       commands:
       - /kt
       - /reload
     expect:
-    - The window opens at its compact size.
+    - Home shows the settings scope and the selected material categories.
+    - Materials shows a color key.
+    - About lists the embedded and active versions.
     - Text wraps without covering a control.
     - Every control is reachable by scrolling.
+    - Press Pass.
     verify:
     - player
     reload: after_action

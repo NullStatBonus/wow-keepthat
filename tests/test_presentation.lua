@@ -16,6 +16,11 @@ local p = { toastOpacity = 0.37, toast = false, tooltip = true, colors = ns.defa
 local current = "Default"
 ns.addon = { db = { profile = p, global = { log = { "old" } }, GetCurrentProfile = function() return current end } }
 local P, T = ns.Presentation, ns.Toast
+local fresh = {}
+P.Migrate(fresh)
+eq(fresh.toastBackgroundOpacity, 0.8, "80 percent black surface")
+eq(fresh.toastTextOpacity, 1, "independent ink")
+eq(T.SPACING, 48, "40 plus 8 gap")
 local page, query, preview, confirm
 local deps = { open = function(v) page = v end, find = function(v) query = v; return {} end,
     preview = function(v) preview = v end, clearLog = function() confirm = true end }
@@ -181,4 +186,32 @@ T.ShowMover(); mover:SetPoint("TOP", nil, "TOP", 8, -70)
 mover.scripts.OnDragStop(mover)
 eq(p.toastPosition, anchor, "real drag-stop does not save")
 T.DoneMove(); eq(p.toastPosition.y, -70, "Done commits measured frame point")
+-- Repeat with the actual helper. A later provider must not bypass the profile guard.
+H.load("Libs/LibStub/LibStub.lua", ns)
+H.load("Libs/LibThatThat-1.0/LibThatThat-1.0.lua", ns)
+H.load("Core/Libraries.lua", ns)
+local panel = #made
+local shared = T.factory()
+p.toastBackgroundOpacity = 0
+shared:Set(1, "Item", "Reason", p.colors.endgame)
+eq(made[panel + 2].shown, false, "zero hides shared fill")
+eq(made[panel + 3].shown, false, "zero hides shared stripe")
+eq(made[panel + 4].width, 28, "compact icon")
+eq(made[panel + 4].alpha, 0.25, "shared layer preserves ink")
+p.toastBackgroundOpacity = 0.8
+shared:SetAlpha(1)
+eq(made[panel + 2].shown, true, "restored fill")
+eq(made[panel + 2].alpha, 0.8, "independent background")
+T.ShowMover()
+mover.scripts.OnKeyDown(mover, "ESCAPE")
+eq(T.move, nil, "shared move cancelled")
+T.ShowMover()
+mover:SetPoint("TOP", nil, "TOP", 6, -57)
+mover.scripts.OnDragStop(mover)
+mover.scripts.OnMouseUp(mover, "RightButton")
+eq(p.toastPosition.y, -57, "right button confirms shared move")
+T.BeginMove()
+ns.addon.db.profile = other
+eq(T.DoneMove(), false, "shared move rejects switched profile")
+eq(other.toastPosition, nil, "no write into another profile")
 H.done()

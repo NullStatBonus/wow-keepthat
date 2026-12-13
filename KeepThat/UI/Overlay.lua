@@ -13,7 +13,7 @@
 local _, ns = ...
 
 local Overlay = {
-    ALPHA = 0.4,    -- moderate, so the icon, its count and its quality border stay readable
+    ALPHA = 0.15,    -- moderate, so the icon, its count and its quality border stay readable
     SUBLEVEL = 1,
 }
 ns.Overlay = Overlay
@@ -60,9 +60,13 @@ end
 local function paint(button, rec)
     local c = colorFor(rec)
     if c then
-        rec.tex = rec.tex or create(button, rec.host)
         local opacity = profile().maskOpacity
         local alpha = type(opacity) == "number" and math.max(0, math.min(1, opacity)) or Overlay.ALPHA
+        if alpha == 0 then
+            if rec.tex then rec.tex:Hide() end
+            return
+        end
+        rec.tex = rec.tex or create(button, rec.host)
         rec.tex:SetColorTexture(c.r or 1, c.g or 1, c.b or 1, alpha)
         rec.tex:SetBlendMode("ADD")
         rec.tex:Show()

@@ -2,8 +2,12 @@
 
 ## 0.8.0
 
+- New: **About shows the library versions** that KeepThat includes and the versions your game uses.
 - New: **Test settings for testers.** Type /kt testsettings on to put your settings aside. Type /kt testsettings off to get them back.
 - New: A CheckThat test run of KeepThat turns test settings on. Your own settings come back when the run ends.
+- Changed: **Settings show the active profile** and explain each material choice.
+- Changed: New profiles use 15% icon tint and 80% loot panel opacity.
+- Changed: The debug window selects the full report for copying. Press Escape to close it.
 - Changed: The feature test plans no longer ask you to change settings before the checks.
 - Changed: **Vendor addons can check which stacks KeepThat marks to keep** before each sale.
 

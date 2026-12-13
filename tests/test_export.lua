@@ -9,6 +9,13 @@ local eq = H.eq
 local made, released = {}, {}
 local function widget(kind)
     local w = { kind = kind, callbacks = {}, children = {} }
+    w.editBox = { scripts = {} }
+    function w.editBox:GetScript(event) return self.scripts[event] end
+    function w.editBox:SetScript(event, fn) self.scripts[event] = fn end
+    function w:SetWidth(width) self.width = width end
+    function w:SetHeight(height) self.height = height end
+    function w:SetMaxLetters(limit) self.limit = limit end
+    function w:GetText() return self.text end
     function w:SetTitle(t) self.title = t end
     function w:SetStatusText(t) self.status = t end
     function w:SetLayout(l) self.layout = l end
@@ -31,6 +38,7 @@ S.install({ LibStub = function(name) assert(name == "AceGUI-3.0"); return AceGUI
 
 local ns = {}
 H.locale(ns)
+H.load("Core/Libraries.lua", ns)
 H.load("Debug/Export.lua", ns)
 
 ns.Export.Show("KeepThat log", "line one\nline two")
@@ -65,4 +73,62 @@ ns.Export.Show("Again", "x")
 eq(#released, 2, "a closed window is not released twice")
 
 S.restore()
+local saved = LibStub
+LibStub = nil
+dofile("KeepThat/Libs/LibStub/LibStub.lua")
+local gui = LibStub:NewLibrary("AceGUI-3.0", 1)
+gui.Create, gui.Release = AceGUI.Create, AceGUI.Release
+H.load("Core/Defaults.lua", ns)
+H.load("Debug/Log.lua", ns)
+ns.Start = function() end
+H.load("Options/Options.lua", ns)
+H.load("Core/Slash.lua", ns)
+ns.version, ns.client = "fixture", "era"
+ns.addon = { db = { profile = ns.defaults.profile, global = { log = { "[toast] shown 12360" } } } }
+local report = ns.Log.Report()
+local function log()
+    ns.Slash.Run("log", { show = ns.Export.Show, report = ns.Log.Report })
+    eq(made[#made].text, report, "original report")
+end
+log()
+eq(made[#made-1].width, nil, "missing helper falls back")
+local old = LibStub:NewLibrary("LibThatThat-1.0", 2)
+local called = false
+old.NewCopyWindow = function() called = true end
+log()
+eq(called, false, "minor 2 skipped")
+dofile("KeepThat/Libs/LibThatThat-1.0/LibThatThat-1.0.lua")
+log()
+local shared = made[#made-1]
+eq(shared.width, 640, "slash uses shared window")
+eq(shared.title, ns.L["KeepThat debug report"], "translated title")
+eq(shared.status, frame.status, "original hint")
+box = made[#made]
+eq(box.focused and #box.highlighted, 0, "all report text selected")
+box.text = "typing"
+box.editBox.scripts.OnTextChanged()
+eq(box.text, report, "restore report")
+ns.Options.Advanced(1).args.report.func()
+eq(released[#released], shared, "settings replaces slash")
+eq(made[#made-1].width, 640, "settings uses shared window")
+eq(made[#made].text, report, "settings report")
+local settings = made[#made-1]
+made[#made].editBox.scripts.OnEscapePressed()
+eq(released[#released], settings, "Escape releases settings")
+log()
+shared = made[#made-1]
+ns.Slash.Run("probe", { show = ns.Export.Show, probe = { Run = function() return "probe" end } })
+eq(released[#released], shared, "probe replaces report")
+eq(made[#made-1].width, nil, "probe uses host")
+eq(made[#made].text, "probe", "probe payload")
+gui.Create = function()
+    gui.Create = AceGUI.Create
+    error("first frame unavailable")
+end
+log()
+eq(made[#made-1].width, nil, "creation failure falls back")
+log()
+eq(made[#made-1].width, 640, "next report recovers")
+eq(ns.Log.Report(), report, "report unchanged")
+LibStub = saved
 H.done()

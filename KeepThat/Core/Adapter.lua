@@ -337,6 +337,13 @@ end
 
 -- A private tint sample. Never attaches to an inventory button or changes its classification.
 local tintSample
+local function paintSample(tint, p)
+    local alpha = p.maskOpacity or 0.15
+    if alpha == 0 then tint:Hide(); return end
+    local c = p.colors.endgame
+    tint:SetColorTexture(c.r, c.g, c.b, alpha)
+    tint:Show()
+end
 function A.ShowTintSample(p, onEnd)
     local ok = pcall(function()
         if not tintSample then
@@ -358,13 +365,11 @@ function A.ShowTintSample(p, onEnd)
                     if done then pcall(done) end
                 else
                     local current = ns.Presentation and ns.Presentation.Profile() or p
-                    local c = current.colors.endgame
-                    self.tint:SetColorTexture(c.r, c.g, c.b, current.maskOpacity or 0.4)
+                    paintSample(self.tint, current)
                 end
             end)
         end
-        local c = p.colors.endgame
-        tintSample.tint:SetColorTexture(c.r, c.g, c.b, p.maskOpacity or 0.4)
+        paintSample(tintSample.tint, p)
         tintSample.age = 0; tintSample.onEnd = onEnd; tintSample:Show()
     end)
     if not (ok and tintSample) then return false end
@@ -378,4 +383,24 @@ function A.FontName(preferred)
         if A.Resolve(name) then return name end
     end
     return nil
+end
+
+-- AceGUI pools standalone windows. Restore the old backdrop before another addon borrows it.
+function A.StyleSettings(widget)
+    if not widget or widget.keepThatStyle or not widget.OnRelease then return end
+    local f, release = widget.frame, widget.OnRelease
+    if not f or not (f.GetBackdrop and f.SetBackdrop and f.GetBackdropColor and f.GetBackdropBorderColor) then return end
+    local backdrop, fill, border = f:GetBackdrop(), { f:GetBackdropColor() }, { f:GetBackdropBorderColor() }
+    widget.keepThatStyle = true
+    function widget:OnRelease()
+        self.keepThatStyle, self.OnRelease = nil, release
+        f:SetBackdrop(backdrop)
+        f:SetBackdropColor(unpack(fill))
+        f:SetBackdropBorderColor(unpack(border))
+        release(self)
+    end
+    local pixel = "Interface\\Buttons\\WHITE8X8"
+    f:SetBackdrop({ bgFile = pixel, edgeFile = pixel, edgeSize = 1 })
+    f:SetBackdropColor(0, 0, 0, 0.8)
+    f:SetBackdropBorderColor(0.32, 0.32, 0.34, 1)
 end

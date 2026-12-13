@@ -56,7 +56,9 @@ end
 
 -- The text of /kt log: settings, integration state, failures, then the recorded lines.
 function Log.Report()
-    local out = { ("KeepThat %s, client %s"):format(tostring(ns.version), tostring(ns.client)), "", "Settings:" }
+    local out = { ("KeepThat %s, client %s"):format(tostring(ns.version), tostring(ns.client)) }
+    if ns.Libraries then out[#out + 1] = ns.Libraries.Report() end
+    out[#out + 1] = "\nSettings:"
     local db = ns.addon and ns.addon.db
     flatten(db and db.profile or ns.defaults.profile, "", out)
 

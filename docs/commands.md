@@ -32,7 +32,7 @@ This page lists every `/kt` slash command and every public setting key supported
 | --- | --- |
 | `/kt debug on` | Starts recording diagnostics. |
 | `/kt debug off` | Stops recording. |
-| `/kt log` | Opens a window with the debug report (every setting, each integration's state, including CheckThat, failures and recorded lines) that you can select and copy. |
+| `/kt log` | Copy settings, integration states, failures and recorded lines. Press Escape while the shared report has focus to close it. |
 | `/kt log clear` | Confirms before clearing recorded diagnostics and failures; keeps your gameplay data and settings. |
 
 See [Reporting a problem](faq.md#reporting-a-problem) for step-by-step bug-report instructions.
@@ -61,7 +61,7 @@ Public keys read and update the active profile (shared or per-character):
 | `tooltip` | `on` or `off` | `on` |
 | `stock.reminder` | `on` or `off` | `on` |
 | `appearance.toast.locked` | `on` or `off` | `off` |
-| `appearance.toast.background-opacity` | Whole numbers `0`–`100` | `100` |
+| `appearance.toast.background-opacity` | Whole numbers `0`–`100` | `80` |
 | `appearance.toast.text-opacity` | Whole numbers `0`–`100` | `100` |
 | `appearance.toast.scale` | Whole numbers `50`–`200` | `100` |
 

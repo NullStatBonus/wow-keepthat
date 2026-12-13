@@ -1,7 +1,7 @@
 -- Local shared presentation contract, version 1. No sibling addon dependency.
 local _, ns = ...
 local L = ns.L
-local P = { version = 1, spacing = 4, padding = 8, contentPadding = 12, sectionGap = 16,
+local P = { version = 1, spacing = 8, padding = 8, contentPadding = 12, sectionGap = 16,
     width = 280, height = 40, icon = 28, keys = {}, pages = { home = true, materials = true,
         integrations = true, appearance = true, advanced = true, about = true } }
 ns.Presentation = P
@@ -10,12 +10,13 @@ function P.Profile()
 end
 function P.Migrate(p)
     -- Leave the legacy key intact; both effective layers inherit its exact alpha once per profile.
-    local old = type(p.toastOpacity) == "number" and p.toastOpacity or 1
-    if p.toastBackgroundOpacity == nil then p.toastBackgroundOpacity = old end
-    if p.toastTextOpacity == nil then p.toastTextOpacity = old end
+    local old = type(p.toastOpacity) == "number" and p.toastOpacity or nil
+    if p.toastBackgroundOpacity == nil then p.toastBackgroundOpacity = old or 0.8 end
+    if p.toastTextOpacity == nil then p.toastTextOpacity = old or 1 end
 end
 function P.Scope()
     local db = ns.addon and ns.addon.db
+    if ns.TestSettings and ns.TestSettings.State() == "on" then return L["Test settings"] end
     return db and db.GetCurrentProfile and db:GetCurrentProfile() ~= "Default" and L["This character"] or L["Shared settings"]
 end
 function P.Refresh()
@@ -42,7 +43,7 @@ local function entry(key, storage, kind, min, max, default, factor)
 end
 entry("toast", "toast", "boolean", nil, nil, false)
 entry("tooltip", "tooltip", "boolean", nil, nil, true)
-entry("appearance.toast.background-opacity", "toastBackgroundOpacity", "integer", 0, 100, 100, 100)
+entry("appearance.toast.background-opacity", "toastBackgroundOpacity", "integer", 0, 100, 80, 100)
 entry("appearance.toast.text-opacity", "toastTextOpacity", "integer", 0, 100, 100, 100)
 entry("appearance.toast.scale", "toastScale", "integer", 50, 200, 100, 100)
 entry("appearance.toast.locked", "toastLocked", "boolean", nil, nil, false)

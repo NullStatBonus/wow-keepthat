@@ -2,6 +2,14 @@
 
 What the game and other addons actually provide, as measured with `/kt probe` (task 1.3). Code picks a path by checking that an API exists (see `CLAUDE.md`), and this file records which path each client takes. Mark an entry "unverified" until a probe has confirmed it.
 
+## Settings and library versions
+
+Both Classic Era and Forever use Blizzard settings checkboxes in the accessibility settings source. KeepThat uses the AceConfig tree and AceGUI checkbox behavior, with its own widget pool for large choices. The standard toggle remains available when registration is unavailable. The standalone frame restores its borrowed backdrop before release.
+
+The diagnostic version block follows the addon and client line. Each packaged library has `embedded`, `active`, `status`, `embeddedRevision`, `embeddedSHA256` and `activeSource`. Read the active minor from LibStub on each display or export. Its value can be missing, older, matching or newer. A minor alone cannot identify a source build. The report prints `activeSource=unknown` even for matching minors.
+
+The shared diagnostic window takes plain report text and a localized hint. Opening another report or a probe replaces it. The fallback uses the original AceGUI window. Short links retain their separate copy box.
+
 ## KeepThat merchant query
 
 On Classic Era and WoW Forever, call `KeepThat_ShouldKeep(itemID)` during review and again before each sale. Pass a positive integer. The function reads the active profile and real material marks, independent of display settings, demo previews, stack size and item quality.
@@ -215,7 +223,7 @@ Custom toast geometry uses a 4-unit base, 8-unit inset, 280×40 minimum and 28-u
 | --- | --- | --- |
 | toast | toast | on/off boolean; off |
 | tooltip | tooltip | on/off boolean; on |
-| appearance.toast.background-opacity | toastBackgroundOpacity | integer 0–100 ↔ alpha 0–1; 100 |
+| appearance.toast.background-opacity | toastBackgroundOpacity | integer 0–100 ↔ alpha 0–1; 80 |
 | appearance.toast.text-opacity | toastTextOpacity | integer 0–100 ↔ alpha 0–1; 100 |
 | appearance.toast.scale | toastScale | integer 50–200 ↔ scale 0.5–2; 100 |
 | appearance.toast.locked | toastLocked | on/off boolean; off |
@@ -226,7 +234,7 @@ Lock blocks drag, Move, direct anchor save and Reset position. Unlock explicitly
 
 Tooltip preview refinement: choose a random item from the active catalog/routes union. Classify it through the plain model with a private hypothetical skill map at the start of its real route, both categories enabled and no integration callbacks. Native SetItemByID (SetHyperlink fallback) provides item content; uncached items show a catalog name and retry on cache arrival. Live and preview share `Tooltip.Draw`, including per-row ink. Only preview supplies a dummy bag count of 12 and a sample-data footer. The private tooltip is excluded from production hooks to prevent duplicate real classifications.
 
-Compact settings sizing: AceConfigDialog `SetDefaultSize` sets the initial standalone window to 600×460 (bundled default was 700×500). Normal Ace flow/scrolling and user resizing remain available. Appearance sliders and longer action buttons use 1.5 standard control widths; tint-location checkboxes use half width so the three short labels share a row. This uses the bundled AceConfigDialog width contract and does not change Blizzard’s host settings window or any shared library. CVN dimensions were not measured in this repository-only pass.
+Compact settings sizing: AceConfigDialog `SetDefaultSize` sets the initial standalone window to 720×560 (bundled default was 700×500). Normal Ace flow/scrolling and user resizing remain available. Appearance sliders and longer action buttons use 1.5 standard control widths; tint-location checkboxes use half width so the three short labels share a row. This uses the bundled AceConfigDialog width contract and does not change Blizzard’s host settings window or any shared library. CVN dimensions were not measured in this repository-only pass.
 
 ## Cross-character stock: how Syndicator reads bags, bank and mail (read 2026-11-16)
 

@@ -45,3 +45,14 @@ check:
 	@sh tools/check-tocs-match.sh
 	@bash tools/check-embeds.sh
 	@sh tools/check-version.sh
+
+.PHONY: check-libraries
+check: check-libraries
+check-libraries:
+	@mkdir -p build
+	@python3 tools/library_pins.py > build/libraries.json
+	@if command -v conftest >/dev/null; then \
+		conftest verify --policy policy && conftest test build/libraries.json --policy policy; \
+	else \
+		opa test policy && opa eval --fail -d policy -i build/libraries.json 'data.main.valid'; \
+	fi

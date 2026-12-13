@@ -1,6 +1,6 @@
 -- /kt commands. Run(args, deps) is plain Lua: it returns the lines to print and calls deps for
 -- anything that touches the game, so tests can drive it with fakes.
--- deps = { open(), setDebug(on), report(), show(title, text), probe }
+-- deps = { open(), setDebug(on), report(), show(title, text, kind), probe }
 local _, ns = ...
 local L = ns.L
 
@@ -153,7 +153,7 @@ function Slash.Run(args, deps)
             if deps.clearLog then deps.clearLog() end
             return {}
         elseif rest ~= "" then return { L["Usage: /kt log or /kt log clear."] } end
-        deps.show(L["KeepThat debug report"], deps.report())
+        deps.show(L["KeepThat debug report"], deps.report(), "diagnostics")
         return {}
     elseif cmd == "probe" then
         local sub, arg = rest:match("^(%S*)%s*(.-)$")

@@ -41,3 +41,14 @@ Forever's new content and guides settle.
 
 When DFL Profession Journal is installed, KeepThat reads its route data in game. Nothing from it is
 copied into KeepThat's files or saved variables (its license is All Rights Reserved).
+
+## LibThatThat
+
+KeepThat embeds LibThatThat-1.0 minor 3 from [v1.0.3](https://github.com/NullStatBonus/wow-libthatthat/tree/c6e8cb9606cdd91ae86f14063546a35e83c23609), commit `c6e8cb9606cdd91ae86f14063546a35e83c23609`. Copyright © 2026 NullStatBonus, [MIT license](KeepThat/Libs/LibThatThat-1.0/LICENSE). The existing LibStub 2 public-domain notice remains in its source.
+
+| File | SHA-256 |
+| --- | --- |
+| LibThatThat-1.0.lua | `1d75c56163e499d6c42df2c1ea6cb0e2d524bd458d46c8bd050141fc263587d5` |
+| LICENSE | `97c6dbe62f6bdf1e6ef47d2a4a62d23536352e3b8361056fe184a61510d24e36` |
+| Versions.lua (KeepThat) | `4510ab577c869c5237e600ae847ed548d2f7401e2fc2df2a6e492ba9b5448ef5` |
+| LibStub.lua | `26401bc42c26d1d1b6f7ad9410aa464edcbe4d32d74ebadeeecd8c0110236f7d` |

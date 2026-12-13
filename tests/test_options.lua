@@ -391,6 +391,7 @@ eq(#searchNS.Options.Find("%"), 1, "find shares literal matching")
 
 -- Integrations on WoW Forever: a toggle named after each addon, a short grey status line under it.
 local integ = ns.Options.Integrations(3)
+eq(integ.args.help_bagnon.order < integ.args.status_bagnon.order, true, "integration purpose precedes status")
 eq(integ.args.use_bagnon.name, "Bagnon", "the toggle is named after the addon")
 eq(integ.args.era, nil, "no Classic Era line on Forever")
 eq(integ.args.use_bagnon.get(), true, "integration toggle on by default")
@@ -591,10 +592,12 @@ ns.Options.ClearSearch()
 -- Page context follows current scope and feature state, including nested pages.
 local contextual = ns.Options.Build()
 for _, key in ipairs({ "home", "materials", "integrations", "appearance", "about" }) do
-    eq(contextual.args[key].args.scope, nil, key .. " does not repeat scope notice")
+    eq(plainName(contextual.args[key].args.scope), ns.Presentation.Scope(), key .. " shows current scope")
 end
-eq(contextual.args.advanced.args.scope, nil, "scope appears in Advanced context, not a repeated notice")
-eq(contextual.args.advanced.args.profileContext ~= nil, true, "Advanced explains profile scope and effect")
+eq(plainName(contextual.args.advanced.args.scope), ns.Presentation.Scope(), "Advanced scope")
+eq(contextual.args.home.args.endgame.descStyle, "inline", "choice outcome is visible")
+eq(contextual.args.home.args.leveling.descStyle, "inline", "leveling choice outcome is visible")
+eq(contextual.args.advanced.args.charProfile.descStyle == "inline", true, "Advanced explains profile scope and effect")
 local appearance = contextual.args.appearance.args
 ns.addon.db.profile.toast = false
 eq(appearance.toastHelp.hidden(), false, "disabled toast has visible next step")
@@ -606,10 +609,10 @@ ns.addon.db.profile.toastLocked = false
 ns.Toast = { move = {} }
 eq(plainName(appearance.positionHelp):find("Move is active", 1, true) ~= nil, true, "active Move context explains save and rollback")
 ns.Toast.move = nil
-eq(plainName(appearance.positionHelp):find("Reset position", 1, true) ~= nil, true, "idle context explains reset scope")
+eq(plainName(appearance.resetHelp):find("Reset position", 1, true) ~= nil, true, "idle context explains reset scope")
 eq(appearance.previewTooltip.name, "Preview item tooltip", "preview identifies its surface")
-eq(contextual.args.materials.args.blacksmithing.args.scope, nil, "profession page does not repeat scope")
-eq(contextual.args.materials.args.blacksmithing.args.i12360.args.scope, nil, "material page does not repeat scope")
+eq(contextual.args.materials.args.blacksmithing.args.scope ~= nil, true, "profession page shows scope")
+eq(contextual.args.materials.args.blacksmithing.args.i12360.args.scope ~= nil, true, "material page shows scope")
 _G.LibStub = nil
 
 -- Appearance > Loot toast: Sound and Sound channel pickers (spec settings, "Toast sound picker").

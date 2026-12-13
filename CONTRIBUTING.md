@@ -11,11 +11,11 @@ Thanks for helping. KeepThat is a WoW Classic addon (Lua) that adds a short tool
 ## Setup
 
 1. Clone the repository and link or copy `KeepThat/` into your AddOns folder (`_classic_era_` or `_forever_` for Forever).
-2. Install [LuaJIT](https://luajit.org) and Python 3, then run from the repository root:
+2. Install [LuaJIT](https://luajit.org) and Python 3 plus Conftest or OPA 1.x, then run from the repository root:
 
    ```
    make test     # LuaJIT tests plus Python tests, and ct test when the CheckThat tools (ct) are found
-   make check    # TOC, embeds and version checks; CI and the release workflow run the same
+   make check    # TOC, library policy and version checks; CI and the release workflow run the same
    make plan     # check the in-game test plans with the installed CheckThat tools (ct; see docs/test-plan.md); CI runs it too
    ```
 

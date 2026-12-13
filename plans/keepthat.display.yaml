@@ -53,7 +53,7 @@ sections:
     action:
       kind: manual
       text: CheckThat reads the KeepThat version.
-    expect: The KeepThat version is 0.8.0 or newer. If the step fails, copy KeepThat 0.8.0 into the game again.
+    expect: The KeepThat version is 0.8.0 or newer.
     verify:
     - assertions
     call:
@@ -82,7 +82,9 @@ sections:
       commands:
       - /kt debug on
       - /reload
-    expect: KeepThat loads again with no error window.
+    expect:
+    - KeepThat loads again with no error window.
+    - Press Pass.
     verify:
     - player
     reload: after_action
@@ -130,10 +132,11 @@ sections:
       kind: manual
       text: Hover Arcanite Bar in your bags.
     expect:
-    - The tooltip has exactly one KeepThat line.
+    - One KeepThat line beneath the item explains why to keep it.
     - 'The line starts with KeepThat: Endgame (it can add + Leveling) and names Blacksmithing.'
     - Endgame is purple.
     - The line can end with how many you own.
+    - Press Pass.
     verify:
     - player
     - assertions
@@ -154,6 +157,7 @@ sections:
     - The recipe details show while Shift is down.
     - The details go away when Shift is up.
     - The KeepThat line never shows twice.
+    - Press Pass.
     verify:
     - player
     - assertions
@@ -170,7 +174,9 @@ sections:
       text:
       - Shift-click Arcanite Bar into the chat box and send it.
       - Click the link in chat.
-    expect: The link tooltip has exactly one KeepThat line.
+    expect:
+    - The link tooltip has exactly one KeepThat line.
+    - Press Pass.
     verify:
     - player
     - assertions
@@ -187,7 +193,9 @@ sections:
       text:
       - Open the Blacksmithing window.
       - Hover a reagent that is a marked material, such as Thorium Bar.
-    expect: The reagent tooltip has exactly one KeepThat line.
+    expect:
+    - The reagent tooltip has exactly one KeepThat line.
+    - Press Pass.
     verify:
     - player
     - assertions
@@ -209,6 +217,7 @@ sections:
   steps:
   - id: kt.s3.1
     title: Toast and sound
+    notes: The player checks the stripe, fade and sound.
     action:
       kind: manual
       text:
@@ -218,9 +227,10 @@ sections:
       - /kt set toast on
       - /reload
     expect:
-    - A toast with the item icon and name appears near the top of the screen.
+    - A compact toast shows the item icon, name and an inset color stripe.
     - The auction house sound plays once.
     - The toast fades without a click.
+    - Press Pass.
     verify:
     - player
     - assertions
@@ -243,18 +253,23 @@ sections:
     action:
       kind: manual
       text: While a toast shows, click a unit behind it.
-    expect: The click targets the unit.
+    expect:
+    - The click targets the unit.
+    - Press Pass.
     verify:
     - player
   - id: kt.s3.3
     title: Sound pack
+    notes: Only the player can hear the selected sound.
     action:
       kind: manual
       text:
       - Install an addon that adds LibSharedMedia sounds, such as SharedMedia.
       - On Appearance, choose one of its sounds.
       - Loot a new marked material.
-    expect: You hear the chosen sound.
+    expect:
+    - You hear the chosen sound.
+    - Press Pass.
     verify:
     - player
     - assertions
@@ -274,15 +289,17 @@ sections:
   steps:
   - id: kt.s4.1
     title: Blizzard bags and bank
+    notes: The player checks that the stack count and border stay readable.
     action:
       kind: manual
       text:
-      - Put Arcanite Bar in your bags and in the bank. Use no bag addon.
+      - Use the Blizzard bag and bank views with Arcanite Bar in both.
       - Open the bank.
     expect:
-    - Both Arcanite Bar icons are purple.
+    - Both Arcanite Bar icons have a light purple tint.
     - The stack count stays readable.
     - The quality border stays readable.
+    - Press Pass.
     verify:
     - player
     - reviewer
@@ -296,12 +313,15 @@ sections:
       scope: session
   - id: kt.s4.2
     title: Merchant
+    notes: The player checks the visible tint on each page.
     action:
       kind: manual
       text:
       - Open a trade supplies vendor that sells a marked material, such as Crystal Vial.
       - Turn to the next vendor page.
-    expect: On each page, only the marked materials are tinted.
+    expect:
+    - On each page, only the marked materials are tinted.
+    - Press Pass.
     verify:
     - player
     - reviewer
@@ -319,12 +339,15 @@ sections:
       label: KeepThat tinted marked materials on a vendor page
   - id: kt.s4.3
     title: Buyback
+    notes: The player checks the buyback icon.
     action:
       kind: manual
       text:
       - Sell a marked material to a vendor.
       - Open the Buyback tab.
-    expect: The icon of the sold item is tinted.
+    expect:
+    - The icon of the sold item is tinted.
+    - Press Pass.
     verify:
     - player
     - assertions
@@ -344,6 +367,7 @@ sections:
     expect:
     - Marked items are tinted.
     - Empty slots are not tinted.
+    - Press Pass.
     verify:
     - player
     - reviewer

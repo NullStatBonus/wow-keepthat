@@ -25,6 +25,7 @@ Data\Routes_Era.lua
 Core\Client.lua
 
 Core\Adapter.lua
+Core\Libraries.lua
 Core\Adapter_Tooltip.lua
 Core\Adapter_Loot.lua
 Core\Adapter_Bags.lua
