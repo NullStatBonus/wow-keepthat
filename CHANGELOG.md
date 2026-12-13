@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1
+
+- Changed: **Vendor addons can check which stacks KeepThat marks to keep** before each sale.
+
 ## 0.8.0
 
 - New: **Test settings for testers.** Type /kt testsettings on to put your settings aside. Type /kt testsettings off to get them back.

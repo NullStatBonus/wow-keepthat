@@ -94,6 +94,12 @@ The **Integrations** settings page lists each supported addon with a **Use this 
 
 Each integration is detected automatically. Turning one off affects only that addon.
 
+### SellThat merchant checks
+
+SellThat can ask KeepThat which stacks to protect on Classic Era and WoW Forever. Any enabled endgame or leveling mark protects the whole stack, even for grey items. Re-enable a material on its Materials page to include it again when its category applies. Changes take effect on the next check. Tooltip and icon settings only affect display.
+
+If KeepThat cannot check an item yet, SellThat can defer the sale. KeepThat works without SellThat.
+
 ### Auctionator shopping lists & cost estimates (WoW Forever)
 
 With Auctionator installed, KeepThat can turn the materials you still need into an Auctionator shopping list, so buying them takes one search instead of many. Pick a profession on the **Materials** page and export either endgame or leveling materials: Auctionator gets a list named `KeepThat: <Profession> <Category>` (for example, `KeepThat: Tailoring Leveling`) with one exact search per material you have left turned on.

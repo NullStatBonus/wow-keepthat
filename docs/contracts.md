@@ -2,6 +2,16 @@
 
 What the game and other addons actually provide, as measured with `/kt probe` (task 1.3). Code picks a path by checking that an API exists (see `CLAUDE.md`), and this file records which path each client takes. Mark an entry "unverified" until a probe has confirmed it.
 
+## KeepThat merchant query
+
+On Classic Era and WoW Forever, call `KeepThat_ShouldKeep(itemID)` during review and again before each sale. Pass a positive integer. The function reads the active profile and real material marks, independent of display settings, demo previews, stack size and item quality.
+
+- `true` protects the entire stack. An individually re-enabled material counts when its category applies.
+- `false` means the client knows the item and classification found no active mark. Other sale rules still apply.
+- `nil` means invalid input, incomplete startup, missing item information or unavailable classification. Defer the sale and retry later.
+
+When KeepThat is loaded, treat a missing function or failed call as unknown. Only an explicit `false` clears this check. The query does not scan bags or require SellThat.
+
 ## WoW Forever (1.60.1, build 70938, interface 16001)
 
 Measured 2026-11-15, with EllesmereUI 9.8.6 (Bags module), Auctionator 347 and DFL Profession Journal 3.16.76 loaded.

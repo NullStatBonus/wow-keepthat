@@ -52,7 +52,7 @@ sections:
     action:
       kind: manual
       text: CheckThat reads the KeepThat version.
-    expect: The KeepThat version is 0.8.0 or newer. If the step fails, copy KeepThat 0.8.0 into the game again.
+    expect: The KeepThat version is 0.8.1 or newer. If the step fails, copy KeepThat 0.8.1 into the game again.
     verify:
     - assertions
     call:
@@ -65,14 +65,14 @@ sections:
       addon: KeepThat
       key: entry.version
       op: ge
-      value: 800
-      label: KeepThat is 0.8.0 or newer
+      value: 801
+      label: KeepThat is 0.8.1 or newer
     - kind: log
       source: debug
       contains: '[checkthat] entries registered:'
       scope: session
       diagnostic: true
-    notes: The entry returns major*10000 + minor*100 + patch, so 0.8.0 is 800.
+    notes: The entry returns major*10000 + minor*100 + patch, so 0.8.1 is 801.
   - id: kt.s22.2
     title: Debug log on
     action:

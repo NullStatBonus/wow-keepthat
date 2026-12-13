@@ -76,6 +76,18 @@ eq(PJ.Read("alchemy"), nil, "no guide for a profession: nil")
 ns.defaults.profile.leveling = true
 ns.Adapter.ProfessionSkills = function() return { tailoring = SKILL } end
 PJ.Start()
+do
+    ns.Context.ready = true
+    ns.addon = { db = { profile = ns.defaults.profile } }
+    ns.Adapter.ItemName = function() return "Journal material" end
+    eq(KeepThat_ShouldKeep(MADE_UP), true, "a journal-only mark protects the stack")
+    ns.Adapter.env = { DFLProfessionJournalNS = {} }
+    eq(KeepThat_ShouldKeep(MADE_UP), nil, "no cached answer hides a broken guide")
+    eq(#ns.Log.failures, 0, "a lookup never records failures")
+    ns.Adapter.env = fakePJ(40)
+    eq(KeepThat_ShouldKeep(MADE_UP), true, "a lookup never disables a guide")
+    ns.addon, ns.Adapter.ItemName = nil, nil
+end
 local builtIn = ns.Leveling.Need(ns.Data.Routes, "tailoring", BOLT, SKILL)
 local function levelingNeed(itemID)
     local r = ns.Context.Classify(itemID)

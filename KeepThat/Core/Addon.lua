@@ -42,6 +42,7 @@ function addon:OnEnable()
     for _, event in ipairs({ "LEARNED_SPELL_IN_TAB", "LEARNED_SPELL_IN_SKILL_LINE" }) do
         ns.Listen(self, event, invalidate)
     end
+    ns.Context.ready = true
 end
 
 -- Feature files call ns.Start(fn) at load; fn(addon) runs once saved settings are ready.
