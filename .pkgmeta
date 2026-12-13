@@ -19,6 +19,7 @@ ignore:
   - docs
   - openspec
   - plans
+  - policy
   - build
   - tests
   - test-commands.txt

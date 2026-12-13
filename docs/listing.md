@@ -54,6 +54,8 @@ When your bags and bank fill up with ore, herbs, leather, cloth, and elemental d
 
 1. **Install and hover any material** to see endgame tags right away. Hold **Shift** for recipes, quantities, and your alt stock.
 2. **Type `/kt`** if you are leveling professions or clearing bags often:
+   - Select **Start guide** on Home to practice marking and finding materials and preview a loot notification.
+   - Turn on **Merchant companion** for a read-only list of marked stacks in your bags and the merchant’s buyback list.
    - Turn on **Leveling materials** to mark 1–300 guide materials.
    - Turn on **Icon tint** to highlight keepers right in your bags, bank, and vendor buyback tab.
 
@@ -66,8 +68,10 @@ When your bags and bank fill up with ore, herbs, leather, cloth, and elemental d
 - **Recipes you know:** Hold **Shift** to see whether you know each recipe and its skill color, such as `(Learned · Yellow)` (learned status on WoW Forever; Classic Era shows the skill color). Open a profession window once and KeepThat remembers your recipes.
 - **Leveling materials (off by default):** Turn them on to see `KeepThat: Leveling: Tailoring` in green, with counts tailored from your current skill to 300. When guides disagree, you see a range such as `40-55`.
 - **Stock across characters:** Tooltips show your combined total across bags, bank, and mailbox on the same realm and faction (`55 owned`), and Shift breaks it down per character—so you know when you have enough and can sell the rest. Auctionator lists only buy what your total doesn't cover. The guild bank is never counted.
+- **SellThat support** lets SellThat check which whole stacks KeepThat marks before a vendor sale on either client.
 - **Icon tint (off by default):** Lightly tints marked items in your bags, bank, and merchant window—including the **buyback tab**, so you can catch a valuable mat you sold by mistake.
-- **Loot toast (off by default):** A small pop-up when you loot a marked material, showing the item icon, count, and whether it's for endgame or leveling. Plays a customizable game sound (auction house opening by default, or None). Adjust background and text opacity separately, scale it, preview it, and drag it anywhere on your screen before locking it in place.
+- **Settings:** See which profile you are editing. Choose endgame and leveling materials separately and use the color key to browse them.
+- **Loot toast (off by default):** A compact pop-up with a category stripe when you loot a marked material, showing the item icon, count, and whether it's for endgame or leveling. Plays a customizable game sound (auction house opening by default, or None). Adjust background and text opacity separately, scale it, preview it, and drag it anywhere on your screen before locking it in place.
 - **Your choice, item by item:** Browse all materials by profession on the Materials page, turn any item on or off, search by name (or `/kt find <name>`), and copy Wowhead links with one click.
 
 **Professions covered:** Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Cooking, First Aid, and Mining (smelting).

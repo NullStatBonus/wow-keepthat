@@ -156,7 +156,9 @@ local tracked = { [100] = true, [200] = true }
 local env = bagEnv({ [0] = { { itemID = 100, stackCount = 5 }, false, { itemID = 999, stackCount = 3 }, { itemID = 100, stackCount = 2 } } })
 env.C_Container.GetContainerItemInfo = function(b, s) local v = ({ [0] = { { itemID = 100, stackCount = 5 }, nil, { itemID = 999, stackCount = 3 }, { itemID = 100, stackCount = 2 } } })[b][s]; return v end
 A.env = env
-local got = A.ReadContainer(0, tracked)
+local seen = {}
+local got = A.ReadContainer(0, tracked, function(id, n) seen[#seen+1] = id .. "=" .. n end)
+eq(table.concat(seen, ","), "100=5,999=3,100=2", "companion gets individual stacks before stock filters")
 eq(got[100], 7, "counts summed over tracked ID")
 eq(got[999], nil, "untracked ignored")
 eq(next(A.ReadContainer(0, {})), nil, "no tracked: empty")

@@ -51,6 +51,11 @@ Edge cases, client differences between **WoW Forever** and **Classic Era**, and 
 - **Per-character settings on WoW Forever:** a character that used its own settings before 0.4.3 keeps them, including after turning "This character" off and on on the **Advanced** page.
 - **Whole-toast opacity migration:** older single-slider toast opacity migrates automatically to both **Background opacity** and **Text and icon opacity** without changing brightness.
 
+## Test runs
+
+- **What happens to my settings during a test run?** When a CheckThat test run of a KeepThat plan starts, KeepThat puts your settings aside and uses test settings (defaults, with the icon mask and leveling marks on). When the run ends, your settings come back exactly as they were, and changes made during the run are dropped. This also happens at your next login if the run ended while KeepThat was off, or if you removed CheckThat. Your stock, recipe records and debug log are never swapped. See [Test settings](settings.md#test-settings-for-testers).
+- **My settings look like defaults and I am not testing.** Type `/kt testsettings`. If test settings are on, `/kt testsettings off` gives your settings back.
+
 ## Reporting a problem
 
 1. Type `/kt debug on` in chat.

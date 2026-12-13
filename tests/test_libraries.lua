@@ -1,0 +1,53 @@
+package.path = "tests/?.lua;" .. package.path
+local H = require("harness")
+local eq = H.eq
+local major = "LibThatThat-1.0"
+
+for _, client in ipairs({ "era", "forever" }) do
+    for _, first in ipairs({ true, false }) do
+        LibStub = nil
+        local ns = H.locale({ version = "fixture", client = client, Start = function() end })
+        H.load("Libs/LibStub/LibStub.lua", ns)
+        if first then LibStub:NewLibrary(major, 8) end
+        H.load("Libs/LibThatThat-1.0/LibThatThat-1.0.lua", ns)
+        H.load("Libs/LibThatThat-1.0/Versions.lua", ns)
+        for _, file in ipairs({ "Core/Defaults", "Core/Libraries", "Core/Presentation", "Options/Options", "Debug/Log" }) do
+            H.load(file .. ".lua", ns)
+        end
+        ns.Options.NotifyChange = function() end
+        local pins = ns.LibThatThatPins
+        eq(#pins, 11, "shared helper plus ten loaded Ace libraries")
+        local about = ns.Options.About(6).args
+        eq(about.library1.hidden(), false, "helper always visible")
+        eq(about.library2.hidden(), true, "Ace details initially collapsed")
+        about.libraries.set(nil, true)
+        local function check(i, active, status)
+            local pin, w = pins[i], about["library" .. i]
+            local label = w.name()
+            local report = ns.Log.Report()
+            eq(w.hidden(), false, "row expanded")
+            eq(label:find(pin.major, 1, true) ~= nil, true, "About major")
+            eq(label:find("active " .. active .. " (" .. status .. ")", 1, true) ~= nil, true, "About live state")
+            eq(label:find(pin.revision:sub(1, 12), 1, true) ~= nil, true, "known source")
+            local line = ("%s embedded=%d active=%s status=%s embeddedRevision=%s embeddedSHA256=%s activeSource=unknown"):format(
+                pin.major, pin.minor, active, status, pin.revision, pin.sha256)
+            eq(report:find(line, 1, true) ~= nil, true, "diagnostic matches About without attributing active source")
+        end
+        check(1, first and 8 or 4, first and "newer" or "matching")
+        for i = 2, #pins do
+            check(i, "unknown", "missing")
+            LibStub:NewLibrary(pins[i].major, pins[i].minor)
+            check(i, pins[i].minor, "matching")
+        end
+        LibStub:NewLibrary(major, 9)
+        check(1, 9, "newer")
+        about = ns.Options.About(6).args
+        check(1, 9, "newer")
+        LibStub.minors[major] = 2
+        check(1, 2, "older")
+        eq(ns.Libraries.Call("NewMove", {}), nil, "old helper skipped")
+        LibStub.libs[major], LibStub.minors[major] = nil, nil
+        check(1, "unknown", "missing")
+    end
+end
+H.done()

@@ -110,3 +110,9 @@ Each recipe carries `y`, the rank where it turns yellow, and `gy`, the rank wher
 - `tools/test_build_catalog.py`, `tools/test_build_routes.py` (`make test-py`): the generators on small fixtures.
 - `tests/test_data.lua`: both catalogs load. Every endgame entry has a known profession, a reason and a source, and is a reagent of some recipe.
 - `tests/test_client.lua`: each TOC loads only its own client's data.
+
+## Embedded versions
+
+Use the [approved revision](../THIRD_PARTY.md#libthatthat) in a clean LibThatThat checkout. Run `python3 tools/embed.py build/embed --revision ae660c1214b9cd0d093e65e609f4c7777ccb43d1 --ace /absolute/path/to/KeepThat/Libs`. Verify the existing LibStub matches. Copy the generated LibThatThat directory to the addon's Libs directory.
+
+From the KeepThat repository root run `python3 tools/library_pins.py --write`. This completes Versions.lua using the XML load order, CallbackHandler, nested AceConfig modules and the Ace3 revision in Libs/VERSIONS.txt. The package checksum covers the ordered XML files, loaded Lua files and license files. Review the bytes and the independent expectation in policy/libraries.rego when changing pins. Run `make check` with Conftest or OPA installed.

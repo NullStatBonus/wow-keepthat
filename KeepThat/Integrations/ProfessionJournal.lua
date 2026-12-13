@@ -26,7 +26,7 @@ local function namespace()
     return type(J) == "table" and J or nil
 end
 
-local function fail(profession, reason)
+local function recordFailure(profession, reason)
     if not failed[profession] then
         failed[profession] = true
         if ns.Log then ns.Log.Failure("professionjournal", tostring(profession) .. ": " .. tostring(reason)) end
@@ -67,7 +67,8 @@ end
 -- Skill steps count over their own range; preparation steps (making an intermediate ahead of time)
 -- count over the range of the step they are for (forStep). low and high are the step's total for the
 -- material; via is the item the step makes (0 when unknown).
-function PJ.Read(profession)
+function PJ.Read(profession, onFailure)
+    local fail = onFailure or recordFailure
     local J = namespace()
     if not J then return nil end
     if type(J.GuideData) ~= "table" then return fail("all professions", "GuideData is not a table") end
@@ -125,14 +126,20 @@ function PJ.Read(profession)
     return out
 end
 
--- Cached read for one profession (safe: an error in reading is a logged nil).
-local function segmentsFor(profession)
+local function unavailable(_, reason) error(reason) end
+
+local function segmentsFor(profession, readOnly)
+    -- A merchant lookup must neither fill the cache nor record a session failure.
+    if readOnly then
+        if failed[profession] or failed["all professions"] then error("journal unavailable") end
+        if cache[profession] == nil then return PJ.Read(profession, unavailable) end
+    end
     if failed[profession] then return nil end
     local c = cache[profession]
     if c == nil then
         if not PJ.Detect() then return nil end   -- not loaded (yet): cache nothing, it may load later
         local ok, res = pcall(PJ.Read, profession)
-        if not ok then fail(profession, res); res = nil end
+        if not ok then recordFailure(profession, res); res = nil end
         c = res or false
         cache[profession] = c
     end
@@ -149,20 +156,20 @@ end
 -- True while the integration is on (the Options tree rebuilds when this changes).
 PJ.On = on
 
-function PJ.Extra(profession, itemID)
+function PJ.Extra(profession, itemID, readOnly)
     if not on() then return nil end
-    local all = segmentsFor(profession)
+    local all = segmentsFor(profession, readOnly)
     local segs = all and all[itemID]
     if not segs then return nil end
     return { { name = PJ.NAME, segments = segs } }
 end
 
 -- Professions whose Profession Journal route uses itemID.
-function PJ.Professions(itemID)
+function PJ.Professions(itemID, readOnly)
     local out = {}
     if not on() then return out end
     for _, profession in ipairs(PJ.PROFESSIONS) do
-        local all = segmentsFor(profession)
+        local all = segmentsFor(profession, readOnly)
         if all and all[itemID] then out[#out + 1] = profession end
     end
     return out

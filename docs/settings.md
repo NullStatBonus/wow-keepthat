@@ -10,6 +10,18 @@ This guide covers every KeepThat feature, settings page, and optional addon inte
 
 ## Features in detail
 
+### Practice guide
+
+Type `/kt` and choose **Start guide** on **Home**. Try either material category or both, search for a material and select **Preview loot toast**. The guide starts with your current choices. Practice changes never affect your profile.
+
+Use **Next** and **Back**, or use the highlighted control to advance. The preview step waits for a successful preview. **Skip** exits early. **Finish** changes the Home button to **Replay guide** for the account.
+
+### Merchant companion
+
+Turn on **Merchant companion** on **Home** for the current profile. It starts off. At a merchant, **Protected stacks** lists marked bag stacks separately. **Buyback** shows marked stacks you can recover from the merchant’s own Buyback tab. The list cannot sell or buy items. If some stacks could not be checked, review them before selling.
+
+Close the list for this visit or select **Reopen merchant list** on Home. Other companion windows can share the two sides of the merchant or cycle through one side. If no panel fits, the merchant still works.
+
 ### Tooltip line
 
 Hover over a material and KeepThat adds one short line to its tooltip saying why it is worth keeping:
@@ -37,6 +49,7 @@ Release Shift and the tooltip goes back to the single line. The line shows on it
 
 Turn on **Loot toast** on **Home** (off by default) and KeepThat shows a small pop-up when you loot a marked material: the item icon, its name and count (for example, `Thorium Ore x5`), and the same colored line the tooltip shows.
 
+- **Appearance:** a 28-unit icon and an inset stripe identify the item and category. The black background starts at 80% opacity. Text and icons start at 100%. Saved opacity values stay in effect. Stacked panels have an 8-unit gap.
 - **Behavior:** it fades in, stays about four seconds, fades out gently, ignores the mouse, and sits near the top center of the screen. The newest toast shows at that position and older ones glide up above it.
 - **Deduplication & queue:** each item toasts once per session (login or reload). More of the same item looted while its toast is showing are added to its count, and pickups after it faded show nothing. At most three toasts show at once; others wait and show as earlier ones fade.
 - **What triggers it:** only items you loot count. Purchases, mail, trades, and crafting or quest rewards do not toast.
@@ -48,7 +61,7 @@ Turn on **Icon mask** on **Home** (off by default) to tint the icons of marked m
 
 - Endgame materials are tinted purple, and leveling materials green. Both colors can be changed in **Appearance**.
 - An item that is both uses the endgame color.
-- The tint is light, so the icon, its stack count, and its quality border stay readable.
+- The tint starts at 15%, so the icon, its stack count, and its quality border stay readable.
 
 **Show marks in** picks where the tint appears: bags, bank, and the merchant window (including its buyback tab, so you can spot a material you sold by mistake). All three are on by default. The auction house, mail, loot, and trade windows are not tinted in this version; the tooltip line still shows there.
 
@@ -69,6 +82,16 @@ KeepThat remembers what each of your characters has in bags, bank, and mailbox a
 
 See [FAQ & Troubleshooting](faq.md#stock-across-characters) for ruleset details, mail limits, and 90-day expiry.
 
+### Test settings (for testers)
+
+Test settings give a test run known settings and keep yours safe. `/kt testsettings on` puts your settings aside and uses test settings; `/kt testsettings off` gives yours back. A [CheckThat](https://github.com/NullStatBonus/wow-checkthat) test run of a KeepThat plan turns them on when it starts and off when it ends, even after a `/reload` or a run that ended while KeepThat was off.
+
+- **Test settings:** every setting at its default, with **Icon mask** and **Leveling materials** on. **Debug recording** stays as you had it.
+- **Swapped:** every setting on Home, Materials, Integrations and Appearance, including the toast position. They live in a profile named `KeepThat Test`, which is deleted when test settings turn off. Your own profile is not changed while test settings are on, so a change made during a run does not stay.
+- **Kept:** your stock counts, recipe records, the debug log and Auctionator's shopping lists. Your profile choice (shared or this character) comes back with your settings.
+- Test settings you turn on by hand stay on, across logins, until `/kt testsettings off`. A run that starts while they are on takes them over and turns them off at its end.
+- `/kt log` shows `Test settings:` with `state = on` or `off` and `run = <run id>`, `by hand` or `(none)`. See [docs/contracts.md](contracts.md) for the log lines.
+
 ## Optional integrations
 
 KeepThat works on its own; other addons only add to it. On Classic Era, third-party integrations are not yet available (the icon mask still works in Blizzard's bags and bank).
@@ -83,6 +106,12 @@ The **Integrations** settings page lists each supported addon with a **Use this 
 - **failed**, with the reason
 
 Each integration is detected automatically. Turning one off affects only that addon.
+
+### SellThat merchant checks
+
+SellThat can ask KeepThat which stacks to protect on Classic Era and WoW Forever. Any enabled endgame or leveling mark protects the whole stack, even for grey items. Re-enable a material on its Materials page to include it again when its category applies. Changes take effect on the next check. Tooltip and icon settings only affect display.
+
+If KeepThat cannot check an item yet, SellThat can defer the sale. KeepThat works without SellThat.
 
 ### Auctionator shopping lists & cost estimates (WoW Forever)
 
@@ -110,14 +139,14 @@ For reusable layout and interaction decisions, see [DESIGN.md](../DESIGN.md).
 
 Open settings with `/kt`, or under **Options > AddOns > KeepThat**. In Blizzard's Options window, **Materials** shows an **Open KeepThat** button that closes Options and opens the standalone KeepThat window on Materials; the full material list lives there. Changes apply on the next tooltip or bag refresh with no reload needed. Settings are saved for your whole account by default.
 
-The standalone settings window opens at a compact 600×460 and remains resizable. Controls use compact widths while explanations wrap across the page, and each page explains its purpose and whose settings it changes. Disabled controls explain their prerequisite without discarding their values.
+The standalone settings window opens at 720×560 and remains resizable. Controls use compact widths while explanations wrap across the page, and each page explains its purpose and whose settings it changes. Disabled controls explain their prerequisite without discarding their values.
 
-- **Home:** choose what to mark and where to show it. Endgame and tooltips start on; leveling, loot toasts, and icon tint start off. Choose bags, bank, and merchant for icon tint. **Login reminder** (on by default) tells you at login when a character's bank or mailbox is not counted in your stock. **Recipe order**, under Tooltip line, sorts the recipe lines in Shift details: **Learned first** (default), **Not learned first**, or **Highest skill first** (greyed out while the tooltip line is off).
+- **Home:** the selected cards have a checked box and a gold edge. Choose what to mark and where to show it. Endgame and tooltips start on; leveling, loot toasts, and icon tint start off. Choose bags, bank, and merchant for icon tint. **Login reminder** (on by default) tells you at login when a character's bank or mailbox is not counted in your stock. **Recipe order**, under Tooltip line, sorts the recipe lines in Shift details: **Learned first** (default), **Not learned first**, or **Highest skill first** (greyed out while the tooltip line is off).
 - **Materials:** organized by profession, then material, following what you mark on Home. A small square in each tint color shows whether a material is for endgame, leveling, or both. Each material page shows its icon and name (in quality color), **Keep for endgame** / **Keep for leveling** toggles, what it is used for, how many you still need, every recipe that uses it, your stock (`Your stock`: `55 owned - 20 on this character, 35 on your other characters`, then a line per character such as `Bankmule: 30 in the bank (3 days ago)`), and a button that copies its Wowhead link. Search by part of an item name at the top and press Enter; **Clear search** works from any profession page, and search lasts only for the session. Each profession page can export its endgame or leveling list to Auctionator, and with **Estimate leveling cost** on it shows the estimated cost of the leveling list. Every profession starts collapsed each time settings open. Materials added by an update start on; ones you turned off stay off.
 - **Integrations:** Baganator, Bagnon, EllesmereUI Bags, Auctionator, and DFL Profession Journal, each describing what it contributes, its detected status, and a toggle. Under Auctionator, in an "Auctionator options" box, **Estimate leveling cost** (off by default) shows the leveling cost estimate on profession pages and in the Shift tooltip (greyed out with a reason when Auctionator cannot be used). Integrations are not yet available on Classic Era.
 - **Appearance:** category colors, icon tint strength, independent **Background opacity** and **Text and icon opacity** (0–100), **Scale** (50–200), toast **Sound** and **Sound channel**, separate toast/tooltip/tint **Preview** controls, **Move**, **Lock position**, and **Reset position**. Move saves only on Done (or right-click); Cancel or Escape restores the start. Reset affects only the anchor. Black surfaces and accents disappear at background opacity 0. Older whole-toast opacity migrates to both layers without changing brightness.
 - **Advanced:** use separate settings for this character (switches to a profile named after the character and back to the shared Default profile; scope changes retain both profiles without copying them), debug recording, and a button for the debug report.
-- **About:** the version and the commands.
+- **About:** see the addon version and the embedded and active LibThatThat versions. Select **Library versions** to expand the Ace3 list. A newer active version can come from another addon. The source shown belongs to the packaged file. Use **Advanced → Show debug report** for full revisions and file hashes. Press Ctrl+C to copy the selected report or Escape to close it.
 
 ## Where the data comes from
 

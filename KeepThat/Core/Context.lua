@@ -51,6 +51,7 @@ function Context.Get()
         settings = profile,
         skills = skills,
         skillHeaders = skillHeaders,
+        hidden = hidden,
         extra = Context.extra,                     -- set by Integrations/ProfessionJournal.lua when it works
         extraProfessions = Context.extraProfessions,
     }
@@ -113,4 +114,45 @@ function Context.Classify(itemID, now)
         Context.demo = nil
     end
     return ns.Classify.Item(itemID, Context.Get())
+end
+
+-- Merchant callers need a real mark, never a demo. Context.Get can expand skill
+-- headers, log ranks and drop recipes, so only reuse its already-read ranks.
+local function shouldKeep(itemID)
+    if type(itemID) ~= "number" or itemID <= 0 or itemID % 1 ~= 0 then return nil end
+    if not Context.ready then return nil end
+    local profile = ns.addon and ns.addon.db and ns.addon.db.profile
+    if not profile or type(profile.endgame) ~= "boolean" or type(profile.leveling) ~= "boolean"
+        or not ns.Adapter.ItemName(itemID) then return nil end
+    local catalog, routes = ns.Data.Catalog, ns.Data.Routes
+    if profile.endgame and type(catalog and catalog.endgame) ~= "table" then return nil end
+    local ctx = { catalog = catalog, routes = routes, settings = profile }
+    local hidden
+    if profile.leveling then
+        if type(routes and routes.materials) ~= "table" then return nil end
+        if cached then
+            ctx.skills, hidden = cached.skills, cached.hidden
+        else
+            ctx.skills, hidden = ns.Adapter.ProfessionSkills(true)
+        end
+        if not ctx.skills then return nil end
+        ctx.extra, ctx.extraProfessions = Context.extra, Context.extraProfessions
+        ctx.readOnly = true
+    end
+    local marks = ns.Classify.Item(itemID, ctx)
+    -- A missing rank normally counts the entire route. A collapsed header
+    -- could instead hide a finished profession. Only rely on known marks.
+    if marks and not marks.endgame and hidden and next(hidden) then
+        for _, mark in ipairs(marks.leveling) do
+            if ctx.skills[mark.profession] then return true end
+        end
+        return nil
+    end
+    return marks ~= nil
+end
+
+function KeepThat_ShouldKeep(itemID)
+    local ok, decision = pcall(shouldKeep, itemID)
+    if ok then return decision end
+    return nil
 end

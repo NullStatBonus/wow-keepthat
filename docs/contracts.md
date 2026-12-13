@@ -2,6 +2,30 @@
 
 What the game and other addons actually provide, as measured with `/kt probe` (task 1.3). Code picks a path by checking that an API exists (see `CLAUDE.md`), and this file records which path each client takes. Mark an entry "unverified" until a probe has confirmed it.
 
+## Settings and library versions
+
+Both Classic Era and Forever use Blizzard settings checkboxes in the accessibility settings source. KeepThat uses the AceConfig tree and AceGUI checkbox behavior, with its own widget pool for large choices. The standard toggle remains available when registration is unavailable. The standalone frame restores its borrowed backdrop before release.
+
+The diagnostic version block follows the addon and client line. Each packaged library has `embedded`, `active`, `status`, `embeddedRevision`, `embeddedSHA256` and `activeSource`. Read the active minor from LibStub on each display or export. Its value can be missing, older, matching or newer. A minor alone cannot identify a source build. The report prints `activeSource=unknown` even for matching minors.
+
+The shared diagnostic window takes plain report text and a localized hint. Opening another report or a probe replaces it. The fallback uses the original AceGUI window. Short links retain their separate copy box.
+
+The guide stores completion in `KeepThatDB.global.guideComplete` only on Finish. Practice controls use a copy of the active category choices. The profile flag `merchantCompanion` defaults to false. The debug report includes both values.
+
+LibStub keeps the first copy at equal minor. KeepThat checks the active minor 4 or later for each helper and checks the scrollable panel for `SetContentHeight`. Both companions use Blizzard’s `MerchantFrame` as host. An older visible `SellThatMerchant` frame takes precedence over the KeepThat list.
+
+Classic Era and Forever merchant UI source uses `GetNumBuybackItems()`, `GetBuybackItemLink(index)` and the fourth return of `GetBuybackItemInfo(index)` for quantity. KeepThat checks each bag or buyback stack with the same keep decision. Missing data makes the list incomplete. Live client behavior remains unverified.
+
+## KeepThat merchant query
+
+On Classic Era and WoW Forever, call `KeepThat_ShouldKeep(itemID)` during review and again before each sale. Pass a positive integer. The function reads the active profile and real material marks, independent of display settings, demo previews, stack size and item quality.
+
+- `true` protects the entire stack. An individually re-enabled material counts when its category applies.
+- `false` means the client knows the item and classification found no active mark. Other sale rules still apply.
+- `nil` means invalid input, incomplete startup, missing item information or unavailable classification. Defer the sale and retry later.
+
+When KeepThat is loaded, treat a missing function or failed call as unknown. Only an explicit `false` clears this check. The query does not scan bags or require SellThat.
+
 ## WoW Forever (1.60.1, build 70938, interface 16001)
 
 Measured 2026-11-15, with EllesmereUI 9.8.6 (Bags module), Auctionator 347 and DFL Profession Journal 3.16.76 loaded.
@@ -205,7 +229,7 @@ Custom toast geometry uses a 4-unit base, 8-unit inset, 280×40 minimum and 28-u
 | --- | --- | --- |
 | toast | toast | on/off boolean; off |
 | tooltip | tooltip | on/off boolean; on |
-| appearance.toast.background-opacity | toastBackgroundOpacity | integer 0–100 ↔ alpha 0–1; 100 |
+| appearance.toast.background-opacity | toastBackgroundOpacity | integer 0–100 ↔ alpha 0–1; 80 |
 | appearance.toast.text-opacity | toastTextOpacity | integer 0–100 ↔ alpha 0–1; 100 |
 | appearance.toast.scale | toastScale | integer 50–200 ↔ scale 0.5–2; 100 |
 | appearance.toast.locked | toastLocked | on/off boolean; off |
@@ -216,7 +240,7 @@ Lock blocks drag, Move, direct anchor save and Reset position. Unlock explicitly
 
 Tooltip preview refinement: choose a random item from the active catalog/routes union. Classify it through the plain model with a private hypothetical skill map at the start of its real route, both categories enabled and no integration callbacks. Native SetItemByID (SetHyperlink fallback) provides item content; uncached items show a catalog name and retry on cache arrival. Live and preview share `Tooltip.Draw`, including per-row ink. Only preview supplies a dummy bag count of 12 and a sample-data footer. The private tooltip is excluded from production hooks to prevent duplicate real classifications.
 
-Compact settings sizing: AceConfigDialog `SetDefaultSize` sets the initial standalone window to 600×460 (bundled default was 700×500). Normal Ace flow/scrolling and user resizing remain available. Appearance sliders and longer action buttons use 1.5 standard control widths; tint-location checkboxes use half width so the three short labels share a row. This uses the bundled AceConfigDialog width contract and does not change Blizzard’s host settings window or any shared library. CVN dimensions were not measured in this repository-only pass.
+Compact settings sizing: AceConfigDialog `SetDefaultSize` sets the initial standalone window to 720×560 (bundled default was 700×500). Normal Ace flow/scrolling and user resizing remain available. Appearance sliders and longer action buttons use 1.5 standard control widths; tint-location checkboxes use half width so the three short labels share a row. This uses the bundled AceConfigDialog width contract and does not change Blizzard’s host settings window or any shared library. CVN dimensions were not measured in this repository-only pass.
 
 ## Cross-character stock: how Syndicator reads bags, bank and mail (read 2026-11-16)
 
@@ -326,6 +350,7 @@ KeepThat makes every CheckThat call in `KeepThat/Integrations/CheckThat.lua` (Ga
 - `CheckThat.API_VERSION` is 2. Later versions only add.
 - `CheckThat.Report(addon, key, value)` records `[addon] key=value` and returns true. It returns false and records nothing when no run is open, an argument is refused or the rate limit drops the fact. It does not raise by design. `addon` is 1 to 32 of `[%w_-]`; `key` is 1 to 48 of `[%w_.-]`; `value` is text up to 120 characters with no control characters, a finite number or a boolean. 30 facts a second per addon; the list (`CheckThatDB.global.facts`) keeps the newest 300 lines.
 - `CheckThat.Entry(addon, name, fn)` stores an entry and returns true (name up to 42 of `[%w_-]`). Register at `PLAYER_LOGIN`: CheckThat loads after the addons it lists. A step's `call` runs the entry when the step opens; the outcome is the fact `[KeepThat] entry.<name>=<returns joined by commas>`, or `(none)` for no returns, `threw: <text>`, `not registered`, `refused: in combat`. A fact reported before a step opened does not count for that step.
+- `CheckThat.OnRun(addon, fn)` (API_VERSION 3) keeps one callback per addon and returns true. CheckThat calls `fn("start", info)` and `fn("end", info)` in `pcall` for the character's open run of a plan for the addon. `info` has `plan`, `digest`, `runId`, and on `end` a `reason` of `ended`, `replaced` or `deleted`. A reload sends no `end`; `start` comes again after it. `CheckThat.ActiveRun(addon)` (API_VERSION 3) returns the open run's plan title or nil. Read from CheckThat's `docs/agent-integration.md` (doc 6), 2026-12-05.
 - `CheckThat.Commands(addon, list)` (API_VERSION 4) declares 1 to 8 slash prefixes and returns true; a later call replaces the list. It returns false when a prefix is denied (`/run`, `/reload` and the like) or ships with CheckThat for another addon. A plan may then offer the prefixes as Run buttons. Read from CheckThat's `docs/agent-integration.md` (doc 5), 2026-12-05.
 - Version encoding: `major*10000 + minor*100 + patch` (CheckThat 0.17.0 is 1700; KeepThat 0.7.0 is 700).
 - Lua errors while a run is open: `CheckThatDB.global.errors` (strings, quiet, 100 lines).
@@ -335,6 +360,8 @@ KeepThat makes every CheckThat call in `KeepThat/Integrations/CheckThat.lua` (Ga
 - `ns.CheckThat.Report(key, value)` is a no-op unless the integration is active and `CheckThat.Report` exists. A false return is normal. An error raised inside the call turns the integration off for the session (`[checkthat] FAILED: Report: <error>` in `/kt log`) and no later call is made. An error from `CheckThat.Entry` does the same (`FAILED: Entry: ...`), and so does one from `CheckThat.Commands` (`FAILED: Commands: ...`).
 - Entries register on an AceAddon module of their own (`CheckThat`), at `PLAYER_LOGIN`, or at once when the Gate starts the integration after login (`ns.Adapter.LoggedIn()`). Log: `[checkthat] started` (the Gate), then `[checkthat] entries registered: <n>`.
 - At the same moment KeepThat declares its slash prefixes `/kt` and `/keepthat` (`ns.CheckThat.COMMANDS`) with `CheckThat.Commands`, when that function exists. `ns.CheckThat.commands` keeps the answer (`true`, `false`, or `nil` when CheckThat lacks `Commands`). A false answer writes `[checkthat] commands refused: /kt /keepthat` once and is not retried.
+- At the same moment KeepThat registers its run hook with `CheckThat.OnRun`, when that function exists (`ns.CheckThat.runHook`: `true`, `false` or `nil`). It writes `[checkthat] run hook registered`, or `[checkthat] run hook refused` once (not retried); an error writes `FAILED: OnRun: ...` and turns the integration off. `start` turns test settings on with `info.runId`; `end` gives the player's settings back (`Core/TestSettings.lua`).
+- At `PLAYER_LOGIN`, with or without CheckThat, test settings marked with a run are given back unless `CheckThat.ActiveRun` names an open run (`ns.CheckThat.RunOpen()`; false without CheckThat, without `ActiveRun`, or with the integration off). Test settings turned on by hand (no run id) stay on. Saved variables: the marker `KeepThatDB.char[<character key>].testSettings = { profile = <the player's profile name>, runId = <run id or nil> }` and the profile `KeepThatDB.profiles["KeepThat Test"]`, deleted when test settings turn off.
 - Each entry body runs in `pcall`. An error records `[checkthat] FAILED: entry <name>: <message>` and returns `error: <message>` cut to 100 characters; it does not turn the integration off. No entry writes saved variables, and no result holds a character name.
 
 ### Entries
@@ -386,12 +413,16 @@ Wording is fixed: a reword is a plan change (`plans/keepthat*.yaml`). `ct lines 
 | `[stock] bank counted: <n> materials`, `[stock] mailbox counted: <n> materials` | a bank or inbox reading replaced the record; n is the number of tracked materials in it; once per visit unless n changes | kt.s8.1 |
 | `[checkthat] entries registered: <n>` | the entries were registered | kt.s1.1, kt.s12.1 (diagnostic) |
 | `[checkthat] commands refused: /kt /keepthat` | once per session, when `CheckThat.Commands` returns false | none |
+| `[checkthat] run hook registered`, `[checkthat] run hook refused` | each login, when `CheckThat.OnRun` exists; refused once per session | kt.s20.3, kt.s22.3, kt.s12.3 |
+| `[testsettings] on: run <runId>`, `[testsettings] on: run <runId>, kept`, `[testsettings] on: by hand`, `[testsettings] on: already` | test settings turned on by a run start, kept at a second start of the same run (after a reload), turned on by `/kt testsettings on`, or already on | kt.s20.3, kt.s22.3, kt.s12.3 |
+| `[testsettings] off: <reason>`, `[testsettings] off: already` | the player's settings given back; reason is `ended`, `replaced`, `deleted`, `login` or `hand` | none (`ct test` proves the restore) |
+| `[testsettings] FAILED: swap: <error>`, `[testsettings] FAILED: restore: <error>` | a swap or restore raised; recorded in the report's Failures even with debug off | none |
 
 ### Fake client limits (installed CheckThat skills 1.1.1, 2026-11-30)
 
 - `ct offline` follows `embeds.xml` and accepts `covers:`: AceAddon, AceDB and the Gate start, and the plan's 7 offline steps pass as written.
 - `ct offline` reads `offline.toc` and `offline.tocs` as paths from the repository root (`KeepThat/KeepThat_Vanilla.toc`), so run it with `--addons .`; the block works in any clone. It declares level 7 and passes on both clients (`make plan`).
-- The fake client reads the TOC version, so the `version` entry returns 703 for 0.7.3 there; the offline step expects that value.
+- The fake client reads the TOC version, so the `version` entry returns 800 for 0.8.0 there; the offline step expects that value.
 - `ct replay-flow` needs no hooks file: it writes the lines and facts each step expects itself ("evidence assumed": 5, 7, 5 and 4 to 11 checks in the four plans). It proves the plan flow, not that KeepThat writes them; `ct lines --addon-src KeepThat` proves that (5, 7, 6 and 14 found, 0 missing).
 - `ct test` (toolkit 1.1.2, 2026-12-03) has no working `Settings` categories, so `AddToBlizOptions` fails and the Options starter stops there (NullStatBonus/wow-checkthat#361). `tests/test_smoke.lua` runs that starter to its end.
 - `GameTooltip:RefreshData` does nothing in `ct test` on Forever, so the Shift redraw is tested there with a fake tooltip only (NullStatBonus/wow-checkthat#362).

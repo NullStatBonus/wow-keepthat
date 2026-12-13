@@ -1,4 +1,4 @@
--- KeepThat against a CheckThat of API level 1: Report exists, Entry, OnRun, ActiveRun and Commands do not.
+-- KeepThat against older CheckThat API levels: 1 has only Report, 2 adds Entry, 3 adds OnRun and ActiveRun.
 local ct = ...
 
 ct.test("loads with no Entry and still reports through Report", { checkThat = { api = 1 } }, function(ctx)
@@ -15,6 +15,15 @@ ct.test("skips Commands on a CheckThat without it", { checkThat = { api = 3 } },
     ctx.eq(CheckThat.Commands, nil, "Commands absent")
     ctx.fire("PLAYER_LOGIN")
     ctx.eq(ctx.ns.CheckThat.commands, nil, "nothing declared")
+    ctx.eq(ctx.entry("integration", "checkthat"), "working", "the missing function is not an error")
+    ctx.eq(ctx.ns.CheckThat.registered, #ctx.ns.CheckThat.ORDER, "entries still register")
+end)
+ct.test("skips the run hook on a CheckThat without it", { checkThat = { api = 2 } }, function(ctx)
+    ctx.eq(CheckThat.OnRun, nil, "OnRun absent")
+    ctx.eq(CheckThat.ActiveRun, nil, "ActiveRun absent")
+    ctx.fire("PLAYER_LOGIN")
+    ctx.eq(ctx.ns.CheckThat.runHook, nil, "no run hook")
+    ctx.eq(ctx.ns.CheckThat.RunOpen(), false, "no run can be open")
     ctx.eq(ctx.entry("integration", "checkthat"), "working", "the missing function is not an error")
     ctx.eq(ctx.ns.CheckThat.registered, #ctx.ns.CheckThat.ORDER, "entries still register")
 end)

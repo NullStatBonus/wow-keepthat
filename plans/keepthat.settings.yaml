@@ -52,7 +52,7 @@ sections:
     action:
       kind: manual
       text: CheckThat reads the KeepThat version.
-    expect: The KeepThat version is 0.7.3 or newer. If the step fails, copy KeepThat 0.7.3 into the game again.
+    expect: The KeepThat version is 0.8.0 or newer.
     verify:
     - assertions
     call:
@@ -65,14 +65,14 @@ sections:
       addon: KeepThat
       key: entry.version
       op: ge
-      value: 703
-      label: KeepThat is 0.7.3 or newer
+      value: 800
+      label: KeepThat is 0.8.0 or newer
     - kind: log
       source: debug
       contains: '[checkthat] entries registered:'
       scope: session
       diagnostic: true
-    notes: The entry returns major*10000 + minor*100 + patch, so 0.7.3 is 703.
+    notes: The entry returns major*10000 + minor*100 + patch, so 0.8.0 is 800.
   - id: kt.s22.2
     title: Debug log on
     action:
@@ -81,10 +81,44 @@ sections:
       commands:
       - /kt debug on
       - /reload
-    expect: KeepThat loads again with no error window.
+    expect:
+    - KeepThat loads again with no error window.
+    - Press Pass.
     verify:
     - player
     reload: after_action
+  - id: kt.s22.3
+    title: Test settings on
+    auto: true
+    covers:
+    - A CheckThat run turns test settings on
+    action:
+      kind: manual
+      text: CheckThat checks that the run turned on KeepThat's test settings.
+    expect: KeepThat uses its test settings for this run, with the icon mask and leveling marks on.
+    verify:
+    - assertions
+    timeout: 10
+    assertions:
+    - kind: log
+      source: debug
+      pattern: ^%[checkthat%] run hook registered$
+      scope: run
+      label: KeepThat registered its run hook at login
+    - kind: log
+      source: debug
+      pattern: '^%[testsettings%] on: run .+, kept$'
+      scope: run
+      label: Test settings stayed on for this run after the reload
+    - kind: log
+      source: debug
+      contains: '[testsettings] FAILED'
+      absent: true
+      scope: run
+      label: No test settings swap failed
+    notes: The run start turns test settings on before the debug log is on, so this step reads the lines written
+      after the reload of the step before, when CheckThat starts the run again and KeepThat keeps the copy it put
+      aside. The player's settings come back when the run ends; ct test proves that (tests/ct/test_testsettings.lua).
 - id: s6
   title: Settings window
   covers:
@@ -110,6 +144,7 @@ sections:
     timeout: 10
   - id: kt.s6.2
     title: Options launcher
+    notes: The player checks the visible launcher and the transition between windows.
     action:
       kind: manual
       text:
@@ -119,6 +154,7 @@ sections:
     - The page shows the Open KeepThat button and no material list.
     - The game Options window closes.
     - KeepThat opens on Materials.
+    - Press Pass.
     covers:
     - Materials launcher in the game's Settings window
     verify:
@@ -140,10 +176,12 @@ sections:
     expect:
     - A box opens with the link selected.
     - Ctrl+C copies the link.
+    - Press Pass.
     verify:
     - player
   - id: kt.s6.4
     title: Moved toast
+    notes: The player checks where the toast appears after dragging.
     action:
       kind: manual
       text:
@@ -153,7 +191,9 @@ sections:
       - Loot a marked material.
       commands:
       - /kt set toast on
-    expect: The toast appears where you dropped the placeholder.
+    expect:
+    - The toast appears where you dropped the placeholder.
+    - Press Pass.
     covers:
     - Loot toast position
     - Transactional Move mode
@@ -177,6 +217,7 @@ sections:
     expect:
     - No error appears.
     - Your character moves.
+    - Press Pass.
     verify:
     - player
     - assertions
@@ -192,7 +233,9 @@ sections:
     action:
       kind: manual
       text: Open the game AddOns list.
-    expect: KeepThat shows its round KEEP THAT! badge next to its name.
+    expect:
+    - KeepThat shows its round KEEP THAT! badge next to its name.
+    - Press Pass.
     verify:
     - player
   - id: kt.s6.7
@@ -201,17 +244,20 @@ sections:
       kind: manual
       text:
       - Press Run to open the debug report.
-      - Press Ctrl+A, then Ctrl+C.
+      - Press Ctrl+C.
+      - Press Escape.
       commands:
       - /kt log
     expect:
-    - A window opens with the report.
+    - The full report is selected when the window opens.
     - Ctrl+C copies the report.
+    - Escape closes the window.
+    - Press Pass.
     verify:
     - player
     - reviewer
-    reviewer: the copied report starts with KeepThat <version>, client <client> and lists the settings, the integration
-      states and the failures.
+    reviewer: the copied report starts with KeepThat <version>, client <client> and lists the packaged and active library versions, the settings, the integration
+      states, the failures, and Test settings with state = on and run = <the run id>.
 - id: s7
   title: Cohesive presentation
   steps:
@@ -222,16 +268,52 @@ sections:
       text:
       - Press Run to reload and open KeepThat.
       - Open each page.
+      - On About, select Library versions.
       commands:
       - /kt
       - /reload
     expect:
-    - The window opens at its compact size.
+    - Home shows the settings scope and the selected material categories.
+    - Materials shows a color key.
+    - About lists the embedded and active versions.
     - Text wraps without covering a control.
     - Every control is reachable by scrolling.
+    - Press Pass.
     verify:
     - player
     reload: after_action
+  - id: kt.s7.3
+    title: Practice guide
+    action:
+      kind: manual
+      text:
+      - On Home, select Start guide or Replay guide.
+      - Follow the highlights to Preview loot toast.
+      - Select Preview loot toast.
+      - Select Finish.
+    expect:
+    - Each highlight surrounds the control described in the guide.
+    - The sample loot notification is visible.
+    - Home shows Replay guide and the original material choices.
+    - Press Pass.
+    verify:
+    - player
+  - id: kt.s7.4
+    title: Merchant list
+    action:
+      kind: manual
+      text:
+      - On Home, turn on Merchant companion.
+      - Close settings.
+      - Visit a merchant.
+      - Select Buyback in the KeepThat window.
+    expect:
+    - The list fits beside the merchant when there is space.
+    - The Buyback tab shows marked items or an empty list message.
+    - The merchant controls remain usable.
+    - Press Pass.
+    verify:
+    - player
 - id: s23
   title: Finish
   steps:

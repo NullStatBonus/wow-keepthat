@@ -55,7 +55,13 @@ local function tocFiles(name)
 end
 
 for toc, client in pairs({ Vanilla = "era", Camelot = "forever" }) do
+    local function itemInfo(id)
+        if id == 7073 then return "Broken Fang", nil, 0 end
+        if id == 12360 or id == 2589 then return "Material" end
+    end
     stubs.install({
+        GetItemInfo = client == "era" and itemInfo or nil,
+        C_Item = client == "forever" and { GetItemInfo = itemInfo } or nil,
         LibStub = fakeAce(),
         CreateFrame = function() return fakeFrame() end,
         UIParent = fakeFrame(),
@@ -76,6 +82,8 @@ for toc, client in pairs({ Vanilla = "era", Camelot = "forever" }) do
         eq(ok, true, toc .. ": " .. file .. " loads (" .. tostring(err) .. ")")
     end
     eq(ns.client, client, toc .. ": client")
+    local keep = KeepThat_ShouldKeep
+    eq(keep(12360), nil, toc .. ": startup")
     local addon = ns.addon
     local ok, err = pcall(addon.OnInitialize, addon)
     eq(ok, true, toc .. ": OnInitialize runs (" .. tostring(err) .. ")")
@@ -84,6 +92,52 @@ for toc, client in pairs({ Vanilla = "era", Camelot = "forever" }) do
         eq(ok, true, toc .. ": OnEnable runs (" .. tostring(err) .. ")")
     end
     eq(ns.Log.failures[1] == nil, true, toc .. ": nothing failed at startup (" .. tostring(ns.Log.failures[1] and ns.Log.failures[1].message) .. ")")
+    for _, id in ipairs({ 0, -1, 1.5, "12360", false, {}, math.huge, 0/0 }) do
+        eq(keep(id), nil, "invalid item ID")
+    end
+    eq(keep(nil), nil, "missing ID")
+    eq(keep(999999), nil, "unknown item")
+    local profile = addon.db.profile
+    eq(keep(12360), true, toc .. ": Arcanite Bar")
+    profile.disabled.endgame[12360] = true
+    eq(keep(12360), false, "disabled material")
+    profile.disabled.endgame[12360] = nil
+    eq(keep(12360), true, "explicitly re-enabled material")
+    addon.db.profile = deepcopy(profile)
+    addon.db.profile.endgame = false
+    eq(keep(12360), false, "replacement profile")
+    addon.db.profile = profile
+    ns.Context.SetDemo(7073, { endgame = {} }, 0)
+    eq(keep(7073), false, "demo cannot protect unwanted grey")
+    profile.leveling = true
+    local rank, writes = 1, 0
+    ns.Adapter.ProfessionSkills = function(visibleOnly)
+        if not visibleOnly then writes = writes + 1 end
+        return { tailoring = rank, firstaid = 300, engineering = 300, blacksmithing = 300,
+            leatherworking = 300, enchanting = 300 }
+    end
+    ns.Recipes.Drop = function() writes = writes + 1 end
+    ns.Context.Invalidate()
+    eq(keep(2589), true, "Linen Cloth for tailoring")
+    rank = 300
+    ns.Context.SkillsChanged(true)
+    eq(keep(2589), false, "finished route")
+    ns.Adapter.ProfessionSkills = function() return {}, { Professions = true } end
+    eq(keep(2589), nil, "a hidden rank could have finished the route")
+    eq(keep(7073), false, "hidden ranks cannot affect an unrelated grey")
+    eq(writes, 0, "no skill header changes or recipe cleanup")
+    local routes = ns.Data.Routes
+    ns.Data.Routes = nil
+    eq(keep(7073), nil, "missing routes")
+    ns.Data.Routes = routes
+    addon.db.profile = nil
+    eq(keep(7073), nil, "missing profile")
+    addon.db.profile = profile
+    ns.Classify.Item = nil
+    eq(keep(7073), nil, "missing classifier")
+    ns.Classify.Item = function() error("broken classifier") end
+    profile.leveling = false
+    eq(keep(7073), nil, "classifier failure")
     stubs.restore()
 end
 

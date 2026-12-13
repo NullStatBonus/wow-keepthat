@@ -44,8 +44,8 @@ local function profile()
     return ns.addon and ns.addon.db and ns.addon.db.profile or ns.defaults.profile
 end
 
--- Where toast number index goes: the saved position for the first, then 42 pixels lower for each next.
-Toast.SPACING = 46
+-- Fallback when a frame has no measured height.
+Toast.SPACING = 48
 Toast.DEFAULT_POSITION = { point = "TOP", x = 0, y = -140 }
 
 function Toast.Position(index, entries)
@@ -111,13 +111,13 @@ local function buildFrame(create, parent, strata)
     bg:SetColorTexture(0, 0, 0, 1)              -- pure black (OLED-safe); dimmed by the toast opacity
     local accent = f:CreateTexture(nil, "BORDER")
     accent:SetSize(2, 24)
-    accent:SetPoint("LEFT", 1, 0)
+    accent:SetPoint("LEFT", 3, 0)
     local icon = f:CreateTexture(nil, "ARTWORK")
     icon:SetSize(28, 28)
     icon:SetPoint("LEFT", 8, 0)
     icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)    -- trim the default icon border
     local title = f:CreateFontString(nil, "OVERLAY", ns.Adapter.FontName and ns.Adapter.FontName("GameFontHighlightSmall") or "GameFontHighlightSmall")
-    title:SetPoint("TOPLEFT", 44, -8)
+    title:SetPoint("TOPLEFT", 44, -6)
     title:SetWidth(Toast.WIDTH - 52)
     title:SetJustifyH("LEFT")
     title:SetWordWrap(true)
@@ -128,14 +128,19 @@ local function buildFrame(create, parent, strata)
     sub:SetJustifyH("LEFT")
     sub:SetWordWrap(true)
     sub:SetTextColor(0.667, 0.667, 0.667)
+    local layers = { fill = bg, accent = accent, icon = icon,
+        text = function(a) title:SetAlpha(a); sub:SetAlpha(a) end }
     local function style()
         local p = profile()
         local bgAlpha = p.toastBackgroundOpacity
-        if bgAlpha == nil then bgAlpha = p.toastOpacity or 1 end
+        if bgAlpha == nil then bgAlpha = p.toastOpacity or 0.8 end
         local ink = p.toastTextOpacity
         if ink == nil then ink = p.toastOpacity or 1 end
-        bg:SetAlpha(bgAlpha); accent:SetAlpha(bgAlpha)
-        icon:SetAlpha(ink); title:SetAlpha(ink); sub:SetAlpha(ink)
+        if not (ns.Libraries and ns.Libraries.Call("ApplySurface", layers, bgAlpha, ink, ink)) then
+            bg:SetAlpha(bgAlpha); accent:SetAlpha(bgAlpha)
+            if bgAlpha == 0 then bg:Hide(); accent:Hide() else bg:Show(); accent:Show() end
+            icon:SetAlpha(ink); layers.text(ink)
+        end
         f:SetScale(p.toastScale or 1)
     end
     local function set(ic, titleText, subText, c)
@@ -146,7 +151,7 @@ local function buildFrame(create, parent, strata)
         accent:SetColorTexture(c.r, c.g, c.b, 0.45)
         local th = title.GetStringHeight and title:GetStringHeight() or 12
         local sh = sub.GetStringHeight and sub:GetStringHeight() or 12
-        f:SetHeight(math.max(Toast.HEIGHT, th + sh + 20))
+        f:SetHeight(math.max(Toast.HEIGHT, th + sh + 16))
     end
     return f, set, style
 end
@@ -162,18 +167,9 @@ function Toast.Alpha(age)
 end
 
 -- Move is a transaction; dragging never writes SavedVariables.
-local mover, moverStyle
+local mover, moverStyle, controller, session
 local function notifyMove()
     if ns.Options and ns.Options.NotifyChange then pcall(ns.Options.NotifyChange) end
-end
-function Toast.BeginMove()
-    if profile().toastLocked then return false end
-    if Toast.move then return true end
-    local point, x, y = Toast.Position(1, {})
-    Toast.move = { profile = profile(), point = point, x = x, y = y }
-    record("move started")
-    notifyMove()
-    return true
 end
 function Toast.TentativePosition(point, x, y)
     if not Toast.move or profile().toastLocked then return false end
@@ -183,28 +179,76 @@ end
 local function endMove()
     local wasMoving = Toast.move ~= nil
     Toast.move = nil
-    if mover then mover:StopMovingOrSizing(); mover:Hide() end
+    if wasMoving and mover then mover:StopMovingOrSizing(); mover:Hide() end
     if wasMoving then notifyMove() end
     return wasMoving
 end
-function Toast.CancelMove()
-    if endMove() then record("move cancelled") end
+local function startMove()
+    local point, x, y = Toast.Position(1, {})
+    Toast.move = { profile = profile(), point = point, x = x, y = y }
+    record("move started")
+    notifyMove()
 end
-function Toast.DoneMove()
+
+local function candidate()
     local m = Toast.move
-    if not m then return false end
-    if m.profile ~= profile() or profile().toastLocked then Toast.CancelMove(); return false end
     if mover and mover:IsShown() then
-        mover:StopMovingOrSizing()
         local point, _, _, x, y = mover:GetPoint(1)
         m.point, m.x, m.y = point, x, y
     end
+    return m
+end
+
+local function commit(m)
+    if m.profile ~= profile() or profile().toastLocked then return false end
     Toast.SavePosition(m.point, m.x, m.y)
     local saved = profile().toastPosition
-    if saved then record(("move done at %s %d %d"):format(tostring(saved.point), saved.x, saved.y)) end
-    endMove()
+    record(("move done at %s %d %d"):format(tostring(saved.point), saved.x, saved.y))
     return true
 end
+
+local host = {
+    owner = profile, locked = function() return profile().toastLocked == true end,
+    preview = startMove, candidate = candidate, commit = commit,
+    stop = function() if mover then mover:StopMovingOrSizing() end end,
+    apply = endMove,
+    finish = function(saved) if not saved then record("move cancelled") end end,
+}
+
+function Toast.BeginMove()
+    if profile().toastLocked then return false end
+    if Toast.move then return true end
+    controller = ns.Libraries and ns.Libraries.Call("NewMove", host)
+    if type(controller) == "table" and type(controller.Begin) == "function"
+        and type(controller.Done) == "function" and type(controller.Cancel) == "function" then
+        local ok, token = pcall(controller.Begin)
+        if ok and token and Toast.move then session = token; return true end
+        if Toast.move then endMove() end
+    end
+    controller = nil
+    startMove()
+    return true
+end
+
+function Toast.CancelMove()
+    if controller and Toast.move then pcall(controller.Cancel, session) end
+    if endMove() then host.finish(false) end
+end
+
+function Toast.DoneMove()
+    if not Toast.move then return false end
+    if controller then
+        local ok, saved = pcall(controller.Done, session)
+        if Toast.move then Toast.CancelMove() end
+        return ok and saved == true
+    end
+    host.stop()
+    local saved = commit(candidate())
+    endMove()
+    host.finish(saved)
+    return saved
+end
+
 local function showMover()
     if not Toast.BeginMove() then return false end
     local create = ns.Adapter.Resolve("CreateFrame")

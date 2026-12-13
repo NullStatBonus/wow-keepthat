@@ -5,7 +5,7 @@
 --   catalog = ns.Data.Catalog, routes = ns.Data.Routes,
 --   settings = { endgame = bool, leveling = bool, disabled = { endgame = { [itemID] = true }, leveling = { ... } } },
 --   skills = { [profession] = rank }   (professions the player knows; others count the whole route)
---   extra = function(profession, itemID) -> list of extra leveling sources, or nil (Profession Journal)
+--   extra = function(profession, itemID, readOnly) -> list of extra leveling sources, or nil (Profession Journal)
 -- }
 -- Returns nil when the item is unmarked, else
 --   { endgame = { { profession, reason, source, via }, ... } or nil,
@@ -43,7 +43,7 @@ function Classify.Item(itemID, ctx)
         for _, p in ipairs(professions) do seen[p] = true end
         -- An extra source can add a profession the built-in routes do not have for this item.
         if ctx.extraProfessions then
-            for _, p in ipairs(ctx.extraProfessions(itemID) or {}) do
+            for _, p in ipairs(ctx.extraProfessions(itemID, ctx.readOnly) or {}) do
                 if not seen[p] then seen[p] = true; professions[#professions + 1] = p end
             end
             table.sort(professions)
@@ -51,7 +51,7 @@ function Classify.Item(itemID, ctx)
         local list = {}
         for _, profession in ipairs(professions) do
             local skills = ctx.skills or {}
-            local extra = ctx.extra and ctx.extra(profession, itemID) or nil
+            local extra = ctx.extra and ctx.extra(profession, itemID, ctx.readOnly) or nil
             local need = ns.Leveling.Need(ctx.routes, profession, itemID, skills[profession], extra)
             if need then list[#list + 1] = { profession = profession, need = need } end
         end
