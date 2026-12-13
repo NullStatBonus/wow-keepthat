@@ -54,6 +54,8 @@ When your bags and bank fill up with ore, herbs, leather, cloth, and elemental d
 
 1. **Install and hover any material** to see endgame tags right away. Hold **Shift** for recipes, quantities, and your alt stock.
 2. **Type `/kt`** if you are leveling professions or clearing bags often:
+   - Select **Start guide** on Home to practice marking and finding materials and preview a loot notification.
+   - Turn on **Merchant companion** for a read-only list of marked stacks in your bags and the merchant’s buyback list.
    - Turn on **Leveling materials** to mark 1–300 guide materials.
    - Turn on **Icon tint** to highlight keepers right in your bags, bank, and vendor buyback tab.
 

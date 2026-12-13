@@ -4,7 +4,7 @@ if type(stub) ~= "table" or type(stub.minor) ~= "number" or not (stub.minor >= 2
     or type(stub.libs) ~= "table" or type(stub.minors) ~= "table" then
     return nil, "LibStub 2 required"
 end
-local lib = stub:NewLibrary("LibThatThat-1.0", 3)
+local lib = stub:NewLibrary("LibThatThat-1.0", 4)
 if not lib then return end
 
 local roles = { "fill", "edge", "accent", "text", "icon" }
@@ -318,7 +318,7 @@ local function entriesValid(entries, field)
     for i = 1, #entries do
         local item = entries[i]
         if type(item) ~= "table" or not validText(item.id) or seen[item.id]
-            or not validText(item.title) or not validText(item[field]) then return false end
+            or not validText(item.title) or (field and not validText(item[field])) then return false end
         seen[item.id] = true
     end
     return true
@@ -513,16 +513,20 @@ function lib.NewAbout(parent, width, pins, strings)
 end
 
 -- Bind host-owned preview, movement and reset handlers without owning policy.
-function lib.NewActions(parent, width, actions)
-    if not parent or not atLeast(width, 96) or type(actions) ~= "table" or #actions < 1
+local function checkActions(width, actions)
+    if not atLeast(width, 96) or type(actions) ~= "table" or #actions < 1
         or width < 96*#actions-8 then return nil, "actions" end
-    local seen = {}
-    for i = 1, #actions do
-        local action = actions[i]
-        if type(action) ~= "table" or not validText(action.id) or seen[action.id]
-            or not validText(action.title) or type(action.run) ~= "function" then return nil, "action" end
-        seen[action.id] = true
+    if not entriesValid(actions) then return nil, "action" end
+    for _, action in ipairs(actions) do
+        if type(action.run) ~= "function" then return nil, "action" end
     end
+    return true
+end
+
+function lib.NewActions(parent, width, actions)
+    if not parent then return nil, "actions" end
+    local ok, reason = checkActions(width, actions)
+    if not ok then return nil, reason end
     local result = {buttons={}, height=28}
     local step = (width+8)/#actions
     for i, action in ipairs(actions) do
@@ -534,4 +538,393 @@ function lib.NewActions(parent, width, actions)
         result.buttons[action.id] = button
     end
     return result
+end
+
+-- The host owns page changes and confirms actions after they succeed.
+local anchors = {
+    LEFT={"RIGHT", -12, 0}, RIGHT={"LEFT", 12, 0},
+    TOP={"BOTTOM", 0, 12}, BOTTOM={"TOP", 0, -12},
+}
+function lib.NewTutorial(parent, width, steps, strings, onStep, onClose)
+    if not parent or not atLeast(width, 300) or type(steps) ~= "table" or #steps == 0
+        or type(strings) ~= "table" or (onStep ~= nil and type(onStep) ~= "function")
+        or (onClose ~= nil and type(onClose) ~= "function") then return nil, "tutorial" end
+    for _, key in ipairs({"back", "skip", "next", "finish"}) do
+        if not validText(strings[key]) then return nil, key end
+    end
+    local ids = {}
+    for i = 1, #steps do
+        local s = steps[i]
+        if type(s) ~= "table" or not validText(s.id) or ids[s.id]
+            or type(s.target) ~= "table" or type(s.target.GetPoint) ~= "function"
+            or (s.side ~= nil and not anchors[s.side]) or not validText(s.title) or not validText(s.text)
+            or (s.action ~= nil and type(s.action) ~= "boolean") then return nil, "step" end
+        ids[s.id] = true
+    end
+
+    local tip = CreateFrame("Frame", nil, parent)
+    tip:Hide()
+    tip:SetFrameStrata("DIALOG")
+    tip:SetClampedToScreen(true)
+    tip:EnableMouse(true)
+    tip:SetWidth(width)
+    color(tip, .045, .065, .09, .98)
+    stripe(tip)
+    local title = label(tip, "GameFontNormal", "", 14, 12, width-28)
+    local body = label(tip, "GameFontHighlight", "", 14, 0, width-28)
+    local footer = CreateFrame("Frame", nil, tip)
+    footer:SetPoint("BOTTOMLEFT", tip, "BOTTOMLEFT", 10, 10)
+    footer:SetSize(width-20, 28)
+    -- A mouse-transparent outline follows the target without changing its scripts.
+    local outline = CreateFrame("Frame", nil, tip)
+    for _, side in ipairs({"TOP", "BOTTOM", "LEFT", "RIGHT"}) do
+        local edge = outline:CreateTexture(nil, "OVERLAY")
+        edge:SetColorTexture(.95, .75, .35, 1)
+        if side == "TOP" or side == "BOTTOM" then
+            edge:SetPoint(side.."LEFT", outline, side.."LEFT")
+            edge:SetPoint(side.."RIGHT", outline, side.."RIGHT")
+            edge:SetHeight(2)
+        else
+            edge:SetPoint("TOP"..side, outline, "TOP"..side)
+            edge:SetPoint("BOTTOM"..side, outline, "BOTTOM"..side)
+            edge:SetWidth(2)
+        end
+    end
+    local tour, current = {frame=tip}, nil
+    local function detach()
+        tip:Hide()
+        tip:ClearAllPoints()
+        outline:ClearAllPoints()
+    end
+    local function close(done)
+        if not current then return false end
+        local id = steps[current].id
+        current = nil
+        detach()
+        if onClose then onClose(done, id) end
+        return true
+    end
+    local function show(i)
+        if i > #steps then return close(true) end
+        local s = steps[i]
+        current = i
+        detach()
+        if onStep then onStep(s.id, i) end
+        if current ~= i then return false end
+        outline:SetPoint("TOPLEFT", s.target, "TOPLEFT", -5, 5)
+        outline:SetPoint("BOTTOMRIGHT", s.target, "BOTTOMRIGHT", 5, -5)
+        local side = s.side or "BOTTOM"
+        local a = anchors[side]
+        tip:SetPoint(a[1], s.target, side, a[2], a[3])
+        title:SetText(i.." / "..#steps.."   "..s.title)
+        local y = 20+title:GetStringHeight()
+        body:ClearAllPoints()
+        body:SetPoint("TOPLEFT", tip, "TOPLEFT", 14, -y)
+        body:SetText(s.text)
+        tip:SetHeight(y+body:GetStringHeight()+50)
+        tour.buttons.back:SetShown(i > 1)
+        tour.buttons.next:SetShown(not s.action)
+        tour.buttons.next:SetText(i == #steps and strings.finish or strings.next)
+        tip:Show()
+        return true
+    end
+    function tour.Start() return show(1) end
+    function tour.Back() return current and current > 1 and show(current-1) or false end
+    function tour.Skip() return close(false) end
+    function tour.Next()
+        return current and not steps[current].action and show(current+1) or false
+    end
+    function tour.Advance(id)
+        local s = current and steps[current]
+        return s and s.id == id and show(current+1) or false
+    end
+    tour.buttons = lib.NewActions(footer, width-20, {
+        {id="skip", title=strings.skip, run=tour.Skip},
+        {id="back", title=strings.back, run=tour.Back},
+        {id="next", title=strings.next, run=tour.Next},
+    }).buttons
+    return tour
+end
+
+-- Coordinates and sizes are in the host's effective scale. Only windows
+-- registered on the same Blizzard frame share space.
+local function dock(group)
+    local host = group.host
+    local left, right, top = host:GetLeft(), host:GetRight(), host:GetTop()
+    local screenRight, screenTop = UIParent:GetRight(), UIParent:GetTop()
+    if not left or not right or not top or not screenRight or not screenTop then
+        for _, v in ipairs(group) do
+            v.side, v.index = nil, nil
+            v.frame:Hide()
+        end
+        return
+    end
+    local scale = UIParent:GetEffectiveScale()/host:GetEffectiveScale()
+    local width, height = screenRight*scale, screenTop*scale
+    local space = {RIGHT=math.min(width,width-right), LEFT=math.min(width,left)}
+    local room, count, overflow = {RIGHT=space.RIGHT, LEFT=space.LEFT}, 0, false
+    local limit = math.min(host:GetHeight(), height)
+    local first, selected
+    for _, v in ipairs(group) do
+        v.side = nil
+        local need = v.width+6
+        if not v.closed and v.fit(limit) and need <= math.max(space.RIGHT, space.LEFT) then
+            count = count+1
+            first = first or v
+            if v == group.selected then selected = v end
+            v.index = count
+            local side = room.RIGHT >= need and "RIGHT" or "LEFT"
+            if room[side] < need then
+                overflow = true
+            else
+                v.side = side
+                v.offset = space[side]-room[side]+6
+                room[side] = room[side]-need
+            end
+        else
+            v.index = nil
+        end
+    end
+    group.selected = selected or first
+    for _, v in ipairs(group) do
+        if overflow then
+            v.side = nil
+            if v == group.selected then
+                v.side = space.RIGHT >= v.width+6 and "RIGHT" or "LEFT"
+                v.offset = 6
+                v.cycle:SetText(v.index.."/"..count.." >")
+            end
+        end
+        v.cycle:SetShown(overflow and v.side ~= nil)
+        v.title:SetWidth(v.titleWidth-(overflow and 64 or 0))
+        local f = v.frame
+        if v.side then
+            local r = v.side == "RIGHT"
+            local dy = math.min(height, math.max(v.height, top))-top
+            local dx = r and (v.offset+math.max(0,-right)) or (-v.offset-math.max(0,left-width))
+            f:ClearAllPoints()
+            f:SetPoint(r and "TOPLEFT" or "TOPRIGHT", host, r and "TOPRIGHT" or "TOPLEFT",
+                dx, dy)
+            f:Show()
+        else
+            f:Hide()
+        end
+    end
+end
+
+local function companionGroup(host)
+    lib._companions = lib._companions or {}
+    local group = lib._companions[host]
+    if group then return group end
+    group = {host=host}
+    lib._companions[host] = group
+    local function refresh() dock(group) end
+    -- Two opposite spans change size on movement or resolution changes.
+    host:HookScript("OnSizeChanged", refresh)
+    host:HookScript("OnShow", function()
+        for _, v in ipairs(group) do v.closed = false end
+        refresh()
+    end)
+    for _, pair in ipairs({{"TOPLEFT","BOTTOMRIGHT"}, {"BOTTOMRIGHT","TOPLEFT"}}) do
+        local span = CreateFrame("Frame", nil, host)
+        span:SetPoint(pair[1], UIParent, pair[1])
+        span:SetPoint(pair[2], host, pair[2])
+        span:SetScript("OnSizeChanged", refresh)
+    end
+    return group
+end
+
+local function companionButton(frame, title, width, x, y, run)
+    local b = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    b:SetPoint("TOPRIGHT", frame, "TOPRIGHT", x, -y)
+    b:SetSize(width, 24)
+    b:SetText(title)
+    b:SetScript("OnClick", run)
+    return b
+end
+
+function lib.NewCompanionWindow(host, options)
+    if type(host) ~= "table" or type(host.HookScript) ~= "function" or type(host.GetLeft) ~= "function"
+        or type(host.GetHeight) ~= "function" or type(host.GetRight) ~= "function" or type(host.GetTop) ~= "function"
+        or type(host.GetEffectiveScale) ~= "function" or type(options) ~= "table"
+        or not validText(options.title) or not atLeast(options.width, 320)
+        or not atLeast(options.height, 120) then return nil, "window" end
+    local width, height = options.width, options.height
+    local inner, y, bottom = width-24, 44, height-12
+    local tabs, settings = options.tabs, options.settings
+    if (options.scroll ~= nil and type(options.scroll) ~= "boolean")
+        or (options.status ~= nil and type(options.status) ~= "boolean") then return nil, "window" end
+    if options.scrollStep ~= nil and (not options.scroll or not atLeast(options.scrollStep, 1)) then
+        return nil, "scrollStep"
+    end
+    if options.background ~= nil and not level(options.background) then return nil, "background" end
+    if settings ~= nil and (type(settings) ~= "table" or not validText(settings.title)
+        or type(settings.run) ~= "function") then return nil, "settings" end
+    if tabs ~= nil then
+        if not entriesValid(tabs) or inner < 96*#tabs-8
+            or type(options.onTab) ~= "function" then return nil, "tabs" end
+        y = y+36
+    end
+    if options.actions ~= nil then
+        if not checkActions(inner, options.actions) then return nil, "actions" end
+        bottom = bottom-36
+    end
+    if options.detailHeight ~= nil then
+        if not atLeast(options.detailHeight, 1) then return nil, "detail" end
+        bottom = bottom-options.detailHeight-8
+    end
+    if options.onPage ~= nil and type(options.onPage) ~= "function" then return nil, "page" end
+    if options.status or options.onPage then bottom = bottom-32 end
+    if bottom-y < 48 then return nil, "height" end
+
+    local group = companionGroup(host)
+    local f = CreateFrame("Frame", nil, host)
+    f:Hide()
+    f:SetSize(width, height)
+    f:SetFrameStrata("HIGH")
+    f:EnableMouse(true)
+    local view = {frame=f, width=width, height=height}
+    local bg = color(f, .06, .08, .11, 1)
+    local edge = stripe(f)
+    function view.SetBackground(alpha)
+        return lib.ApplySurface({fill=bg, accent=edge}, alpha, 1, 1)
+    end
+    view.SetBackground(options.background or .96)
+    function view.Refresh() dock(group) end
+    function view.Close() view.closed=true; dock(group) end
+    function view.Open() view.closed=false; group.selected=view; dock(group) end
+    view.close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+    view.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -4)
+    view.close:SetScript("OnClick", view.Close)
+    if settings then
+        view.settings = companionButton(f, settings.title, 88, -38, 8, settings.run)
+    end
+    local right = settings and 130 or 38
+    view.titleWidth = width-right-12
+    view.title = label(f, "GameFontNormalLarge", options.title, 12, 12, view.titleWidth)
+    view.title:SetWordWrap(false)
+    view.cycle = companionButton(f, "", 60, -right, 8, function()
+        local nextView
+        for _, other in ipairs(group) do
+            if other.index then
+                nextView = nextView or other
+                if other.index > view.index then nextView=other; break end
+            end
+        end
+        if nextView then nextView.Open() end
+    end)
+
+    local function region(top, h)
+        local pane = CreateFrame("Frame", nil, f)
+        pane:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -top)
+        pane:SetSize(inner, h)
+        return pane
+    end
+    if tabs then
+        local actions = {}
+        for i, tab in ipairs(tabs) do
+            local id = tab.id
+            actions[i] = {id=id, title=tab.title, run=function() view.Select(id) end}
+        end
+        view.tabs = lib.NewActions(region(40, 28), inner, actions).buttons
+        for _, button in pairs(view.tabs) do button.mark = stripe(button) end
+        local function selectTab(id)
+            view.tab = id
+            for key, button in pairs(view.tabs) do button.mark:SetShown(key == id) end
+        end
+        selectTab(tabs[1].id)
+        function view.Select(id)
+            if not view.tabs[id] or id == view.tab then return false end
+            selectTab(id)
+            if view.scroll then view.scroll:SetVerticalScroll(0) end
+            options.onTab(id)
+            return true
+        end
+    end
+    if options.scroll then
+        local scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
+        scroll:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -y)
+        scroll:SetSize(inner-26, bottom-y)
+        if options.scrollStep then scroll.scrollStep = options.scrollStep end
+        view.scroll = scroll
+        view.content = CreateFrame("Frame", nil, scroll)
+        view.content:SetSize(inner-26, bottom-y)
+        scroll:SetScrollChild(view.content)
+    else
+        view.content = region(y, bottom-y)
+    end
+    -- Keep the footer outside the scrolling child. Only the list loses height.
+    local fixed = height-(bottom-y)
+    local function restore(offset)
+        local range = math.max(0, view.content:GetHeight()-view.scroll:GetHeight())
+        view.scroll:SetVerticalScroll(math.min(offset, range))
+    end
+    if view.scroll then
+        function view.SetContentHeight(h)
+            if not atLeast(h, 0) then return false end
+            local offset = view.scroll:GetVerticalScroll()
+            view.content:SetHeight(math.max(1, h))
+            restore(offset)
+            return true
+        end
+    end
+    function view.fit(limit)
+        local h = math.min(height, limit)
+        if h-fixed < 48 then return false end
+        if h ~= view.height then
+            local offset = view.scroll and view.scroll:GetVerticalScroll()
+            view.height = h
+            f:SetHeight(h)
+            local body = view.scroll or view.content
+            body:SetHeight(h-fixed)
+            if view.scroll then restore(offset) end
+        end
+        return true
+    end
+
+    local footer = CreateFrame("Frame", nil, f)
+    footer:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT")
+    footer:SetSize(width, height-bottom)
+    local row = 0
+    if options.detailHeight then
+        view.detail = CreateFrame("Frame", nil, footer)
+        view.detail:SetPoint("TOPLEFT", footer, "TOPLEFT", 12, -8)
+        view.detail:SetSize(inner, options.detailHeight)
+        row = 8+options.detailHeight
+    end
+    if options.status then
+        view.status = label(footer, "GameFontHighlightSmall", "", 12, row+12,
+            inner-(options.onPage and 132 or 0))
+        view.status:SetWordWrap(false)
+    end
+    if options.onPage then
+        local function turn(delta)
+            if not view.SetPages(view.page+delta, view.pages) then return end
+            if view.scroll then view.scroll:SetVerticalScroll(0) end
+            options.onPage(view.page)
+        end
+        view.previous = companionButton(footer, "<", 28, -104, row+8, function() turn(-1) end)
+        view.next = companionButton(footer, ">", 28, -12, row+8, function() turn(1) end)
+        local counter = label(footer, "GameFontHighlightSmall", "", width-104, row+13, 64)
+        counter:SetJustifyH("CENTER")
+        function view.SetPages(page, pages)
+            if not atLeast(page, 1) or page%1 ~= 0 or not atLeast(pages, page)
+                or pages%1 ~= 0 then return false end
+            view.page, view.pages = page, pages
+            counter:SetText(page.." / "..pages)
+            view.previous:SetEnabled(page > 1)
+            view.next:SetEnabled(page < pages)
+            return true
+        end
+        view.SetPages(1, 1)
+    end
+    if options.actions then
+        local bar = CreateFrame("Frame", nil, footer)
+        bar:SetPoint("BOTTOMLEFT", footer, "BOTTOMLEFT", 12, 12)
+        bar:SetSize(inner, 28)
+        view.actions = lib.NewActions(bar, inner, options.actions).buttons
+    end
+    group[#group+1] = view
+    dock(group)
+    return view
 end

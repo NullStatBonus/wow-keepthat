@@ -148,6 +148,12 @@ local LOCATION_NAMES = { bags = L["Bags"], bank = L["Bank"], merchant = L["Merch
 function Options.Home(order)
     local g = page(L["Home"], order)
     introduction(g, L["Choose what to keep"], L["Choose materials to keep and where to show marks. KeepThat does not sell or move items."])
+    add(g, "guide", { type = "execute", width = 1.5,
+        name = function()
+            local db = ns.addon and ns.addon.db
+            return db and db.global and db.global.guideComplete and L["Replay guide"] or L["Start guide"]
+        end,
+        func = function() ns.Guide.Open() end })
     note(g, "noCategories", grey(L["No materials are marked. Turn on a category below."]),
         function() return profile().endgame or profile().leveling end)
     note(g, "noSurfaces", grey(L["All displays are off. Select a display below or review items in Materials."]),
@@ -189,6 +195,19 @@ function Options.Home(order)
         set = function(_, key, value) profile().locations[key] = value and true or false; changed() end,
     })
     note(g, "locationHelp", grey(L["Turn on Icon tint to change locations. Saved choices stay the same."]), function() return profile().mask end)
+    gap(g, "merchantGap")
+    add(g, "merchantCompanion", { type = "toggle", width = "full", name = L["Merchant companion"],
+        descStyle = "inline", desc = grey(L["Show protected bag stacks and buyback reminders beside the merchant. This list cannot sell or buy items."]),
+        get = function() return profile().merchantCompanion end,
+        set = function(_, value)
+            profile().merchantCompanion = value
+            changed()
+            if value then ns.MerchantCompanion.Refresh(true) end
+        end })
+    add(g, "showCompanion", { type = "execute", width = 1.5, name = L["Reopen merchant list"],
+        hidden = function() return not profile().merchantCompanion end,
+        disabled = function() return not ns.Adapter.MerchantHost() end,
+        func = function() ns.MerchantCompanion.Refresh(true) end })
     gap(g, "nextGap")
     text(g, "next", L["Review items in Materials. Set colors, size and position in Appearance."])
     return g

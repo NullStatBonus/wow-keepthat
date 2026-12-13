@@ -15,6 +15,7 @@ ns.defaults = {
         toastSound = "auction",  -- Model/Sounds.lua key; "none" is silent
         toastSoundChannel = "Master", -- or "SFX"
         maskOpacity = 0.15,       -- icon tint strength (OLED: dimmable)
+        merchantCompanion = false,
         mask = false,            -- icon tint
         colors = {
             endgame = { r = 0.64, g = 0.21, b = 0.93 },   -- purple (epic quality color)

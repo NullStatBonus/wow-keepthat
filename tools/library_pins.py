@@ -9,7 +9,7 @@ from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1] / 'KeepThat'
 LIB = ROOT / 'Libs/LibThatThat-1.0'
-REVISION = 'c6e8cb9606cdd91ae86f14063546a35e83c23609'
+REVISION = 'ae660c1214b9cd0d093e65e609f4c7777ccb43d1'
 
 
 def loaded(path):

@@ -282,6 +282,38 @@ sections:
     verify:
     - player
     reload: after_action
+  - id: kt.s7.3
+    title: Practice guide
+    action:
+      kind: manual
+      text:
+      - On Home, select Start guide or Replay guide.
+      - Follow the highlights to Preview loot toast.
+      - Select Preview loot toast.
+      - Select Finish.
+    expect:
+    - Each highlight surrounds the control described in the guide.
+    - The sample loot notification is visible.
+    - Home shows Replay guide and the original material choices.
+    - Press Pass.
+    verify:
+    - player
+  - id: kt.s7.4
+    title: Merchant list
+    action:
+      kind: manual
+      text:
+      - On Home, turn on Merchant companion.
+      - Close settings.
+      - Visit a merchant.
+      - Select Buyback in the KeepThat window.
+    expect:
+    - The list fits beside the merchant when there is space.
+    - The Buyback tab shows marked items or an empty list message.
+    - The merchant controls remain usable.
+    - Press Pass.
+    verify:
+    - player
 - id: s23
   title: Finish
   steps:

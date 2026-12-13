@@ -103,4 +103,17 @@ eq(ok, false, "nothing to hook")
 eq(why, "no merchant update function to hook", "the reason")
 eq(#ns.Adapter.MerchantSlots(), 0, "no merchant frame: no slots")
 
+local A = ns.Adapter
+local seen = {}
+A.env = {
+    GetNumBuybackItems = function() return 3 end,
+    GetBuybackItemLink = function(i) if i ~= 2 then return "|Hitem:12360:|h" end end,
+    GetBuybackItemInfo = function(i) return "Bar", 42, 1000, i end,
+}
+eq(A.BuybackStacks(function(_, n) seen[#seen+1] = n end), nil, "missing link means incomplete")
+eq(table.concat(seen, ","), "1,3", "separate stacks survive missing entries")
+A.env.GetBuybackItemLink = function() return "|Hitem:12360:|h" end
+eq(A.BuybackStacks(function() end), true, "complete buyback list")
+A.env.GetBuybackItemInfo = nil
+eq(A.BuybackStacks(function() error("unknown count") end), nil, "unavailable quantity")
 H.done()

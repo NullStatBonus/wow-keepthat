@@ -10,6 +10,12 @@ The diagnostic version block follows the addon and client line. Each packaged li
 
 The shared diagnostic window takes plain report text and a localized hint. Opening another report or a probe replaces it. The fallback uses the original AceGUI window. Short links retain their separate copy box.
 
+The guide stores completion in `KeepThatDB.global.guideComplete` only on Finish. Practice controls use a copy of the active category choices. The profile flag `merchantCompanion` defaults to false. The debug report includes both values.
+
+LibStub keeps the first copy at equal minor. KeepThat checks the active minor 4 or later for each helper and checks the scrollable panel for `SetContentHeight`. Both companions use Blizzard’s `MerchantFrame` as host. An older visible `SellThatMerchant` frame takes precedence over the KeepThat list.
+
+Classic Era and Forever merchant UI source uses `GetNumBuybackItems()`, `GetBuybackItemLink(index)` and the fourth return of `GetBuybackItemInfo(index)` for quantity. KeepThat checks each bag or buyback stack with the same keep decision. Missing data makes the list incomplete. Live client behavior remains unverified.
+
 ## KeepThat merchant query
 
 On Classic Era and WoW Forever, call `KeepThat_ShouldKeep(itemID)` during review and again before each sale. Pass a positive integer. The function reads the active profile and real material marks, independent of display settings, demo previews, stack size and item quality.

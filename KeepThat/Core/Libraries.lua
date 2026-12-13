@@ -11,7 +11,7 @@ end
 
 function B.Call(method, ...)
     local lib, minor = get("LibThatThat-1.0")
-    if lib and minor >= 3 and type(lib[method]) == "function" then
+    if lib and minor >= 4 and type(lib[method]) == "function" then
         local ok, value = pcall(lib[method], ...)
         if ok then return value end
     end

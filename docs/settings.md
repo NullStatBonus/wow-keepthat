@@ -10,6 +10,18 @@ This guide covers every KeepThat feature, settings page, and optional addon inte
 
 ## Features in detail
 
+### Practice guide
+
+Type `/kt` and choose **Start guide** on **Home**. Try either material category or both, search for a material and select **Preview loot toast**. The guide starts with your current choices. Practice changes never affect your profile.
+
+Use **Next** and **Back**, or use the highlighted control to advance. The preview step waits for a successful preview. **Skip** exits early. **Finish** changes the Home button to **Replay guide** for the account.
+
+### Merchant companion
+
+Turn on **Merchant companion** on **Home** for the current profile. It starts off. At a merchant, **Protected stacks** lists marked bag stacks separately. **Buyback** shows marked stacks you can recover from the merchant’s own Buyback tab. The list cannot sell or buy items. If some stacks could not be checked, review them before selling.
+
+Close the list for this visit or select **Reopen merchant list** on Home. Other companion windows can share the two sides of the merchant or cycle through one side. If no panel fits, the merchant still works.
+
 ### Tooltip line
 
 Hover over a material and KeepThat adds one short line to its tooltip saying why it is worth keeping:

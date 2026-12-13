@@ -2,6 +2,8 @@
 
 ## 0.8.0
 
+- New: **Start the guide on Home** to try material marks, search and a loot preview without changing your settings.
+- New: **Merchant companion** lists marked stacks in your bags and items you can buy back. Turn it on from Home.
 - New: **About shows the library versions** that KeepThat includes and the versions your game uses.
 - New: **Test settings for testers.** Type /kt testsettings on to put your settings aside. Type /kt testsettings off to get them back.
 - New: A CheckThat test run of KeepThat turns test settings on. Your own settings come back when the run ends.
