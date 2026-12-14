@@ -17,6 +17,7 @@ ns.defaults = {
         maskOpacity = 0.15,       -- icon tint strength (OLED: dimmable)
         mask = false,            -- icon tint
         colors = {
+            background = { r = 0, g = 0, b = 0 },
             endgame = { r = 0.64, g = 0.21, b = 0.93 },   -- purple (epic quality color)
             leveling = { r = 0.12, g = 1.00, b = 0.00 },  -- green (uncommon quality color)
         },

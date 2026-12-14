@@ -99,7 +99,7 @@ KT retains **AceConfig/AceGUI**, with a tree navigation sidebar and a scrolling 
 | Standalone initial window | **940 × 620** logical units, capped by screen space |
 | Window title | KeepThat emblem and title |
 | Scope information | Current scope under the title |
-| Navigation | Grouped sidebar, page menu below 580 wide or 410 high, Ace tree inside Materials |
+| Navigation | Grouped sidebar, page menu below 580 wide or 410 high, Tree, Ledger and Gallery inside Materials |
 | Window behavior | Resizable; content remains reachable by scrolling |
 | Appearance sliders | 1.5 Ace control widths |
 | Longer action buttons | 1.5 Ace control widths |
@@ -111,7 +111,7 @@ KT retains **AceConfig/AceGUI**, with a tree navigation sidebar and a scrolling 
 
 Ace's control-width multiplier is 170 units in the bundled renderer: 1.5 widths is approximately 255, and half width approximately 85. These are renderer-relative choices, not instructions to modify Ace libraries.
 
-The original 720 × 560 Ace dialog handles global tree deep links and fallback. Blizzard Settings hosts launchers.
+The shared browser handles deep links. The original 720 × 560 Ace dialog provides fallback. Blizzard Settings hosts launchers.
 
 ### Choosing a control
 
@@ -145,8 +145,8 @@ Scope copy should describe the effect, not expose a SavedVariables path. KT expl
 | 2 | Materials | Review individual items, needs, recipes and stock |
 | 3 | Integrations | Understand each optional addon's contribution and actual availability |
 | 4 | Appearance | Colors, dimming, scale, position and focused previews |
-| 5 | Profiles | Shared, character and named AceDB profiles |
-| 6 | Advanced | Troubleshooting and reports |
+| 5 | Advanced | Troubleshooting and reports |
+| 6 | Profiles | Shared, character and named AceDB profiles |
 | 7 | About | Purpose, version, page orientation and command discovery |
 
 Other addons retain their own feature pages between Home and Appearance. A shared vocabulary does not require inventing irrelevant Materials or Integrations pages.
@@ -172,7 +172,7 @@ The hierarchy is **Materials → profession → item**. The list follows the cat
 
 ### Shared widgets for browsing and inspection
 
-Use shared settings rows for ordinary controls and inline action groups for related buttons. For collections with search, hierarchy and item details, use a shared browser and inspector when available. KeepThat retains its Ace tree until [LibThatThat #6](https://github.com/NullStatBonus/wow-libthatthat/issues/6) supports both views. When a new surface needs a reusable control, provide a representative dataset and interaction requirements to the library. Keep game-owned UI and unrelated Ace widgets unchanged.
+Use shared settings rows for ordinary controls and inline action groups for related buttons. For collections with search, hierarchy and item details, use a shared browser and inspector when available. KeepThat uses the minor 6 collection browser and retains the registered Ace tree for fallback. When a new surface needs a reusable control, provide a representative dataset and interaction requirements to the library. Keep game-owned UI and unrelated Ace widgets unchanged.
 
 ### Material details
 
@@ -204,7 +204,7 @@ Keep visual choices separate from feature activation. Sections are:
 
 1. **Category colors** — where the colors appear and what they mean.
 2. **Icon tint** — strength, its effect on the original icon and the feature-off prerequisite.
-3. **Loot toast** — independent background and content dimming, plus scale.
+3. **Loot toast** — independent background, text and icon dimming, plus scale.
 4. **Preview** — one group for loot, tooltip and tint samples.
 5. **Toast position** — lock, Move and Reset position. While moving, show Done and Cancel.
 
@@ -257,16 +257,17 @@ Use the same labels wherever applicable:
 | Control | KT public units | New-install default |
 | --- | --- | --- |
 | Background opacity | Integer 0–100 | 80 |
-| Text and icon opacity | Integer 0–100 | 100 |
+| Text opacity | Integer 0–100 | 100 |
+| Icon opacity | Integer 0–100 | Previous text opacity |
 | Scale | Integer 50–200; 100 is normal | 100 |
 | Lock position | on/off | off |
 | Icon tint strength | 0–100% in the native percent slider, 5% steps | 15% |
 
-Background opacity applies to the custom panel **and decorative accent**. At zero, neither draws. Text/icon opacity is independent and affects both existing and newly created elements. The lifetime fade multiplies both layers; it is not another saved opacity setting. Native tooltip chrome is outside custom toast opacity controls.
+Background opacity applies to the custom panel **and decorative accent**. At zero, neither draws. Text and icon opacity are independent and affect both existing and newly created elements. The lifetime fade multiplies both layers; it is not another saved opacity setting. Native tooltip chrome is outside custom toast opacity controls.
 
 KT stores opacity and scale internally as fractions, converting at the UI/CLI boundary. Feature-off sliders remain visible but disabled with a reason; previews and unlocked positioning remain available while real notifications are off.
 
-Old whole-toast opacity must migrate into **both** new layers using its exact value, including zero and fractional values. Do not brighten existing installs by resetting either layer to 100. Preserve colors, position, feature states and profile data. Migration runs on initialization/profile changes; a read-only get command does not perform migration writes.
+Old whole-toast opacity must migrate into all three layers using its exact value, including zero and fractional values. Do not brighten existing installs by resetting either layer to 100. Preserve colors, position, feature states and profile data. Migration runs on initialization/profile changes; a read-only get command does not perform migration writes.
 
 ## 7. Tooltips and icon tints
 
@@ -338,7 +339,6 @@ Use the terms **Move**, **Done**, **Cancel**, **Lock position**, **Reset positio
 | Start Move | Snapshot the original anchor and active scope; show a clamped placeholder |
 | Drag | Change only tentative position; do not save on drag stop |
 | Done | Save the final clamped anchor, then leave Move |
-| Right-click in KT mover | Alias for Done |
 | Cancel or Escape | Discard tentative position and retain the original anchor |
 | Enable Lock position | Cancel any active Move |
 | Locked | Refuse Move, drag, direct anchor save and Reset position; explain unlocking |
@@ -370,7 +370,7 @@ Preserve valid legacy commands and the addon's existing bare-command behavior. K
 
 UI and CLI share validators, units and refresh behavior. Reject unknown keys, invalid enums, fractional integers, out-of-range values, missing arguments and surplus input without writes. A successful new setter gives one concise acknowledgement. Do not accept arbitrary Lua paths or executable input.
 
-KT's public keys are `toast`, `tooltip`, `appearance.toast.background-opacity`, `appearance.toast.text-opacity`, `appearance.toast.scale` and `appearance.toast.locked`. These are KT identifiers; sibling addons define their own stable keys for supported features. Reports include every saved setting plus presentation contract version, effective scope, sample count and Move state.
+KT's public keys are `toast`, `tooltip`, `appearance.toast.background-opacity`, `appearance.toast.text-opacity`, `appearance.toast.icon-opacity`, `appearance.toast.scale` and `appearance.toast.locked`. These are KT identifiers; sibling addons define their own stable keys for supported features. Reports include every saved setting plus presentation contract version, effective scope, sample count and Move state.
 
 ## 11. Reuse boundaries and validation
 

@@ -49,7 +49,7 @@ Edge cases, client differences between **WoW Forever** and **Classic Era**, and 
 ## Profiles & upgrades
 
 - **Per-character settings on WoW Forever** are still available on **Profiles**. Select your character in **Existing Profiles**. Select **Default** to return to shared settings.
-- **Whole-toast opacity migration:** older single-slider toast opacity migrates automatically to both **Background opacity** and **Text and icon opacity** without changing brightness.
+- **Saved toast opacity:** Old opacity settings still apply. Icons inherit the previous text opacity until you edit either value. A background opacity of zero hides the panel and edges. The text and icon have their own controls.
 
 ## Test runs
 

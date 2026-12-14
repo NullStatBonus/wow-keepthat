@@ -149,6 +149,8 @@ eq(ns.invalidated, before + 6, "color setter invalidates")
 home.args.locations.set(nil, "mail", true)
 eq(home.args.locations.get(nil, "mail"), true, "Show marks in writes the location")
 eq(ns.invalidated, before + 7, "location setter invalidates")
+eq(home.args.locations.name, "Show marks in", "the grouped checkboxes have one title")
+eq(plainName(home.args.locationsHelp):find("Buyback",1,true) ~= nil, true, "merchant includes buyback")
 eq(home.args.locations.values.bags, "Bags", "locations have names")
 for key in pairs(d.locations) do eq(home.args.locations.values[key] ~= nil, true, "location " .. key .. " is offered") end
 
@@ -634,7 +636,7 @@ do
     local a = ns.Options.Appearance(4).args
     local s, c = a.toastSound, a.toastSoundChannel
     eq(s.type, "select", "sound is a dropdown")
-    eq(s.order > a.scale.order and c.order == s.order + 1, true, "after Scale, then channel")
+    eq(s.order > a.scale.order and c.order == s.order + 2, true, "after Scale, then channel")
     local order = s.sorting()
     eq(#order, 11, "None and ten sounds without the library")
     eq(order[1], "none", "None first"); eq(order[2], "auction", "Auction open next"); eq(order[8], "murloc", "Murloc aggro listed")
@@ -645,8 +647,11 @@ do
     eq(s.values()["lsm:Air Horn"], "Air Horn (sound pack)", "pack label")
     eq(s.get(), "auction", "default shown")
 
-    -- Choosing plays once and saves; None saves and plays nothing.
+    -- Only Play previews the saved sound; None saves and plays nothing.
     s.set(nil, "levelup")
+    eq(#plays, 0, "selection is silent")
+    ns.addon.db.profile.toast = true
+    a.playSound.func()
     eq(ns.addon.db.profile.toastSound, "levelup", "saved"); eq(#plays, 1, "played once"); eq(plays[1][1], 888, "the chosen sound")
     eq(plays[1][2], "Master", "on the chosen channel")
     s.set(nil, "none")
@@ -669,6 +674,39 @@ do
     eq(s.disabled(), true, "sound disabled with toast off"); eq(c.disabled(), true, "channel disabled with toast off")
     ns.addon.db.profile.toast = true
     eq(s.disabled(), false, "enabled with toast on")
+end
+
+-- The collection uses the same controls for all views. Missing totals
+-- never become a numeric shortage and a disabled mark stays discoverable.
+do
+    local ns=fresh()
+    local p=ns.addon.db.profile
+    p.leveling=true
+    local source=ns.Options.CollectionSource()
+    local total,complete
+    ns.StockRecorder={Total=function() return total,complete,{} end}
+    local groups=source.groups()
+    local group=groups[2]
+    eq(group.id,"tailoring","group order")
+    local function row() return source.children(group)[1] end
+    eq(row().owned,"?","unknown stock")
+    eq(row().shortage,nil,"unknown shortage")
+    total,complete=0,true
+    eq(row().owned,"0","known empty")
+    eq(row().shortage,40,"all needed")
+    total,complete=7,false
+    eq(row().owned,"7+","partial stock")
+    eq(row().remaining,"?","no inferred shortage")
+    eq(row().shortage,nil,"sort unknown last")
+    complete=true
+    eq(row().shortage,33,"confirmed shortage")
+    eq(source.getMark(LINEN,"endgame","tailoring"),nil,"ineligible")
+    source.setMark(LINEN,"leveling",false,"tailoring")
+    eq(row().itemID,LINEN,"disabled remains discoverable")
+    eq(source.getMark(LINEN,"leveling","tailoring"),false,"disabled")
+    source.setMark(LINEN,"leveling",true,"tailoring")
+    eq(source.getMark(LINEN,"leveling","tailoring"),true,"individual re-enable")
+    eq(p.materialView,nil,"inspection is read only")
 end
 
 H.done()

@@ -8,7 +8,7 @@ This page has the text and field values for the CurseForge and Wago projects. Th
 |---|---|
 | Project name | KeepThat |
 | Slug / URL name | keepthat (use whatever is free) |
-| Summary (one line, keep under 250 characters) | Know at a glance which crafting materials to hoard for endgame or 1–300 profession leveling, how many you already own across alts, and what's safe to sell. For WoW Forever and Classic Era. |
+| Summary (one line, keep under 250 characters) | Find crafting materials to keep for endgame and leveling. Browse by profession, compare shortages and check stock across characters in WoW Forever and Classic Era. |
 | Main category | Professions |
 | Additional categories | Bags & Inventory, Tooltip |
 | Game versions | CurseForge calls Classic Era **Classic**: tick Classic (1.15.x) and Forever (1.60.x). The packager reads `## Interface` from each TOC: 11509 for `KeepThat_Vanilla.toc`, 16001 for `KeepThat_Camelot.toc`. |
@@ -70,8 +70,8 @@ When your bags and bank fill up with ore, herbs, leather, cloth, and elemental d
 - **SellThat support** lets SellThat check which whole stacks KeepThat marks before a vendor sale on either client.
 - **Icon tint (off by default):** Lightly tints marked items in your bags, bank, and merchant window—including the **buyback tab**, so you can catch a valuable mat you sold by mistake.
 - **Settings:** See which profile you are editing. Choose endgame and leveling materials separately and use the color key to browse them.
-- **Loot toast (off by default):** A compact pop-up with a category stripe when you loot a marked material, showing the item icon, count, and whether it's for endgame or leveling. Plays a customizable game sound (auction house opening by default, or None). Adjust background and text opacity separately, scale it, preview it, and drag it anywhere on your screen before locking it in place.
-- **Your choice, item by item:** Browse all materials by profession on the Materials page, turn any item on or off, search by name (or `/kt find <name>`), and copy Wowhead links with one click.
+- **Loot toast (off by default):** A compact pop-up with a category stripe when you loot a marked material, showing the item icon, count, and whether it's for endgame or leveling. Plays a customizable game sound (auction house opening by default, or None). Choose a background color and adjust background, text and icon opacity separately, scale it, preview it, and drag it anywhere on your screen before locking it in place.
+- **Your choice, item by item:** Browse materials in Tree, compare shortages in Ledger or inspect icons in Gallery, turn any item on or off, search by name (or `/kt find <name>`), and copy Wowhead links with one click.
 
 **Professions covered:** Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Cooking, First Aid, and Mining (smelting).
 

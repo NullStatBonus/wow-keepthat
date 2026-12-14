@@ -54,8 +54,9 @@ ct.test("shared pages, scope confirmation and preserved fields", function(ctx)
     for _, id in ipairs({"home", "materials", "integrations", "appearance", "about", "advanced", "profiles"}) do
         options.Open(id)
         ctx.eq(w.id, id)
-        ctx.ok(w.frame:IsShown() and not dialog.OpenFrames.KeepThat)
+        ctx.ok(w.frame:IsShown() and not dialog.OpenFrames.KeepThat, tostring(options.fallbackReason))
         if id == "integrations" then
+            options.Open("integrations/baganator")
             ctx.eq(not not widget(w, "use_baganator").disabled, ct.client == "era")
         end
     end
@@ -82,40 +83,146 @@ ct.test("shared pages, scope confirmation and preserved fields", function(ctx)
     ctx.eq(db.profile.maskOpacity, 0.7)
 end)
 
-ct.test("material links use one window and preserve search across a journal change", function(ctx)
-    local ns, dialog = ctx.ns, LibStub("AceConfigDialog-3.0")
-    local options = ns.Options
+ct.test("material links share selection, counts and marks across all three modes", function(ctx)
+    local ns, options = ctx.ns, ctx.ns.Options
+    local p = ns.addon.db.profile
     options.MaterialsLauncher().args.open.func()
     local w = options.window
-    ctx.eq(w.id, "materials")
-    local original = options.Tree().args.materials
-    original.args.browse.args.search.set(nil, "Arcanite Bar")
-    local tree = w.pane.children[1]
-    ctx.eq(tree.type, "TreeGroup")
-    tree:SelectByValue("blacksmithing\001i12360")
-    local status = dialog:GetStatusTable("KeepThat", {"materials"})
-    ctx.eq(status.groups.selected, "blacksmithing\001i12360")
-    ns.ProfessionJournal = { On = function() return true end, PROFESSIONS = { "alchemy" },
-        Items = function() return { 999999 } end }
-    ns.Context.extra = function() end
-    ns.Context.Invalidate()
-    options.NotifyChange()
-    ctx.advance(0.1)
-    ctx.eq(status.groups.selected, "blacksmithing\001i12360", "journal refresh keeps the item")
-    local updated = options.Tree().args.materials
-    ctx.ok(updated ~= original and updated.args.alchemy.args.i999999)
-    ctx.eq(updated.args.browse.args.search.get(), "Arcanite Bar")
-    local item = updated.args.blacksmithing.args.i12360
-    item.args.keep_endgame.set(nil, false)
-    ctx.eq(item.args.keep_endgame.get(), false)
-    options.OpenSearch("Arcanite Bar", options.Find("Arcanite Bar"))
-    ctx.ok(options.IsOpen() and not w.frame:IsShown())
-    options.OpenMaterial({ profession = "blacksmithing", itemID = 12360 })
-    ctx.eq(dialog.Status.KeepThat.status.groups.selected, "materials\001blacksmithing\001i12360")
-    options.Open("home")
-    ctx.ok(w.frame:IsShown() and not dialog.OpenFrames.KeepThat)
+    local b = w.collection
+    ctx.ok(b,tostring(options.fallbackReason))
+    ctx.eq(b.mode,"tree")
+    ctx.eq(p.materialView,nil)
+    ctx.eq(b.SetMode("tree"),false)
+    ctx.eq(p.materialView,nil)
+    options.OpenSearch("Arcanite Bar",options.Find("Arcanite Bar"))
+    ctx.eq(w.collection,b)
+    ctx.eq(b.query,"Arcanite Bar")
+    ctx.ok(b.Select("blacksmithing","i12360"))
+    local node=options.Tree().args.materials.args.blacksmithing.args.i12360
+    local toggle=node.args.keep_endgame
+    local orig,n=toggle.set,0
+    toggle.set=function(...) n=n+1; return orig(...) end
+    ctx.ok(b.ToggleMark("endgame"))
+    ctx.eq(n,1)
+    ctx.eq(toggle.get(),false)
+    ctx.ok(b.SetMode("ledger"))
+    ctx.eq(b.query,"Arcanite Bar")
+    ctx.eq(b.selected[1],"blacksmithing")
+    ctx.ok(b.SetMode("gallery"))
+    ctx.ok(b.inspector.frame:IsShown())
+    local inspector=b.inspector
+    ctx.ok(b.Select("engineering","i12360"))
+    ctx.eq(options.Tree().args.materials.args.engineering.args.i12360.args.keep_endgame.get(),false)
+    ctx.eq(b.inspector,inspector)
+    b.inspector.Close()
+    ctx.ok(w.frame:IsShown())
+    b.SetQuery("")
+    ctx.eq(p.materialView,"gallery")
+    ctx.eq(n,1)
+    ctx.eq(toggle.get(),false)
+    ctx.ok(b.ToggleMark("endgame"))
+    ctx.eq(toggle.get(),true)
+    options.OpenMaterial({profession="blacksmithing",itemID=12360})
+    ctx.eq(w.collection,b)
+    ctx.eq(b.selected[2],"i12360")
+    ctx.eq(p.materialView,"gallery")
     options.Close()
-    ctx.eq(options.IsOpen(), false)
+    ctx.reload()
+    options=ctx.ns.Options
+    options.Open("materials")
+    ctx.eq(options.window.collection.mode,"gallery")
+    ctx.ns.addon.db.profile.materialView="retired"
+    options.window.Refresh()
+    ctx.eq(options.window.collection.mode,"tree")
+    ctx.eq(ctx.ns.addon.db.profile.materialView,"retired")
+end)
+
+ct.test("material journal refresh preserves valid paths and drops removed selections",function(ctx)
+    local ns=ctx.ns
+    local o=ns.Options
+    ns.addon.db.profile.leveling=true
+    o.Open("materials")
+    local b=o.window.collection
+    b.SetQuery("Arcanite Bar")
+    ctx.ok(b.Select("blacksmithing","i12360"))
+    ns.ProfessionJournal={On=function() return true end,PROFESSIONS={"alchemy"},Items=function() return {999999} end}
+    ns.Context.extra=function() end
+    ns.Context.Invalidate()
+    ctx.advance(0.1)
+    ctx.eq(b.selected[2],"i12360")
+    ctx.eq(b.query,"Arcanite Bar")
+    b.SetQuery("")
+    ctx.ok(b.Select("alchemy","i999999"))
+    ns.Context.extra=nil
+    ns.Context.Invalidate()
+    ctx.advance(0.1)
+    ctx.eq(b.selected,nil)
+end)
+
+ct.test("Appearance uses independent layers, silent samples and a single move session",function(ctx)
+    local ns=ctx.ns
+    local p=ns.addon.db.profile
+    p.toast=true
+    local calls=0
+    ns.Adapter.PlaySound=function() calls=calls+1;return true end
+    ns.Options.Open("appearance")
+    local w=ns.Options.window
+    local page=w.appearance
+    ctx.ok(page,tostring(ns.Options.fallbackReason))
+    ctx.eq(calls,0)
+    page.preview.preview:Click()
+    ctx.eq(calls,0)
+    ctx.eq(#ns.Toast.samples,1)
+    page.preview.play:Click()
+    ctx.eq(calls,1)
+    local ed=page.editor
+    ed.rows.scale.slider:GetScript("OnValueChanged")(ed.rows.scale.slider,190)
+    ctx.eq(p.toastScale,1.9)
+    ed.rows.icon.slider:GetScript("OnValueChanged")(ed.rows.icon.slider,30)
+    ed.rows.text.slider:GetScript("OnValueChanged")(ed.rows.text.slider,80)
+    ctx.eq(p.toastIconOpacity,0.3)
+    ctx.eq(p.toastTextOpacity,0.8)
+    local before=p.toastPosition
+    ed.move:Click()
+    ctx.ok(ns.Toast.move)
+    ns.Toast.CancelMove()
+    ctx.eq(ns.Toast.move,nil)
+    ctx.eq(p.toastPosition,before)
+    ed.move:Click()
+    ed.done:Click()
+    ctx.eq(ns.Toast.move,nil)
+    ed.reset:Click()
+    ctx.eq(p.toastScale,1.9)
+    ctx.eq(p.toastIconOpacity,0.3)
+    ed.move:Click()
+    w.Close()
+    ctx.eq(ns.Toast.move,nil)
+end)
+
+ct.test("clear diagnostics rejects stale and repeated confirmations",function(ctx)
+    local ns=ctx.ns
+    local lines=ns.addon.db.global.log
+    lines[1]="one"
+    local n=0
+    local function ask() ns.Adapter.ConfirmClearLog(function() n=n+1;ns.Log.Clear() end) end
+    ask()
+    local d=ns.Adapter.clearDialog
+    ctx.ok(d and d.frame:IsShown())
+    lines[2]="two"
+    d.confirm:Click()
+    ctx.eq(n,0)
+    d.cancel:Click()
+    ask()
+    table.insert(ns.Log.failures,{area="mock",message="new"})
+    d.confirm:Click()
+    ctx.eq(n,0)
+    d.cancel:Click()
+    ask()
+    ask()
+    d.confirm:Click()
+    d.confirm:Click()
+    ctx.eq(n,1)
+    ctx.eq(#lines,0)
 end)
 
 ct.test("compact navigation, Escape and a failed render use one opener", function(ctx)
@@ -269,4 +376,115 @@ ct.test("Appearance samples and mover draw above settings without raising live l
     ns.Toast.factory()
     ctx.eq(frames[1]:GetFrameStrata(), "HIGH")
     CreateFrame = create
+end)
+
+ct.test("scope action cancels movement and rejects stale owners",function(ctx)
+    local ns=ctx.ns
+    local o=ns.Options
+    o.Open("appearance")
+    local w=o.window
+    local db=ns.addon.db
+    w.appearance.editor.move:Click()
+    ctx.ok(ns.Toast.move)
+    o.SwitchScope()
+    local dialog=w.scopeDialog
+    dialog.cancel:Click()
+    ctx.ok(ns.Toast.move)
+    o.SwitchScope()
+    dialog.confirm:Click()
+    ctx.eq(ns.Toast.move,nil)
+    ctx.eq(db:GetCurrentProfile(),db.keys.char)
+    o.SwitchScope()
+    db:SetProfile("Another")
+    dialog.confirm:Click()
+    ctx.eq(db:GetCurrentProfile(),"Another")
+    dialog.cancel:Click()
+end)
+
+ct.test("shared settings controls remain bounded through resize and repeated searches",function(ctx)
+    local ns=ctx.ns
+    local o=ns.Options
+    local p=ns.addon.db.profile
+    p.leveling=true
+    o.Open("materials")
+    local w=o.window
+    local b=w.collection
+    local function cycle()
+        for _,width in ipairs({340,580,940}) do
+            w.frame:SetSize(width,390)
+            b.SetQuery("a")
+            b.SetQuery("")
+            for _,m in ipairs({"ledger","gallery","tree"}) do b.SetMode(m) end
+            ctx.eq(w.collection,b)
+            ctx.ok(w.frame:IsShown(),tostring(o.fallbackReason))
+        end
+    end
+    cycle()
+    local allocated=#b.buttons
+    cycle()
+    ctx.eq(#b.buttons,allocated)
+    ctx.ok(allocated<100)
+    o.Open("appearance")
+    for _,width in ipairs({340,580,940}) do
+        w.frame:SetSize(width,390)
+        ctx.ok(w.frame:IsShown(),tostring(o.fallbackReason))
+        ctx.eq(p.toast,false)
+        ctx.eq(p.toastScale,1)
+    end
+    local preview=w.appearance.preview
+    p.toastSound="lsm:Air Horn"
+    w.Refresh()
+    ctx.ok(w.appearance.missing)
+    ns.Adapter.SoundPacks=function() return {["Air Horn"]="test.ogg"} end
+    w.Refresh()
+    ctx.eq(w.appearance.missing,false)
+    ctx.eq(w.appearance.preview,preview)
+    ctx.eq(p.toastSound,"lsm:Air Horn")
+    preview.preview:Click()
+    ctx.eq(#ns.Toast.samples,1)
+    ctx.eq(p.toast,false)
+end)
+
+ct.test("a failed collection constructor returns to the registered Ace tree",function(ctx)
+    local lib=LibStub("LibThatThat-1.0")
+    local make=lib.NewCollectionBrowser
+    lib.NewCollectionBrowser=function() return nil,"unsupported" end
+    local o=ctx.ns.Options
+    o.OpenMaterial({profession="blacksmithing",itemID=12360})
+    lib.NewCollectionBrowser=make
+    ctx.ok(not o.window.frame:IsShown())
+    local dialog=LibStub("AceConfigDialog-3.0")
+    ctx.eq(dialog.Status.KeepThat.status.groups.selected,"materials\001blacksmithing\001i12360")
+end)
+
+ct.test("percent edits validate input and discard drafts on Escape or scope change",function(ctx)
+    local ns=ctx.ns
+    local db=ns.addon.db
+    local p=db.profile
+    p.toast=true
+    ns.Options.Open("appearance")
+    local w=ns.Options.window
+    local row=w.appearance.editor.rows.scale
+    local box=row.input
+    local function draft(text)
+        box:SetFocus()
+        box:GetScript("OnEditFocusGained")(box)
+        box:SetText(text)
+    end
+    local function press(key) box:GetScript(key)(box) end
+    draft("201")
+    press("OnEnterPressed")
+    ctx.eq(p.toastScale,1)
+    ctx.ok(row.error:GetText()~="")
+    press("OnEscapePressed")
+    ctx.eq(box:GetText(),"100")
+    draft("51")
+    press("OnEnterPressed")
+    ctx.eq(p.toastScale,0.51)
+    draft("200")
+    db:SetProfile("Second")
+    w.Refresh()
+    press("OnEnterPressed")
+    ctx.eq(p.toastScale,0.51)
+    ctx.eq(db.profile.toastScale,1)
 end)

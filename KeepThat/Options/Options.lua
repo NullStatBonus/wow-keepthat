@@ -135,12 +135,11 @@ local function colorPicker(group, key, name, desc)
     return add(group, "color_" .. key, {
         type = "color", name = name, desc = desc, hasAlpha = false,
         get = function()
-            local c = profile().colors[key]
+            local c = profile().colors[key] or { r=0, g=0, b=0 }
             return c.r, c.g, c.b
         end,
         set = function(_, r, g, b)
-            local c = profile().colors[key]
-            c.r, c.g, c.b = r, g, b
+            profile().colors[key] = {r=r,g=g,b=b}
             changed()
         end,
     })
@@ -155,7 +154,9 @@ function Options.Home(order)
     note(g, "noCategories", grey(L["No materials are marked. Turn on a category below."]),
         function() return profile().endgame or profile().leveling end)
     note(g, "noSurfaces", grey(L["All displays are off. Select a display below or review items in Materials."]),
-        function() return profile().tooltip or profile().toast or profile().mask end)
+        function() local p = profile()
+            return p.tooltip or p.toast or (p.mask and (p.locations.bags or p.locations.bank or p.locations.merchant))
+        end)
 
     add(g, "h_cat", { type = "header", name = L["What to mark"] })
     note(g, "categoryHelp", grey(L["Select either or both. Leveling counts follow your profession skill."]))
@@ -186,12 +187,14 @@ function Options.Home(order)
     profileToggle(g, "stockReminder", L["Login reminder"], L["Remind you at login when a character's bank or mailbox is not counted."], "stock.reminder")
     profileToggle(g, "mask", L["Icon tint"], L["Tint the icon of a material worth keeping."])
     add(g, "locations", {
-        type = "multiselect", width = "half", name = L["Show the tint in"], desc = L["Where the icon tint is shown."],
+        type = "multiselect", width = "half", name = L["Show marks in"], desc = L["Where the icon tint is shown."],
         values = LOCATION_NAMES,
         disabled = function() return not profile().mask end,
         get = function(_, key) return profile().locations[key] and true or false end,
         set = function(_, key, value) profile().locations[key] = value and true or false; changed() end,
     })
+    note(g, "locationsHelp", grey(L["Choose where to tint item icons. Merchant includes the Buyback tab."]),
+        function() return not profile().mask end)
     note(g, "locationHelp", grey(L["Turn on Icon tint to change locations. Saved choices stay the same."]), function() return profile().mask end)
     gap(g, "nextGap")
     text(g, "next", L["Review items in Materials. Set colors, size and position in Appearance."])
@@ -218,6 +221,7 @@ function Options.Appearance(order)
     add(g, "h_toast", { type = "header", name = L["Loot toast"] })
     note(g, "toastContext", grey(L["Background opacity controls the panel and accent. Text and icon opacity controls the content. Set Scale to 100 for normal size."]))
     note(g, "toastHelp", grey(L["Loot toast is off. Turn it on in Home to change opacity, scale and sound. You can still preview the toast."]), function() return profile().toast end)
+    colorPicker(g, "background", L["Background color"], L["Choose the background color of loot toasts."])
     local function control(id, key, label)
         local e = ns.Presentation.keys[key]
         add(g, id, { type = "range", width = 1.5, name = label,
@@ -226,7 +230,8 @@ function Options.Appearance(order)
             get = e.get, set = function(_, v) ns.Presentation.Set(key, v) end })
     end
     control("backgroundOpacity", "appearance.toast.background-opacity", L["Background opacity"])
-    control("textOpacity", "appearance.toast.text-opacity", L["Text and icon opacity"])
+    control("textOpacity", "appearance.toast.text-opacity", L["Text opacity"])
+    control("iconOpacity", "appearance.toast.icon-opacity", L["Icon opacity"])
     control("scale", "appearance.toast.scale", L["Scale"])
     -- Toast sound (spec settings, "Toast sound picker"; design D5). The list is built when the page is built or
     -- refreshed, since sound packs register with LibSharedMedia after login; a pack registered while the page
@@ -235,7 +240,7 @@ function Options.Appearance(order)
     local function packs() return ns.Adapter and ns.Adapter.SoundPacks and ns.Adapter.SoundPacks() or nil end
     local function channel() return profile().toastSoundChannel end
     add(g, "toastSound", { type = "select", width = 1.5, name = L["Sound"],
-        desc = L["Plays when a new loot toast appears. Choosing a different sound previews it once."],
+        desc = L["Plays when a new loot toast appears. Select Play to hear the chosen sound."],
         disabled = function() return not profile().toast end,
         values = function()
             local v = {}
@@ -250,8 +255,14 @@ function Options.Appearance(order)
         get = function() return S.Effective(profile().toastSound or S.default, packs()) end,
         set = function(_, key)
             profile().toastSound = key
-            S.Play(key, channel(), ns.Adapter)
             changed()
+        end })
+    add(g, "playSound", { type="execute", name=L["Play"],
+        disabled=function() return not profile().toast or not S.Resolve(profile().toastSound, packs()) end,
+        func=function()
+            local key = profile().toastSound
+            if ns.Adapter.SoundMuted and ns.Adapter.SoundMuted(channel()) then return false end
+            if profile().toast and S.Resolve(key, packs()) then return S.Play(key, channel(), ns.Adapter) end
         end })
     add(g, "toastSoundChannel", { type = "select", name = L["Sound channel"],
         desc = L["Master plays even when game sound effects are off."],
@@ -261,7 +272,7 @@ function Options.Appearance(order)
         get = function() return channel() == "SFX" and "SFX" or "Master" end,
         set = function(_, v) profile().toastSoundChannel = v; changed() end })
     local previews = add(g, "previews", { type = "group", inline = true, name = L["Preview"], args = {} })
-    add(previews, "toast", { type = "execute", name = L["Loot toast"], width = 0.8, func = function() ns.Toast.Demo(1) end })
+    add(previews, "toast", { type = "execute", name = L["Loot toast"], width = 0.8, func = function() ns.Toast.Demo(1, 1) end })
     add(previews, "tooltip", { type = "execute", name = L["Item tooltip"], width = 0.8,
         desc = L["Hold Shift for sample skills and counts."], func = function() ns.Tooltip.Preview() end })
     add(previews, "tint", { type = "execute", name = L["Icon tint"], width = 0.8, func = function() ns.Adapter.ShowTintSample(profile()) end })
@@ -828,6 +839,242 @@ function Options.MaterialsByProfession(catalog, routes)
     return out
 end
 
+-- A record holds a path, never a second copy of the player's marks. Resolve
+-- the registered nodes again after a journal, profile or inventory refresh.
+function Options.CollectionSource()
+    local controls, source = {}, {}
+    source.categories = {
+        { id = "endgame", label = L["Keep for endgame"], rgb = {0.64,0.21,0.93} },
+        { id = "leveling", label = L["Keep for leveling"], rgb = {0.12,1,0} },
+    }
+    source.strings = {
+        tree=L["Tree"], ledger=L["Ledger"], gallery=L["Gallery"], search=L["Search materials"],
+        clear=L["Clear search"], all=L["All"], none=L["Unmarked"], choose=L["Select an item to inspect"],
+        back=L["Back"], inspect=L["Inspect"], details=L["Recipes & stock"], columns=L["Required / Owned / Need"],
+        empty=L["No matches"], required=L["Required"], owned=L["Owned"], remaining=L["Remaining"],
+    }
+    function source.getMode() return profile().materialView end
+    function source.setMode(mode)
+        if mode == "tree" or mode == "ledger" or mode == "gallery" then profile().materialView = mode end
+    end
+    local function toggle(id, category, profession)
+        local group = controls[profession]
+        local node = group and group["i" .. id]
+        return node and node.args["keep_" .. category]
+    end
+    function source.getMark(id, category, profession)
+        local control = toggle(id, category, profession)
+        if control then return control.get() end
+    end
+    function source.setMark(id, category, on, profession)
+        local control = toggle(id, category, profession)
+        if control and control.get() ~= on then control.set(nil, on) end
+    end
+    function source.run(action, profession, id)
+        local args = controls[profession]
+        if not args then return end
+        if action == "link" then
+            local node = args["i" .. id]
+            if node then node.args.link.func() end
+        elseif action == "exportEndgame" or action == "exportLeveling" then
+            local button = args[action]
+            if not button.hidden() and not button.disabled() then button.func() end
+        end
+    end
+    function source.groups()
+        if source.clear then source.clear() end
+        local ctx = ns.Context.Get()
+        local nodes = Options.Tree().args.materials.args
+        local groups = {}
+        controls = {}
+        for _, cat in ipairs(source.categories) do
+            local c = profile().colors[cat.id]
+            cat.rgb = { c.r, c.g, c.b }
+        end
+        for profession, items in pairs(Options.MaterialsByProfession(ctx.catalog, ctx.routes)) do
+            local node = nodes[profession]
+            local any = false
+            for _, flags in pairs(items) do if visible(flags) then any = true; break end end
+            if node and any then
+                local args = node.args
+                controls[profession] = args
+                local group = { id = profession, title = ns.Wording.Display(profession), skill = skillFor(profession),
+                    itemsByID = items, actions = {} }
+                if not args.exportEstimate.hidden() then
+                    group.actions[1] = { id = "estimate", label = args.exportEstimate.name(), disabledReason = args.exportEstimate.name() }
+                end
+                for _, key in ipairs({ "exportEndgame", "exportLeveling" }) do
+                    local button = args[key]
+                    if not button.hidden() then
+                        local reason
+                        if button.disabled() then
+                            local A = ns.AuctionatorExport
+                            if A then local _, why = A.Available(); reason = why end
+                            reason = reason or L["Auctionator is needed."]
+                        end
+                        group.actions[#group.actions+1] = { id=key, label=button.name, disabledReason=reason }
+                    end
+                end
+                groups[#groups+1] = group
+            end
+        end
+        table.sort(groups, function(a,b) return a.title < b.title end)
+        for _, group in ipairs(groups) do
+            group.expanded = group.id == "blacksmithing"
+        end
+        return groups
+    end
+    function source.children(group)
+        local catalog, ids, rows = ns.Context.Get().catalog, {}, {}
+        for id, flags in pairs(group.itemsByID) do
+            if visible(flags) then ids[#ids+1] = id end
+        end
+        for _, id in ipairs(sortedMaterials(ids, catalog)) do
+            local need = group.itemsByID[id].leveling and needFor(group.id, id)
+            local total, complete = stockTotals(id)
+            local item = { id="i"..id, itemID=id, title=itemName(catalog,id), icon=ns.Adapter.ItemIcon and ns.Adapter.ItemIcon(id) or 134400,
+                required=need and (ns.Wording.Count(need) or "?") or "–", remaining=need and "?" or "–", complete=complete and total ~= nil,
+                owned=total and (complete and tostring(total) or L["%d+"]:format(total)) or "?" }
+            if need and need.low then
+                if item.complete then
+                    local lo, hi = math.max(0,need.low-total), math.max(0,need.high-total)
+                    item.shortage = hi
+                    item.remaining = lo == hi and tostring(hi) or L["%d–%d"]:format(lo,hi)
+                else item.remaining = "?" end
+            end
+            rows[#rows+1] = item
+        end
+        return rows
+    end
+    function source.matches(_, item, query)
+        return tostring(item.itemID) == query or matches(ns.Context.Get().catalog, item.itemID, query)
+    end
+    function source.detail(group,item)
+        local args = controls[group.id][item.id].args
+        local sections = {}
+        local function section(title, keys)
+            local rows = {}
+            for _, key in ipairs(keys) do
+                local field = args[key]
+                if field and not (field.hidden and field.hidden()) then
+                    local text = type(field.name) == "function" and field.name() or field.name
+                    for line in text:gmatch("[^\n]+") do rows[#rows+1] = line end
+                end
+            end
+            if #rows > 0 then sections[#sections+1] = { title=title, rows=rows } end
+        end
+        section(L["Used for"], {"usedEndgame","usedLeveling","many","also","guides","alsoLeveling"})
+        section(L["Your stock"], {"stock","stockRows"})
+        section(L["Recipes that use it"], {"recipes","norecipe"})
+        local detail = { sections=sections, actions={{ id="link", label=args.link.name }},
+            description=not item.complete and L["Stock is incomplete. The remaining quantity is unknown."] or nil }
+        local _, off = shownCategories()
+        if off then
+            table.insert(sections,1,{rows={L["Both categories are turned off on Home. All materials are shown, but none are marked."]}})
+        end
+        if source.display then source.display(group,item,detail) end
+        return detail
+    end
+    return source
+end
+
+local function collectionPage()
+    local lib = ns.Libraries
+    if not lib.Has or not lib.Has("NewCollectionPage","NewCollectionBrowser") then return end
+    local source = Options.CollectionSource()
+    local render = lib.Call("NewCollectionPage",source)
+    if type(render) ~= "function" then return end
+    local cue, status, current, width
+    return function(body,w,view,h)
+        width = w
+        if not source.clear and lib.Has("NewItemCue","NewActionMenu","NewStatus") then
+            cue = lib.Call("NewItemCue",body,{
+                select=function() view.collection.Inspect() end,
+                run=function(_,action)
+                    if current then source.run(action,current.group,current.id) end
+                end,
+            })
+            status = lib.Call("NewStatus",body)
+            source.clear = function()
+                current = nil
+                if cue then cue.frame:Hide() end
+                if status then
+                    local _, off = shownCategories()
+                    status.frame:ClearAllPoints()
+                    status.frame:SetPoint("TOPLEFT",0,-(view.collection and view.collection.frame:GetHeight() or 0))
+                    status.Render(width,off and "warning" or "info",L["Marks"],
+                        off and L["Both categories are turned off on Home. All materials are shown, but none are marked."] or legend())
+                    status.frame:Show()
+                end
+            end
+            source.display = function(group,item,detail)
+                current = {group=group.id,id=item.itemID}
+                local actions = {{id="link",title=L["Copy Wowhead link"]}}
+                for _, a in ipairs(group.actions) do
+                    if a.id ~= "estimate" then actions[#actions+1]={id=a.id,title=a.label,disabledReason=a.disabledReason} end
+                end
+                local lines = {}
+                for _, k in ipairs({"required","owned","remaining"}) do
+                    lines[#lines+1]={label=source.strings[k],value=item[k]}
+                end
+                for _, section in ipairs(detail.sections) do
+                    if section.rows[1] then lines[#lines+1]={label=section.title,value=section.rows[1],shift=true} end
+                end
+                local warning = status and not item.complete and (not cue or width >= 460)
+                local cueWidth = warning and cue and math.floor(width * 0.55) or width
+                if cue then
+                    local badge = (item.complete or warning) and group.title or L["%s · Stock incomplete"]:format(group.title)
+                    cue.Bind({id=item.id,title=qualityName(item.itemID,item.title),icon=item.icon,badge=badge,actions=actions,
+                        lines=lines,hint=L["Hold Shift for details. Right-click for actions."]},cueWidth)
+                    cue.frame:Show()
+                end
+                if status then
+                    status.frame:SetShown(not not warning)
+                    if warning then
+                        local x = cue and cueWidth+6 or 0
+                        status.frame:ClearAllPoints()
+                        status.frame:SetPoint("TOPLEFT",x,-view.collection.frame:GetHeight())
+                        status.Render(width-x,"warning",L["Stock"],L["Remaining quantity unknown."])
+                    end
+                end
+            end
+        end
+        local y = render(body,w,view,math.max(1,h-((cue or status) and 50 or 0)))
+        if cue then cue.frame:SetPoint("TOPLEFT",0,-y) end
+        if cue or status then y = y + math.max(50, status and status.frame:GetHeight() or 0) end
+        return y
+    end
+end
+
+local function navigateCollection(query, result, found)
+    local w = Options.window
+    if not (w and Options.collectionPage and ns.Libraries.Has("NewCollectionPage","NewCollectionBrowser")) then return end
+    local ok, opened = pcall(function()
+        Options.Open("materials")
+        local browser = w.collection
+        if not sharedOpen() or not browser then return false end
+        if browser.filter ~= 0 then browser.Filter(0) end
+        browser.SetQuery(query or "")
+        if not result then
+            if browser.mode == "ledger" then
+                local first
+                for _, hit in ipairs(found or {}) do
+                    if hit.visible ~= false then
+                        if hit.profession == browser.group then return true end
+                        first = first or hit.profession
+                    end
+                end
+                if first then browser.SetGroup(first) end
+            end
+            return true
+        end
+        if not browser.Select(result.profession, "i"..result.itemID) then return false end
+        if browser.mode == "ledger" then browser.Inspect() end
+        return true
+    end)
+    return ok and opened
+end
+
 -- One result per tree path (profession and material).
 function Options.Find(query)
     local ctx = ns.Context.Get()
@@ -852,6 +1099,7 @@ end
 -- /kt find with several matches: Materials filtered to the query, with only the professions that
 -- have a visible match expanded (in the tree's open-node table, see CollapseMaterials).
 function Options.OpenSearch(query, found)
+    if navigateCollection(query,nil,found) then return end
     Options.Close()
     searches.all = query or ""
     Options.NotifyChange()
@@ -871,6 +1119,7 @@ function Options.OpenSearch(query, found)
 end
 
 function Options.OpenMaterial(result)
+    if navigateCollection("",result) then return end
     Options.Close()
     searches.all = ""
     Options.NotifyChange()
@@ -963,19 +1212,20 @@ function Options.StatusLine(key)
     return grey(status)
 end
 
+local integrationPurpose = {
+    baganator = L["Tints bag and bank icons. Turn on Icon tint and select locations in Home."],
+    bagnon = L["Tints bag and bank icons. Turn on Icon tint and select locations in Home."],
+    ellesmereui = L["Tints item icons. Turn on Icon tint and select locations in Home."],
+    auctionator = L["Exports shopping lists from Materials. Export replaces the category's KeepThat list."],
+    professionjournal = L["Adds profession routes to leveling counts. Counts use your current skill."],
+}
+
 function Options.Integrations(order)
     local g = page(L["Integrations"], order)
     introduction(g, L["Connect your other addons"], L["Select optional addon support. Each row shows its function and status."])
     if ns.client == "era" then
         text(g, "era", L["Integrations are not yet available on Classic Era."])
     end
-    local descriptions = {
-        baganator = L["Tints bag and bank icons. Turn on Icon tint and select locations in Home."],
-        bagnon = L["Tints bag and bank icons. Turn on Icon tint and select locations in Home."],
-        ellesmereui = L["Tints item icons. Turn on Icon tint and select locations in Home."],
-        auctionator = L["Exports shopping lists from Materials. Export replaces the category's KeepThat list."],
-        professionjournal = L["Adds profession routes to leveling counts. Counts use your current skill."],
-    }
     for i, row in ipairs(Options.INTEGRATIONS) do
         local key = row.key
         if i == 1 then add(g, "bags", { type = "header", name = L["Bags and bank"] })
@@ -983,7 +1233,7 @@ function Options.Integrations(order)
         add(g, "use_" .. key, {
             type = "toggle", width = "full", name = row.name, descStyle = "inline",
             desc = function()
-                local purpose = grey(descriptions[key])
+                local purpose = grey(integrationPurpose[key])
                 if ns.client == "era" then return purpose end
                 return L["%s  ·  %s"]:format(purpose, Options.StatusLine(key))
             end,
@@ -1106,6 +1356,11 @@ function Options.Advanced(order)
         set = function(_, value) profile().debug = value and true or false; changed() end,
     })
     note(g, "debugHelp", grey(L["Turn recording on. Repeat the problem. Open the report. Press Ctrl+A, then Ctrl+C to copy it. Turn recording off."]))
+    add(g,"clear",{type="execute",name=L["Clear log"],
+        disabled=function() return #db().global.log==0 and #ns.Log.failures==0 end,
+        func=function()
+            ns.Adapter.ConfirmClearLog(function() ns.Log.Clear(); Options.NotifyChange() end)
+        end})
     note(g, "clearHelp", grey(L["Use /kt log clear to clear diagnostics after confirmation. Settings and material choices stay the same."]))
     add(g, "report", {
         type = "execute", width = 1.5, name = L["Show debug report"],
@@ -1171,7 +1426,7 @@ function Options.Build()
         args = {
             home = Options.Home(1), materials = Options.Materials(2),
             integrations = Options.Integrations(3), appearance = Options.Appearance(4),
-            profiles = Options.Profiles(5), advanced = Options.Advanced(6), about = Options.About(7),
+            advanced = Options.Advanced(5), profiles = Options.Profiles(6), about = Options.About(7),
         },
     }
 end
@@ -1231,7 +1486,9 @@ function Options.Close()
     closeOriginal()
 end
 
-local function originalOpen(id)
+local function originalOpen(id, reason)
+    Options.fallbackReason = reason
+    if id:match("^integrations/") then id = "integrations" end
     local dialog = LibStub("AceConfigDialog-3.0")
     Options.CollapseMaterials(dialog)
     dialog:Open(APP)
@@ -1241,10 +1498,51 @@ end
 
 function Options.Open(pageName)
     local id = pageName or "home"
+    if Options.window and Options.window.id == "appearance" and id ~= "appearance" and ns.Toast then ns.Toast.CancelMove() end
     closeOriginal()
     -- The controller dispatches its own fallback on render errors.
     if Options.window then Options.window.Open(id) else originalOpen(id) end
     if ns.Log then ns.Log.Record("options", "opened " .. id) end
+end
+
+local function providerPages(pages)
+    local lib = ns.Libraries
+    if not lib.Has or not lib.Has("IntegrationPages","NewFeaturePage") then return end
+    local list = {}
+    for i, row in ipairs(Options.INTEGRATIONS) do
+        local key = row.key
+        list[i] = { id = key, title = row.name, description = integrationPurpose[key],
+            status = function() return Options.StatusText(key) end }
+    end
+    local providers = lib.Call("IntegrationPages", L["Integrations"], list)
+    if not providers or not providers[1] or not providers[1].render then return end
+    table.remove(pages,3)
+    for i, entry in ipairs(providers) do
+        table.insert(pages,i+2,entry)
+        ns.Presentation.pages[entry.id] = true
+    end
+end
+
+-- The header action switches only between Default and this character.
+-- AceDBOptions keeps its own confirmations for named profiles and copies.
+function Options.SwitchScope()
+    if testing() then return end
+    local window = Options.window
+    local dialog = window.scopeDialog or ns.Libraries.Call("NewConfirmation",window.frame)
+    if not dialog then return Options.Open("profiles") end
+    window.scopeDialog = dialog
+    local owner, character = profile(), not Options.CharacterProfileOn()
+    local function ready()
+        return not testing() and sharedOpen() and owner == profile(), L["Profile changed. Cancel and try again."]
+    end
+    local ok, opened, reason = pcall(dialog.Open,{
+        title=character and L["Use character settings?"] or L["Use shared settings?"],
+        summary=L["Both profiles keep their values. No settings are copied."],
+        label=L["Profile"], reason=L["Unsaved edits and toast movement will be discarded."],
+        confirmTitle=L["Switch profile"], cancelTitle=L["Cancel"], canConfirm=ready,
+        confirm=function() if ready() then Options.SetCharacterProfile(character) end end,
+    })
+    if not ok or (not opened and reason ~= "busy") then Options.Open("profiles") end
 end
 
 local function sharedWindow(pages)
@@ -1256,6 +1554,10 @@ local function sharedWindow(pages)
         cards[#cards + 1] = { id = id, title = option.name, description = option.desc }
     end
     pages[1].cards = cards
+    Options.collectionPage = collectionPage()
+    pages[2].render = Options.collectionPage
+    if Options.AppearancePage then pages[4].render = Options.AppearancePage() end
+    providerPages(pages)
     local window = ns.Libraries.Call("NewSettingsWindow", {
         app = APP, title = L["KeepThat"], icon = "Interface\\AddOns\\KeepThat\\Media\\icon.tga",
         rgb = { 0, 0, 0 }, pages = pages,
@@ -1263,6 +1565,11 @@ local function sharedWindow(pages)
             if testing() or Options.CharacterProfileOn() or db():GetCurrentProfile() == "Default" then return ns.Presentation.Scope() end
             return L["Profile: %s"]:format(db():GetCurrentProfile())
         end,
+        -- Minor 6 exposes two optional header slots. Use the ordinary
+        -- action slot without enabling the guide or changing Ace dispatch.
+        undo = ns.Libraries.Has and ns.Libraries.Has("NewConfirmation","NewStatus") and {
+            title=L["Switch profile"], enabled=function() return not testing() end, run=Options.SwitchScope,
+        } or nil,
         fallback = originalOpen,
     })
     if type(window) == "table" and type(window.frame) == "table" and type(window.frame.IsShown) == "function"
@@ -1285,6 +1592,19 @@ local function browserTree(root)
     local tree = { type = root.type, name = root.name, childGroups = root.childGroups, args = {} }
     for key, group in pairs(root.args) do tree.args[key] = group end
     tree.args.materials = browser
+    local integrations = root.args.integrations
+    local sub = page(integrations.name, integrations.order)
+    for key, option in pairs(integrations.args) do sub.args[key] = option end
+    for i, provider in ipairs(Options.INTEGRATIONS) do
+        local key = provider.key
+        local child = page(provider.name,i)
+        local use = integrations.args["use_"..key]
+        child.args["use_"..key] = use
+        child.args.status = {type="description",order=1,width="full",name=use.desc}
+        child.args.options = integrations.args["options_"..key]
+        sub.args[key] = child
+    end
+    tree.args.integrations = sub
     return tree
 end
 
@@ -1292,7 +1612,8 @@ end
 local built, builtWith, browser, testMode
 function Options.Tree()
     local PJ = ns.ProfessionJournal
-    local with = ns.Context.extra and PJ and PJ.On and PJ.On() and ns.Context.extra or false
+    -- A refreshed journal can return a new route through the same function.
+    local with = ns.Context.extra and PJ and PJ.On and PJ.On() and ns.Context.Get() or false
     if not built or with ~= builtWith or testMode ~= testing() then
         testMode = testing()
         built, builtWith, browser = Options.Build(), with, nil
@@ -1313,11 +1634,31 @@ ns.Start(function(addon)
         { id = "materials", title = L["Materials"], help = L["Choose a profession, then a material."] },
         { id = "integrations", title = L["Integrations"], help = L["Connect your other addons"] },
         { id = "appearance", title = L["Appearance"], group = L["Display"], help = L["Make recommendations easy to read"] },
-        { id = "profiles", title = L["Profiles"], group = L["Addon"], help = L["Manage saved settings"] },
-        { id = "advanced", title = L["Advanced"], help = L["Troubleshooting"] },
+        { id = "advanced", title = L["Advanced"], group = L["Addon"], help = L["Troubleshooting"] },
+        { id = "profiles", title = L["Profiles"], help = L["Manage saved settings"] },
         { id = "about", title = L["About"], help = L["Library versions and commands"] },
     }
+    local launchers = {unpack(pages)}
+    local function updateMaterials()
+        if sharedOpen() and Options.window.id == "materials" then Options.NotifyChange() end
+    end
+    if ns.Context.OnChange then ns.Context.OnChange(updateMaterials) end
+    if ns.Listen then
+        ns.Listen(addon,"CVAR_UPDATE",function(_,key)
+            if sharedOpen() and Options.window.id=="appearance" and type(key)=="string"
+                and key:lower():find("^sound_enable") then Options.NotifyChange() end
+        end)
+        ns.Listen(addon,"GET_ITEM_INFO_RECEIVED",function(_,_,success)
+            if success then updateMaterials() end
+        end)
+    end
     Options.window = sharedWindow(pages)
+    if Options.window and Options.window.frame.HookScript then
+        Options.window.frame:HookScript("OnHide",function()
+            if Options.window.scopeDialog then Options.window.scopeDialog.Close() end
+            if ns.Toast and ns.Toast.move then ns.Toast.CancelMove() end
+        end)
+    end
     if Options.window and ns.Adapter.SettingsCloseButton then ns.Adapter.SettingsCloseButton(Options.window) end
     local dialog = LibStub("AceConfigDialog-3.0")
     dialog:SetDefaultSize(APP, 720, 560)
@@ -1331,7 +1672,7 @@ ns.Start(function(addon)
         addon.db.RegisterCallback(Options, event, refresh)
     end
     -- Blizzard only hosts launchers. Never embed the full material tree there.
-    for _, entry in ipairs(pages) do
+    for _, entry in ipairs(launchers) do
         local materials = entry.id == "materials"
         local key = materials and Options.LAUNCHER or APP .. " " .. entry.id
         registry:RegisterOptionsTable(key, materials and Options.MaterialsLauncher() or launcher(entry.id, entry.title))

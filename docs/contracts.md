@@ -12,7 +12,7 @@ The shared diagnostic window takes plain report text and a localized hint. Openi
 
 Profiles uses the existing AceDB database through LibThatThat ProfileOptions and AceDBOptions-3.0 minor 17. The host wraps its own option records to confirm replacements and exclude the temporary test name. Reports use a generic scope for named profiles. The two-choice fallback remains available without the helper.
 
-LibThatThat 1.0.5 creates a 30-pixel text action for window close. The Classic Era and Forever Blizzard UI sources use UIPanelCloseButton. KeepThat replaces only its own matching text action with this template until the shared window exposes a native button.
+LibThatThat 1.0.6 provides a native close button. The fallback for minor 5 replaces its clipped 30-pixel text action with UIPanelCloseButton. Both clients use this template. The shared Blizzard audio settings on Era and Forever bind Sound_EnableAllSound and Sound_EnableSFX. KeepThat checks them before a sound preview.
 
 ## KeepThat merchant query
 
@@ -221,7 +221,7 @@ Custom toast geometry uses a 4-unit base, 8-unit inset, 280×40 minimum and 28-u
 
 ### Public settings boundary
 
-`Core/Presentation.lua` owns type, bounds, default, scope, getter, setter and refresh for each key. There were no existing slash numeric limits to reuse: these are the first public numeric settings, and UI ranges read this registry. All six entries use the active AceDB profile; shared Default and character opt-in semantics remain. No new aliases are introduced; legacy `/kt`, find, test, debug, log and probe remain. Pages: home, materials, integrations, appearance, profiles, advanced, about. Topics: appearance, diagnostics, domain. Preview kinds: toast, tooltip, tint, copy. Command words, enums and key/page/topic/kind identifiers are case insensitive; find/probe arguments retain their case.
+`Core/Presentation.lua` owns type, bounds, default, scope, getter, setter and refresh for each key. There were no existing slash numeric limits to reuse: these are the first public numeric settings, and UI ranges read this registry. All entries use the active AceDB profile; shared Default and character opt-in semantics remain. No new aliases are introduced; legacy `/kt`, find, test, debug, log and probe remain. Pages: home, materials, integrations, appearance, profiles, advanced, about. Topics: appearance, diagnostics, domain. Preview kinds: toast, tooltip, tint, copy. Command words, enums and key/page/topic/kind identifiers are case insensitive; find/probe arguments retain their case.
 
 | Public key | Storage | Boundary / default |
 | --- | --- | --- |
@@ -229,6 +229,7 @@ Custom toast geometry uses a 4-unit base, 8-unit inset, 280×40 minimum and 28-u
 | tooltip | tooltip | on/off boolean; on |
 | appearance.toast.background-opacity | toastBackgroundOpacity | integer 0–100 ↔ alpha 0–1; 80 |
 | appearance.toast.text-opacity | toastTextOpacity | integer 0–100 ↔ alpha 0–1; 100 |
+| appearance.toast.icon-opacity | toastIconOpacity | integer 0–100 ↔ alpha 0–1, inherits previous ink |
 | appearance.toast.scale | toastScale | integer 50–200 ↔ scale 0.5–2; 100 |
 | appearance.toast.locked | toastLocked | on/off boolean; off |
 
@@ -238,9 +239,11 @@ Lock blocks drag, Move, direct anchor save and Reset position. Unlock explicitly
 
 Tooltip preview refinement: choose a random item from the active catalog/routes union. Classify it through the plain model with a private hypothetical skill map at the start of its real route, both categories enabled and no integration callbacks. Native SetItemByID (SetHyperlink fallback) provides item content; uncached items show a catalog name and retry on cache arrival. Live and preview share `Tooltip.Draw`, including per-row ink. Only preview supplies a dummy bag count of 12 and a sample-data footer. The private tooltip is excluded from production hooks to prevent duplicate real classifications.
 
-LibThatThat minor 5 builds the standalone window once after registry setup. The title shows scope or the active named profile. AceConfigDialog owns dispatch, validation and confirmation. Its `confirm` string names a handler method, so the profile switch uses `confirm = true` and localized `confirmText`. Hiding the original AceGUI frame closes it immediately. Dialog’s deferred Close can otherwise dismiss a newly opened deep link.
+LibThatThat minor 6 builds the standalone window once after registry setup. The title shows scope or the active named profile. AceConfigDialog owns dispatch, validation and confirmation. Its `confirm` string names a handler method, so the profile switch uses `confirm = true` and localized `confirmText`. Hiding the original AceGUI frame closes it immediately. Dialog’s deferred Close can otherwise dismiss a newly opened deep link.
 
-The shared Materials pane puts search controls under `materials.browse` so the Ace tree can fill the pane. Profession and item paths, callbacks and scroll state remain in AceConfigDialog. Journal changes invalidate both layouts. Global tree selection for `/kt find` uses the original 720×560 dialog. Blizzard categories contain launchers only.
+The approved minor 6 provider supplies NewCollectionPage and NewCollectionBrowser. The current profile saves only a deliberate materialView choice (tree, ledger or gallery). Missing or invalid choices display Tree. A path uses the profession and item key. Marks use the category and numeric item ID. Only complete stock permits a numeric shortage. Registered Ace controls still own item edits, shopping lists and link copy. The Ace tree remains the fallback. Blizzard categories contain launchers only.
+
+Ordinary fields split at 400 usable pixels with 56 units for values and 62 for optional reset. Appearance uses the shared range row with KeepThat's 50–200 scale bounds because the editor defaults to 75–125. The toast stores colors.background as normalized RGB. Legacy ink remains the icon default until either opacity changes. Only Play auditions settings sounds. The copy-specific report and Blizzard link dialog remain in place. No independent general-purpose window needs NewWindow.
 
 ## Cross-character stock: how Syndicator reads bags, bank and mail (read 2026-11-16)
 
@@ -422,7 +425,7 @@ Wording is fixed: a reword is a plan change (`plans/keepthat*.yaml`). `ct lines 
 
 - `ct offline` follows `embeds.xml` and accepts `covers:`: AceAddon, AceDB and the Gate start, and the plan's 7 offline steps pass as written.
 - `ct offline` reads `offline.toc` and `offline.tocs` as paths from the repository root (`KeepThat/KeepThat_Vanilla.toc`), so run it with `--addons .`; the block works in any clone. It declares level 9 and passes on both clients (`make plan`).
-- The fake client reads the TOC version, so the `version` entry returns 900 for 0.9.0 there; the offline step expects that value.
+- The fake client reads the TOC version, so the `version` entry returns 1000 for 0.10.0 there; the offline step expects that value.
 - `ct replay-flow` needs no hooks file: it writes the lines and facts each step expects itself ("evidence assumed": 5, 7, 5 and 4 to 11 checks in the four plans). It proves the plan flow, not that KeepThat writes them; `ct lines --addon-src KeepThat` proves that (5, 7, 6 and 14 found, 0 missing).
 - `ct test` (toolkit 1.1.2, 2026-12-03) has no working `Settings` categories, so `AddToBlizOptions` fails and the Options starter stops there (NullStatBonus/wow-checkthat#361). `tests/test_smoke.lua` runs that starter to its end.
 - `GameTooltip:RefreshData` does nothing in `ct test` on Forever, so the Shift redraw is tested there with a fake tooltip only (NullStatBonus/wow-checkthat#362).

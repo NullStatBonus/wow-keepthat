@@ -142,11 +142,14 @@ local function buildFrame(create, parent, strata)
         if bgAlpha == nil then bgAlpha = p.toastOpacity or 0.8 end
         local ink = p.toastTextOpacity
         if ink == nil then ink = p.toastOpacity or 1 end
-        if not (ns.Libraries and ns.Libraries.Call("ApplySurface", layers, bgAlpha, ink, ink)) then
+        local iconAlpha = p.toastIconOpacity or ink
+        local c = p.colors and p.colors.background
+        if bg.SetColorTexture then bg:SetColorTexture(c and c.r or 0, c and c.g or 0, c and c.b or 0, 1) end
+        if not (ns.Libraries and ns.Libraries.Call("ApplySurface", layers, bgAlpha, ink, iconAlpha)) then
             if layers.edge then layers.edge(bgAlpha, bgAlpha > 0) end
             bg:SetAlpha(bgAlpha); accent:SetAlpha(bgAlpha)
             if bgAlpha == 0 then bg:Hide(); accent:Hide() else bg:Show(); accent:Show() end
-            icon:SetAlpha(ink); layers.text(ink)
+            icon:SetAlpha(iconAlpha); layers.text(ink)
         end
         f:SetScale(p.toastScale or 1)
     end
@@ -237,12 +240,17 @@ function Toast.BeginMove()
     return true
 end
 
+-- The editor owns the move session while its page is visible. The sample
+-- buttons and Escape dispatch to that same session.
+local editor
 function Toast.CancelMove()
+    if editor then editor.cancel:Click(); return end
     if controller and Toast.move then pcall(controller.Cancel, session) end
     if endMove() then host.finish(false) end
 end
 
 function Toast.DoneMove()
+    if editor then editor.done:Click(); return Toast.move == nil end
     if not Toast.move then return false end
     if controller then
         local ok, saved = pcall(controller.Done, session)
@@ -260,7 +268,7 @@ local function showMover()
     if not Toast.BeginMove() then return false end
     local create = ns.Adapter.Resolve("CreateFrame")
     local parent = ns.Adapter.Resolve("UIParent")
-    if type(create) ~= "function" then Toast.CancelMove(); return false end
+    if type(create) ~= "function" then return false end
     if not mover then
         local set
         mover, set, moverStyle = buildFrame(create, parent, "FULLSCREEN_DIALOG")
@@ -274,7 +282,6 @@ local function showMover()
             local point, _, _, x, y = self:GetPoint(1)
             Toast.TentativePosition(point, x, y)
         end)
-        mover:SetScript("OnMouseUp", function(_, button) if button == "RightButton" then Toast.DoneMove() end end)
         -- Escape is guarded for clients without keyboard support.
         if not (mover.EnableKeyboard and mover.SetPropagateKeyboardInput) then error("keyboard controls unavailable") end
         if mover.EnableKeyboard then
@@ -294,6 +301,20 @@ local function showMover()
     local point, x, y = Toast.Position(1, {})
     mover:ClearAllPoints(); mover:SetPoint(point, parent, point, x, y); mover:Show()
     return true
+end
+
+function Toast.EditorHost(getEditor)
+    return {
+        owner = host.owner, locked = host.locked, stop = host.stop,
+        candidate = host.candidate, commit = host.commit, finish = host.finish,
+        preview = function()
+            Toast.CancelMove()
+            startMove()
+            editor = getEditor()
+            return showMover()
+        end,
+        apply = function() editor = nil; endMove() end,
+    }
 end
 
 function Toast.ShowMover()
@@ -383,7 +404,7 @@ function Toast.Chime()
 end
 
 -- only: optional number, show just that many of the samples (1 = the endgame sample, for /kt test toast).
-function Toast.Demo(only)
+function Toast.Demo(only, sample)
     local colors = profile().colors or {}
     local A = ns.Adapter
     -- Start from a clean stack: exactly three samples, never more than the usual maximum.
@@ -391,21 +412,22 @@ function Toast.Demo(only)
     Toast.samples = {}
     for i, d in ipairs(Toast.DEMO) do
         if only and i > only then break end
+        if sample then d = Toast.DEMO[sample] end
         local frame = table.remove(Toast.sampleFree) or Toast.factory(true)
         if not frame then return false end
         local catalog = ns.Data and ns.Data.Catalog or {}
         local name = (A.ItemName and A.ItemName(d.itemID)) or (catalog.itemNames or {})[d.itemID] or ("#" .. d.itemID)
         local kind = d.result.endgame and "endgame" or "leveling"
         frame:Set(A.ItemIcon and A.ItemIcon(d.itemID), L["Sample — %s x%d"]:format(name, d.count),
-            ns.Wording.ColoredLine(d.result, colors, { prefix = false }) or "", colors[kind] or { r = 1, g = 1, b = 1 })
-        local entry = { itemID = d.itemID, count = d.count, frame = frame, age = 0, demo = true }
+            sample == 2 and L["Stock incomplete"] or ns.Wording.ColoredLine(d.result, colors, { prefix = false }) or "", colors[kind] or { r = 1, g = 1, b = 1 })
+        local entry = { itemID = d.itemID, count = d.count, frame = frame, age = 0, demo = true, sample = sample }
         Toast.samples[#Toast.samples + 1] = entry
         frame:SetAlpha(Toast.Alpha(0))
         frame:Show()
     end
     for _, e in ipairs(Toast.active) do e.frame:Hide() end
     Toast.Layout(Toast.samples, nil, true)
-    playSound() -- samples: once per request, whatever the toast setting and cooldown, without recording
+    if not sample then playSound() end -- explicit slash demos keep their sound
     return true
 end
 
@@ -502,12 +524,12 @@ function Toast.Refresh()
         for i, e in ipairs(list) do
             if not e.demo then e.frame:Set(content(e))
             else
-                local d = Toast.DEMO[i]
+                local d = Toast.DEMO[e.sample or i]
                 local name = (ns.Adapter.ItemName and ns.Adapter.ItemName(d.itemID)) or
                     (ns.Data and ns.Data.Catalog and ns.Data.Catalog.itemNames or {})[d.itemID] or ("#" .. d.itemID)
                 local colors = profile().colors or {}
                 e.frame:Set(ns.Adapter.ItemIcon and ns.Adapter.ItemIcon(d.itemID), L["Sample — %s x%d"]:format(name, d.count),
-                    ns.Wording.ColoredLine(d.result, colors, { prefix = false }) or "",
+                    e.sample == 2 and L["Stock incomplete"] or ns.Wording.ColoredLine(d.result, colors, { prefix = false }) or "",
                     colors[d.result.endgame and "endgame" or "leveling"] or { r = 1, g = 1, b = 1 })
             end
             e.frame:SetAlpha(Toast.Alpha(e.age))
