@@ -11,9 +11,10 @@ end
 
 function B.Call(method, ...)
     local lib, minor = get("LibThatThat-1.0")
-    if lib and minor >= 4 and type(lib[method]) == "function" then
-        local ok, value = pcall(lib[method], ...)
-        if ok then return value end
+    local minimum = (method == "NewSettingsWindow" or method == "NewPanel") and 5 or 4
+    if lib and minor >= minimum and type(lib[method]) == "function" then
+        local ok, value, extra = pcall(lib[method], ...)
+        if ok then return value, extra end
     end
 end
 

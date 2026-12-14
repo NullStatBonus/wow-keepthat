@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0
+
+- New: **The settings window shows your active profile** and switches to a page menu in small windows.
+- New: Press Alt+Up or Alt+Down to change pages.
+- Changed: Use **Open KeepThat** on any KeepThat page in Blizzard settings.
+- Fixed: You could leave the test profile and change your own settings during a test.
+- Fixed: Switching between shared and character settings could cause an error instead of asking for confirmation.
+
 ## 0.8.0
 
 - New: **Start the guide on Home** to try material marks, search and a loot preview without changing your settings.

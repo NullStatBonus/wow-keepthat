@@ -96,10 +96,10 @@ KT retains **AceConfig/AceGUI**, with a tree navigation sidebar and a scrolling 
 
 | Element | Current KT decision |
 | --- | --- |
-| Standalone initial window | **720 × 560** logical units |
-| Window title | **KeepThat** only |
-| Scope information | Visible page content, not a title suffix |
-| Navigation | Ace tree; native initial sidebar width is 175 |
+| Standalone initial window | **940 × 620** logical units, capped by screen space |
+| Window title | KeepThat emblem and title |
+| Scope information | Current scope under the title |
+| Navigation | Grouped sidebar, page menu below 580 wide or 410 high, Ace tree inside Materials |
 | Window behavior | Resizable; content remains reachable by scrolling |
 | Appearance sliders | 1.5 Ace control widths |
 | Longer action buttons | 1.5 Ace control widths |
@@ -111,7 +111,7 @@ KT retains **AceConfig/AceGUI**, with a tree navigation sidebar and a scrolling 
 
 Ace's control-width multiplier is 170 units in the bundled renderer: 1.5 widths is approximately 255, and half width approximately 85. These are renderer-relative choices, not instructions to modify Ace libraries.
 
-The previous standalone default was Ace's 700 × 500. Reducing it avoids a disproportionately large addon window while retaining a usable material tree and body column. This setting does not resize Blizzard's own Settings host.
+The original 720 × 560 Ace dialog handles global tree deep links and fallback. Blizzard Settings hosts launchers.
 
 ### Choosing a control
 

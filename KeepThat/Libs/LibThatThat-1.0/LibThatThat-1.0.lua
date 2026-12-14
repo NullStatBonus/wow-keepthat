@@ -4,7 +4,7 @@ if type(stub) ~= "table" or type(stub.minor) ~= "number" or not (stub.minor >= 2
     or type(stub.libs) ~= "table" or type(stub.minors) ~= "table" then
     return nil, "LibStub 2 required"
 end
-local lib = stub:NewLibrary("LibThatThat-1.0", 4)
+local lib = stub:NewLibrary("LibThatThat-1.0", 5)
 if not lib then return end
 
 local roles = { "fill", "edge", "accent", "text", "icon" }
@@ -926,5 +926,634 @@ function lib.NewCompanionWindow(host, options)
     end
     group[#group+1] = view
     dock(group)
+    return view
+end
+
+-- Only decorate regions created for the participating host.
+local gold = {0.96, 0.76, 0.39}
+local cream = {1, 0.94, 0.81}
+local function rule(parent, x, y, width, height)
+    local line = parent:CreateTexture(nil, "ARTWORK")
+    line:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
+    line:SetSize(width, height)
+    line:SetColorTexture(.55, .41, .21, .6)
+    return line
+end
+
+function lib.NewPanel(parent, rgb)
+    rgb = rgb or {.055, .059, .067}
+    if not parent or type(rgb) ~= "table" or not level(rgb[1]) or not level(rgb[2])
+        or not level(rgb[3]) then return nil, "panel" end
+    local frame = CreateFrame("Frame", nil, parent)
+    local fill = color(frame, rgb[1], rgb[2], rgb[3], 1)
+    local edges = {}
+    for i, point in ipairs({"TOP","BOTTOM","LEFT","RIGHT"}) do
+        local line = frame:CreateTexture(nil, "BORDER")
+        line:SetColorTexture(.53,.41,.24,.85)
+        if i <= 2 then
+            line:SetPoint(point.."LEFT")
+            line:SetPoint(point.."RIGHT")
+            line:SetHeight(1)
+        else
+            line:SetPoint("TOP"..point)
+            line:SetPoint("BOTTOM"..point)
+            line:SetWidth(1)
+        end
+        edges[i] = line
+    end
+    return frame, {fill=fill, edge=function(alpha, visible)
+        for _, edge in ipairs(edges) do
+            edge:SetAlpha(alpha)
+            edge:SetShown(visible)
+        end
+    end}
+end
+
+local function place(frame, parent, x, y, w, h)
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
+    frame:SetSize(w, h)
+end
+
+local function action(parent, title, run)
+    local b = CreateFrame("Button", nil, parent)
+    b.title = label(b,"GameFontHighlight",title,12,0,100)
+    b.title:SetPoint("BOTTOMRIGHT",b,"BOTTOMRIGHT",-10,0)
+    b.title:SetWidth(0)
+    b.fill = color(b,.18,.14,.08,.8)
+    b.mark = stripe(b)
+    b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+    b:SetScript("OnClick",run)
+    function b:Update(selected, disabled)
+        self:SetEnabled(not disabled)
+        self.mark:SetShown(selected)
+        self.fill:SetAlpha(selected and 1 or .32)
+        self.title:SetTextColor(unpack(selected and gold or cream))
+        self:SetAlpha(disabled and .48 or 1)
+    end
+    b:Update(false,false)
+    return b
+end
+
+-- read(id) returns selected, disabled. The host owns all changes.
+function lib.NewChoiceCards(parent, entries, read, choose, multiple)
+    if not parent or not entriesValid(entries,"description") or type(read)~="function"
+        or type(choose)~="function" then return nil, "cards" end
+    local deck = {frame=CreateFrame("Frame",nil,parent), buttons={}}
+    for i, item in ipairs(entries) do
+        local b = action(deck.frame,"",function()
+            local on, disabled = read(item.id)
+            if not disabled and (multiple or not on) then choose(item.id, not on) end
+        end)
+        b.title:ClearAllPoints()
+        b.title:SetPoint("TOPLEFT",14,-12)
+        b.help = label(b,"GameFontHighlightSmall",item.description,14,36,100)
+        b.help:SetTextColor(.78,.76,.7)
+        deck.buttons[i] = b
+    end
+    function deck.Refresh(width)
+        local columns = width >= 164 * #entries and #entries or 1
+        local w = (width+8)/columns-8
+        local height = 66
+        for i,b in ipairs(deck.buttons) do
+            local on, disabled = read(entries[i].id)
+            b:Update(on,disabled)
+            local marker = multiple and (on and "[x]" or "[ ]") or (on and "(*)" or "( )")
+            b.title:SetWidth(w-26)
+            b.title:SetText(marker.."  "..entries[i].title)
+            local top = 20+b.title:GetStringHeight()
+            b.help:SetWidth(w-26)
+            b.help:ClearAllPoints()
+            b.help:SetPoint("TOPLEFT",14,-top)
+            height = math.max(height,top+b.help:GetStringHeight()+14)
+        end
+        for i,b in ipairs(deck.buttons) do
+            place(b,deck.frame,((i-1)%columns)*(w+8),math.floor((i-1)/columns)*(height+8),w,height)
+        end
+        local total = (#entries/columns)*(height+8)-8
+        deck.frame:SetSize(width,total)
+        return total
+    end
+    return deck
+end
+
+function lib.ProfileOptions(db, noDefaultProfiles)
+    local profiles = stub:GetLibrary("AceDBOptions-3.0",true)
+    if not profiles or not profiles.GetOptionsTable or not db or not db.GetProfiles then
+        return nil, "AceDBOptions-3.0"
+    end
+    return profiles:GetOptionsTable(db,noDefaultProfiles)
+end
+
+-- A reusable renderer for feature summaries, integration links and diagnostics.
+function lib.NewFeaturePage(entries, pins, strings)
+    if not entriesValid(entries,"description") then return nil,"features" end
+    local views = {}
+    return function(body,width,view)
+        local page = views[body]
+        if not page then
+            page = {}
+            views[body] = page
+            for i,item in ipairs(entries) do
+                local b = action(body,item.title,function()
+                    if item.run then item.run() else view.Select(item.id) end
+                end)
+                b.title:ClearAllPoints()
+                b.title:SetPoint("TOPLEFT",12,-10)
+                b.help = label(b,"GameFontHighlightSmall","",12,30,width-24)
+                page[i] = b
+            end
+            if pins then
+                local area = CreateFrame("Frame",nil,body)
+                page.about = assert(lib.NewAbout(area,width,pins,strings))
+                page.area = area
+                page.about.toggle:HookScript("OnClick",function() view.Refresh() end)
+            end
+        end
+        local y = 0
+        for i,item in ipairs(entries) do
+            local b = page[i]
+            b:Update(false,item.enabled and not item.enabled())
+            b.title:SetWidth(width-24)
+            local state = item.status and item.status()
+            b.title:SetText(item.title..(state and "   "..state or "").."   >")
+            local top = b.title:GetStringHeight()+16
+            b.help:SetWidth(width-24)
+            b.help:SetText(item.description)
+            b.help:ClearAllPoints()
+            b.help:SetPoint("TOPLEFT",12,-top)
+            local height = top+b.help:GetStringHeight()+12
+            place(b,body,0,y,width,height)
+            y = y+height+6
+        end
+        if page.about then
+            local about = page.about
+            about.title:SetWidth(width)
+            about.detail:SetWidth(width)
+            about.toggle:SetWidth(width)
+            assert(about.Refresh())
+            place(page.area,body,0,y+8,width,about.height)
+            y = y+about.height+8
+        end
+        return y
+    end
+end
+
+local paneType = "LibThatThatSettingsPane"
+local rows = "LibThatThatRowsV1"
+local function layoutRows(content, children)
+    local scroll = content.obj
+    local pane = scroll:GetUserData(paneType)
+    if not pane or pane.busy then return end
+    pane.busy = true
+    local width = math.max(150,(content.width or content:GetWidth())-8)
+    local y = 0
+    for i,widget in ipairs(children) do
+        local frame = widget.frame
+        local row = pane.lines[i]
+        if not row then
+            row = CreateFrame("Frame",nil,content)
+            row.text = label(row,"GameFontHighlight","",8,0,100)
+            row.line = rule(row,0,0,100,1)
+            pane.lines[i] = row
+        end
+        row:SetParent(content)
+        row:Show()
+        row.line:SetWidth(width)
+        row.line:SetAlpha(.32)
+        local deck = pane.cards[widget]
+        local h
+        if deck then
+            frame:Hide()
+            row.text:Hide()
+            if deck.first == widget then
+                deck.frame:SetParent(row)
+                deck.frame:ClearAllPoints()
+                deck.frame:SetPoint("TOPLEFT",0,-6)
+                deck.frame:Show()
+                h = deck.Refresh(width)+12
+            else
+                row:Hide()
+                h = 0
+            end
+        else
+            local caption = widget.label
+            local split = width >= 400 and (widget.type=="Dropdown" or widget.type=="EditBox"
+                or widget.type=="Slider") and caption and caption:GetText()
+            local w = split and math.floor(width*.46) or width-16
+            if split or (caption and pane.restore[caption]) then
+                if split and not pane.restore[caption] then pane.restore[caption]=caption:GetAlpha() end
+                if pane.restore[caption] then caption:SetAlpha(split and 0 or pane.restore[caption]) end
+            end
+            row.text:SetShown(not not split)
+            if split then
+                row.text:SetWidth(width-w-28)
+                row.text:SetText(split)
+            end
+            widget:SetWidth(w)
+            h = math.max(frame:GetHeight()+12,split and row.text:GetStringHeight()+16 or 0)
+            frame:ClearAllPoints()
+            frame:SetPoint("TOPLEFT",content,"TOPLEFT",width-w-8,-y-6)
+            frame:Show()
+            if split then
+                row.text:ClearAllPoints()
+                row.text:SetPoint("LEFT",8,0)
+                row.text:SetAlpha(widget.disabled and .5 or 1)
+            end
+        end
+        place(row,content,0,y,width,math.max(1,h))
+        y = y+h
+    end
+    pane.busy = nil
+    scroll:LayoutFinished(width,y)
+end
+
+local function registerPane(gui)
+    if gui:GetWidgetVersion(paneType) then return end
+    gui:RegisterLayout(rows,layoutRows)
+    gui:RegisterWidgetType(paneType,function()
+        local frame = CreateFrame("Frame",nil,UIParent)
+        local pane = {type=paneType,frame=frame,content=CreateFrame("Frame",nil,frame),
+            lines={},restore={},cards={},decks={}}
+        pane.content:SetAllPoints(frame)
+        function pane:OnAcquire() self.frame:Show() end
+        function pane:ReleaseChildren()
+            for caption,alpha in pairs(self.restore) do caption:SetAlpha(alpha) end
+            for _,line in ipairs(self.lines) do line:Hide() line:SetParent(self.frame) end
+            for _,deck in pairs(self.decks) do
+                deck.frame:Hide()
+                deck.first,deck.controls = nil,nil
+                for _,b in ipairs(deck.buttons) do b:SetEnabled(false) end
+            end
+            self.restore,self.cards,self.busy = {},{},nil
+            self.base.ReleaseChildren(self)
+        end
+        function pane:OnRelease()
+            self.page,self.updateHeader = nil,nil
+            self.frame:ClearAllPoints()
+            self.frame:SetParent(UIParent)
+        end
+        -- AceConfigDialog also calls Show on its own rebuild after an edit.
+        function pane:Show()
+            self.updateHeader()
+            local scroll = self.children[1]
+            if not scroll or scroll.type~="ScrollFrame" then return end
+            local items = self.page.cards
+            if items then
+                local controls = {}
+                for _,widget in ipairs(scroll.children) do
+                    local path = widget:GetUserData("path")
+                    if path and widget.GetValue then
+                        local id = path[#path]
+                        if controls[id]~=nil then controls[id]=false else controls[id]=widget end
+                    end
+                end
+                local usable = true
+                for _,item in ipairs(items) do
+                    local w = controls[item.id]
+                    local option = w and w:GetUserData("option")
+                    if not option or option.type~="toggle" or w.tristate then usable=false end
+                end
+                if usable then
+                    local deck = self.decks[#items]
+                    if not deck then
+                        local slots = {}
+                        for i,item in ipairs(items) do
+                            slots[i]={id=tostring(i),title=item.title,description=item.description}
+                        end
+                        deck = lib.NewChoiceCards(self.frame,slots,function(id)
+                            if not deck.controls then return false,true end
+                            local w = deck.controls[id]
+                            return w:GetValue(),w.disabled
+                        end,function(id,value)
+                            deck.controls[id]:Fire("OnValueChanged",value)
+                        end,true)
+                        deck.slots = slots
+                        self.decks[#items] = deck
+                    end
+                    deck.controls,deck.first = {},controls[items[1].id]
+                    for i,item in ipairs(items) do
+                        local w = controls[item.id]
+                        deck.slots[i].title = item.title
+                        deck.buttons[i].help:SetText(item.description)
+                        deck.controls[tostring(i)] = w
+                        self.cards[w] = deck
+                    end
+                end
+            end
+            scroll:SetUserData(paneType,self)
+            scroll:SetLayout(rows)
+            scroll:DoLayout()
+        end
+        return gui:RegisterAsContainer(pane)
+    end,1)
+end
+
+local function viewport(parent)
+    local scroll = CreateFrame("ScrollFrame",nil,parent,"UIPanelScrollFrameTemplate")
+    local body = CreateFrame("Frame",nil,scroll)
+    scroll:SetScrollChild(body)
+    scroll:EnableMouseWheel(true)
+    scroll:SetScript("OnMouseWheel",function(s,delta)
+        s:SetVerticalScroll(math.max(0,math.min(s:GetVerticalScrollRange(),s:GetVerticalScroll()-delta*32)))
+    end)
+    return scroll,body
+end
+
+-- Restore only an unfinished standard input at the same option path and scope.
+local function editState(container, saved)
+    for _,child in ipairs(container.children or {}) do
+        if child.type=="EditBox" and child.editbox and not child.disabled then
+            local path = child:GetUserData("path")
+            local key = path and table.concat(path,"\0")
+            if key and saved and saved.key==key then
+                child:SetText(saved.text)
+                child:SetFocus()
+                child.editbox:SetCursorPosition(saved.cursor)
+                return saved
+            elseif key and not saved and child.editbox:HasFocus() then
+                return {key=key,text=child:GetText(),cursor=child.editbox:GetCursorPosition()}
+            end
+        elseif child.children then
+            local result = editState(child,saved)
+            if result then return result end
+        end
+    end
+end
+
+local function buildWindow(host, gui, registry, dialog, view)
+    registerPane(gui)
+    local f,surface = lib.NewPanel(host.parent or UIParent,host.rgb)
+    assert(f,surface)
+    view.frame,view.surface = f,surface
+    f:Hide()
+    f:SetFrameStrata("DIALOG")
+    f:SetClampedToScreen(true)
+    f:SetMovable(true)
+    f:SetResizable(true)
+    f:SetResizeBounds(340,270)
+    f:SetPoint("CENTER")
+    f:SetSize(math.max(340,math.min(host.width or 940,UIParent:GetWidth()-32)),
+        math.max(270,math.min(host.height or 620,UIParent:GetHeight()-32)))
+    f:EnableMouse(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart",f.StartMoving)
+    f:SetScript("OnDragStop",f.StopMovingOrSizing)
+    local grip = CreateFrame("Button",nil,f)
+    grip:SetPoint("BOTTOMRIGHT",-2,2)
+    grip:SetSize(18,18)
+    grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+    grip:SetScript("OnMouseDown",function() f:StartSizing("BOTTOMRIGHT") end)
+    grip:SetScript("OnMouseUp",function() f:StopMovingOrSizing() end)
+    local icon = f:CreateTexture(nil,"ARTWORK")
+    icon:SetTexture(host.icon or "Interface\\Buttons\\UI-GroupLoot-Coin-Up")
+    place(icon,f,14,12,32,32)
+    surface.icon = icon
+    local title = label(f,"GameFontNormalLarge",host.title,56,10,220)
+    title:SetTextColor(unpack(cream))
+    local scope = label(f,"GameFontHighlightSmall","",56,33,240)
+    local divider = rule(f,1,55,100,1)
+    surface.accent = divider
+    surface.text = function(alpha)
+        title:SetAlpha(alpha)
+        scope:SetAlpha(alpha)
+    end
+    local exit = action(f,"X",function() view.Close() end)
+    exit:SetPoint("TOPRIGHT",-12,-12)
+    exit:SetSize(30,30)
+    local actions = {}
+    for _,key in ipairs({"undo","guide"}) do
+        local a = host[key]
+        if a then
+            local b = action(f,a.title,a.run)
+            actions[#actions+1] = {button=b,config=a}
+        end
+    end
+    local nav, list = viewport(f)
+    local heading = label(f,"GameFontNormalLarge","",0,0,100)
+    local hint = label(f,"GameFontHighlightSmall","",0,0,100)
+    local area = CreateFrame("Frame",nil,f)
+    local pages,order,names,links = {},{},{},{}
+    local lastGroup
+    for i,page in ipairs(host.pages) do
+        local id = page.id
+        pages[id],order[i],names[id] = page,id,page.title
+        local b = action(list,page.title,function() view.Select(id) end)
+        if page.group and page.group~=lastGroup then
+            b.group = label(list,"GameFontNormalSmall",page.group,0,0,150)
+        end
+        lastGroup = page.group
+        links[id] = b
+    end
+    local pane,picker,current,watching,pending
+    local bodies = {}
+    local function release()
+        if pane then
+            local old = pane
+            pane,view.pane = nil,nil
+            gui:Release(old)
+        end
+        if current then current.scroll:Hide() current=nil end
+    end
+    local function cleanup()
+        pending = nil
+        if watching then registry.UnregisterCallback(view,"ConfigTableChange") watching=nil end
+        release()
+        if picker then gui:Release(picker) picker=nil end
+    end
+    f:SetScript("OnHide",cleanup)
+    function view.Close()
+        f:Hide()
+        cleanup()
+    end
+    f:EnableKeyboard(true)
+    f:SetPropagateKeyboardInput(true)
+    f:SetScript("OnKeyDown",function(_,key)
+        if InCombatLockdown() then return end
+        local move = IsAltKeyDown() and (key=="UP" or key=="DOWN")
+        f:SetPropagateKeyboardInput(key~="ESCAPE" and not move)
+        if key=="ESCAPE" then view.Close()
+        elseif move then
+            for i,id in ipairs(order) do
+                if id==view.id then
+                    view.Select(order[(i-1+(key=="UP" and -1 or 1))%#order+1])
+                    return
+                end
+            end
+        end
+    end)
+    local function updateHeader()
+        scope:SetText(host.scope and host.scope() or "")
+        for _,a in ipairs(actions) do
+            a.button:Update(false,a.config.enabled and not a.config.enabled())
+        end
+    end
+    local function layout(page)
+        local w,h = f:GetWidth(),f:GetHeight()
+        local compact = w<580 or h<410
+        local x,y = compact and 16 or 206,compact and 104 or 72
+        local right = 50
+        for _,a in ipairs(actions) do
+            local width = math.max(56,a.button.title:GetStringWidth()+25)
+            right = right+width
+            place(a.button,f,w-right,12,width,30)
+            right = right+6
+        end
+        title:SetWidth(math.max(60,w-right-56))
+        scope:SetWidth(math.max(60,w-right-56))
+        updateHeader()
+        divider:SetWidth(w-2)
+        nav:SetShown(not compact)
+        if compact then
+            if not picker then
+                picker = gui:Create("Dropdown")
+                picker.frame:SetParent(f)
+                picker:SetList(names,order)
+                picker:SetCallback("OnValueChanged",function(_,_,id) view.Select(id) end)
+            end
+            picker:SetWidth(w-32)
+            picker.frame:ClearAllPoints()
+            picker.frame:SetPoint("TOPLEFT",f,"TOPLEFT",16,-60)
+            picker:SetValue(page.id)
+            picker.frame:Show()
+        else
+            if picker then picker.frame:Hide() end
+            place(nav,f,10,66,158,h-84)
+            local top,selectedTop,selectedBottom = 0
+            for _,p in ipairs(host.pages) do
+                local b = links[p.id]
+                if b.group then
+                    b.group:ClearAllPoints()
+                    b.group:SetPoint("TOPLEFT",10,-top-10)
+                    top = top+18+b.group:GetStringHeight()
+                end
+                local indent = p.sub and 14 or 0
+                b:Update(p==page,false)
+                b.title:SetText((p==page and ">  " or "")..p.title)
+                local bh = math.max(32,b.title:GetStringHeight()+12)
+                place(b,list,indent,top,158-indent,bh)
+                if p==page then selectedTop,selectedBottom=top,top+bh end
+                top = top+bh+2
+            end
+            list:SetSize(158,top)
+            local offset = math.min(nav:GetVerticalScroll(),selectedTop)
+            nav:SetVerticalScroll(math.max(0,offset,selectedBottom-nav:GetHeight()))
+        end
+        local width = w-x-18
+        heading:ClearAllPoints()
+        heading:SetPoint("TOPLEFT",x,-y)
+        heading:SetWidth(width)
+        heading:SetText(page.title)
+        y = y+heading:GetStringHeight()+8
+        hint:ClearAllPoints()
+        hint:SetPoint("TOPLEFT",x,-y)
+        hint:SetWidth(width)
+        hint:SetText(page.help or "")
+        if page.help then y = y+hint:GetStringHeight()+8 end
+        place(area,f,x,y,width,math.max(50,h-y-20))
+        return width
+    end
+    local function render(page,resize)
+        local previous = scope:GetText()
+        local w = layout(page)
+        if page.render then
+            if not bodies[page] then
+                local scroll,body = viewport(area)
+                bodies[page] = {scroll=scroll,body=body}
+            end
+            current = bodies[page]
+            local s,body = current.scroll,current.body
+            local offset = s:GetVerticalScroll()
+            place(s,area,0,0,w-26,area:GetHeight())
+            s:Show()
+            body:SetWidth(w-26)
+            local height = page.render(body,w-26,view)
+            assert(atLeast(height,0),"page height")
+            body:SetHeight(math.max(1,height))
+            s:SetVerticalScroll(math.max(0,math.min(offset,height-area:GetHeight())))
+        else
+            if not pane then
+                pane = gui:Create(paneType)
+                view.pane = pane
+                pane.frame:SetParent(area)
+                pane.frame:SetAllPoints(area)
+                pane.page,pane.updateHeader = page,updateHeader
+            end
+            if resize then pane:DoLayout() return end
+            local editing = previous==scope:GetText() and editState(pane)
+            dialog:Open(host.app,pane,unpack(page.path or {page.id}))
+            if editing then editState(pane,editing) end
+        end
+    end
+    local function failed(id,reason)
+        view.Close()
+        if host.fallback then host.fallback(id,reason) end
+        return nil,reason
+    end
+    local function selectPage(id,page)
+        pending = nil
+        if id~=view.id then release() end
+        if not InCombatLockdown() then f:SetPropagateKeyboardInput(true) end
+        view.id = id
+        f:Show()
+        if not watching then
+            registry.RegisterCallback(view,"ConfigTableChange",function(_,app)
+                if app~=host.app or pending then return end
+                local token = {}
+                pending = token
+                C_Timer.After(0,function() if pending==token then view.Refresh() end end)
+            end)
+            watching=true
+        end
+        render(page)
+    end
+    function view.Select(id)
+        local page = pages[id]
+        if not page or page.legacy then return failed(id,"legacy page") end
+        local ok,reason = pcall(selectPage,id,page)
+        if not ok then return failed(id,reason) end
+        return true
+    end
+    function view.Open(id) return view.Select(id or view.id or order[1]) end
+    function view.Refresh()
+        if f:IsShown() then return view.Select(view.id) end
+    end
+    f:SetScript("OnSizeChanged",function()
+        if f:IsShown() and view.id then
+            local ok,reason = pcall(render,pages[view.id],true)
+            if not ok then failed(view.id,reason) end
+        end
+    end)
+end
+
+function lib.NewSettingsWindow(host)
+    if type(host)~="table" or not validText(host.app) or not validText(host.title)
+        or not entriesValid(host.pages) then return nil,"settings" end
+    for _,key in ipairs({"guide","undo"}) do
+        local a = host[key]
+        if a and (type(a)~="table" or not validText(a.title) or type(a.run)~="function"
+            or (a.enabled and type(a.enabled)~="function")) then return nil,key end
+    end
+    if host.fallback and type(host.fallback)~="function" then return nil,"fallback" end
+    local gui = stub:GetLibrary("AceGUI-3.0",true)
+    local registry = stub:GetLibrary("AceConfigRegistry-3.0",true)
+    local dialog = stub:GetLibrary("AceConfigDialog-3.0",true)
+    if not gui or not gui.RegisterAsContainer or not registry or not registry.GetOptionsTable or not registry.RegisterCallback
+        or not registry.UnregisterCallback or not dialog or not dialog.Open then return nil,"Ace3" end
+    for _,page in ipairs(host.pages) do
+        if page.path and type(page.path)~="table" then return nil,"path" end
+        for _,key in ipairs(page.path or {}) do if not validText(key) then return nil,"path" end end
+        if page.render and type(page.render)~="function" then return nil,"render" end
+        if page.cards and not entriesValid(page.cards,"description") then return nil,"cards" end
+        if not page.render and not page.legacy and not registry:GetOptionsTable(host.app) then
+            return nil,"unregistered app"
+        end
+    end
+    local view = {}
+    local ok,reason = pcall(buildWindow,host,gui,registry,dialog,view)
+    if not ok then
+        if view.frame then view.frame:Hide() end
+        return nil,reason
+    end
     return view
 end

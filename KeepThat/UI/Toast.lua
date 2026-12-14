@@ -103,12 +103,18 @@ Toast.WIDTH, Toast.HEIGHT = (ns.Presentation or {}).width or 280, (ns.Presentati
 Toast.FADE_IN = 0.3
 
 local function buildFrame(create, parent, strata)
-    local f = create("Frame", nil, parent)
+    local f, layers
+    if ns.Libraries then f, layers = ns.Libraries.Call("NewPanel", parent, { 0, 0, 0 }) end
+    if not f or type(layers) ~= "table" or not layers.fill then
+        f = create("Frame", nil, parent)
+        local bg = f:CreateTexture(nil, "BACKGROUND")
+        bg:SetAllPoints()
+        bg:SetColorTexture(0, 0, 0, 1)
+        layers = { fill = bg }
+    end
+    local bg = layers.fill
     f:SetSize(Toast.WIDTH, Toast.HEIGHT)
     f:SetFrameStrata(strata)
-    local bg = f:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints()
-    bg:SetColorTexture(0, 0, 0, 1)              -- pure black (OLED-safe); dimmed by the toast opacity
     local accent = f:CreateTexture(nil, "BORDER")
     accent:SetSize(2, 24)
     accent:SetPoint("LEFT", 3, 0)
@@ -128,8 +134,8 @@ local function buildFrame(create, parent, strata)
     sub:SetJustifyH("LEFT")
     sub:SetWordWrap(true)
     sub:SetTextColor(0.667, 0.667, 0.667)
-    local layers = { fill = bg, accent = accent, icon = icon,
-        text = function(a) title:SetAlpha(a); sub:SetAlpha(a) end }
+    layers.accent, layers.icon = accent, icon
+    layers.text = function(a) title:SetAlpha(a); sub:SetAlpha(a) end
     local function style()
         local p = profile()
         local bgAlpha = p.toastBackgroundOpacity
@@ -137,6 +143,7 @@ local function buildFrame(create, parent, strata)
         local ink = p.toastTextOpacity
         if ink == nil then ink = p.toastOpacity or 1 end
         if not (ns.Libraries and ns.Libraries.Call("ApplySurface", layers, bgAlpha, ink, ink)) then
+            if layers.edge then layers.edge(bgAlpha, bgAlpha > 0) end
             bg:SetAlpha(bgAlpha); accent:SetAlpha(bgAlpha)
             if bgAlpha == 0 then bg:Hide(); accent:Hide() else bg:Show(); accent:Show() end
             icon:SetAlpha(ink); layers.text(ink)

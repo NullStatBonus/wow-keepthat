@@ -52,7 +52,7 @@ sections:
     action:
       kind: manual
       text: CheckThat reads the KeepThat version.
-    expect: The KeepThat version is 0.8.0 or newer.
+    expect: The KeepThat version is 0.9.0 or newer.
     verify:
     - assertions
     call:
@@ -65,14 +65,14 @@ sections:
       addon: KeepThat
       key: entry.version
       op: ge
-      value: 800
-      label: KeepThat is 0.8.0 or newer
+      value: 900
+      label: KeepThat is 0.9.0 or newer
     - kind: log
       source: debug
       contains: '[checkthat] entries registered:'
       scope: session
       diagnostic: true
-    notes: The entry returns major*10000 + minor*100 + patch, so 0.8.0 is 800.
+    notes: The entry returns major*10000 + minor*100 + patch, so 0.9.0 is 900.
   - id: kt.s22.2
     title: Debug log on
     action:
@@ -273,11 +273,11 @@ sections:
       - /kt
       - /reload
     expect:
-    - Home shows the settings scope and the selected material categories.
+    - The title shows the settings scope.
+    - Home shows checked cards for selected categories.
     - Materials shows a color key.
     - About lists the embedded and active versions.
-    - Text wraps without covering a control.
-    - Every control is reachable by scrolling.
+    - Wrapped text stays below the fixed page heading.
     - Press Pass.
     verify:
     - player
@@ -311,6 +311,21 @@ sections:
     - The list fits beside the merchant when there is space.
     - The Buyback tab shows marked items or an empty list message.
     - The merchant controls remain usable.
+    - Press Pass.
+    verify:
+    - player
+  - id: kt.s7.5
+    title: Compact settings
+    action:
+      kind: manual
+      text:
+      - Make the KeepThat window narrow.
+      - Press Alt+Down.
+      - Widen the window.
+    expect:
+    - A page menu replaces the sidebar in the narrow window.
+    - The menu shows the next page after Alt+Down.
+    - The wide sidebar marks that page with an arrow and a stripe.
     - Press Pass.
     verify:
     - player

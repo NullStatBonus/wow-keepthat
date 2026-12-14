@@ -18,7 +18,7 @@ KeepThat SHALL show profile scope, help and selected choices in the settings tre
 - **THEN** the tree identifies category colors and the tooltip shows the reason before expanded details
 
 ### Requirement: Shared helpers and diagnostics
-KeepThat SHALL bundle verified LibThatThat minor 4, show current library versions on About and in reports and retain native fallbacks.
+KeepThat SHALL bundle verified LibThatThat minor 5, show current library versions on About and in reports and retain native fallbacks.
 
 #### Scenario: Provider changes
 - **WHEN** another provider upgrades the active minor
@@ -49,3 +49,18 @@ KeepThat SHALL optionally show protected stacks and buyback reminders on Merchan
 #### Scenario: Docking
 - **WHEN** another companion shares the host or available space changes
 - **THEN** panels share available edges or cycle, and the merchant remains usable without space for a panel
+
+### Requirement: Standalone Ace3 settings
+KeepThat SHALL open the six registered pages in a shared settings window with live scope and independent category cards without changing saved values during rendering.
+
+#### Scenario: Category edit
+- **WHEN** a player selects either card
+- **THEN** its existing toggle setter runs once and the other value is preserved
+
+#### Scenario: Materials
+- **WHEN** the registered tree changes
+- **THEN** Materials uses the current profession and item groups and retains compatible search and selection state
+
+#### Scenario: Original dialog
+- **WHEN** a deep link requires global selection or the shared renderer is unavailable
+- **THEN** only the original dialog opens with the requested destination

@@ -1,29 +1,8 @@
 -- covers: UI/MerchantCompanion.lua, Core/Adapter_Merchant.lua
 local ct = ...
 
--- The CI toolkit predates numeric geometry and scroll positions. Use the client's
--- own methods when available. The library still performs all placement and clamping.
-local function geometry()
-    if type(UIParent:GetRight()) == "number" then return end
-    UIParent.GetRight = function() return 1440 end
-    UIParent.GetTop = function() return 900 end
-    UIParent.GetEffectiveScale = function() return 1 end
-    local create = CreateFrame
-    CreateFrame = function(...)
-        local f, h, offset = create(...), 0, 0
-        f.GetEffectiveScale = UIParent.GetEffectiveScale
-        f.SetHeight = function(_, v) h = v end
-        f.SetSize = function(_, _, v) h = v end
-        f.GetHeight = function() return h end
-        f.GetVerticalScroll = function() return offset end
-        f.SetVerticalScroll = function(_, v) offset = v end
-        return f
-    end
-end
-
 for _, first in ipairs({ true, false }) do
     ct.test(first and "merchant companion docks first" or "merchant companion docks second", function(ctx)
-        geometry()
         local ns, host = ctx.ns, CreateFrame("Frame", nil, UIParent)
         local screen = UIParent:GetRight()
         local function space(left, right, height)
@@ -60,6 +39,9 @@ for _, first in ipairs({ true, false }) do
         ctx.eq(panel.side, first and "RIGHT" or "LEFT")
         ctx.eq(panel.frame:GetHeight(), 360)
         ctx.eq(panel.content:GetHeight(), 20*32, "one row per protected stack")
+        ctx.ok(panel.SetBackground(0))
+        ctx.ok(panel.title:IsShown() and panel.scroll:IsShown(), "zero background preserves title and list")
+        panel.SetBackground(0.8)
         panel.scroll:SetVerticalScroll(64)
         C.Refresh()
         ctx.eq(panel.scroll:GetVerticalScroll(), 64, "refresh retains offset")

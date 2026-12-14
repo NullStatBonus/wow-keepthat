@@ -37,7 +37,7 @@ requirements:
     probe: addon-loaded
     name: DFLProfessionJournal
 offline:
-  level: 7
+  level: 9
   toc: KeepThat/KeepThat_Vanilla.toc
   tocs:
     era: KeepThat/KeepThat_Vanilla.toc
@@ -55,7 +55,7 @@ offline:
       addon: KeepThat
       entry: version
     returns:
-    - 800
+    - 900
   - label: Arcanite Bar is an endgame Blacksmithing and Engineering material
     call:
       addon: KeepThat
@@ -114,9 +114,9 @@ sections:
       addon: KeepThat
       key: entry.version
       op: ge
-      value: 800
-      label: KeepThat is 0.8.0 or newer
-    notes: The entry returns major*10000 + minor*100 + patch, so 0.8.0 is 800.
+      value: 900
+      label: KeepThat is 0.9.0 or newer
+    notes: The entry returns major*10000 + minor*100 + patch, so 0.9.0 is 900.
   - id: kt.s1.2
     title: Debug log on and reload
     action:
@@ -131,6 +131,8 @@ sections:
     expect:
     - The game reloads.
     - No error window appears.
+    - Press Pass.
+    notes: The player checks for an error window during reload.
     verify:
     - player
     - assertions

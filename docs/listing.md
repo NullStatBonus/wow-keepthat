@@ -85,7 +85,7 @@ When your bags and bank fill up with ore, herbs, leather, cloth, and elemental d
 
 If any optional addon is missing or changes, KeepThat turns off only that integration and keeps working with no errors. (Integrations are not yet available on Classic Era; Blizzard bags and bank tinting still work there.)
 
-**Try it out:** Type `/kt` to open settings, `/kt demo` to preview sample toasts, tooltips, and bag tints without touching your real settings, or `/kt help` to see all commands.
+**Try it out:** Type `/kt` to open the resizable settings window with your active profile in the title, `/kt demo` to preview sample toasts, tooltips, and bag tints without touching your real settings, or `/kt help` to see all commands.
 
 **Good to know**
 

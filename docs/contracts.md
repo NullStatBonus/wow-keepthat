@@ -12,7 +12,7 @@ The shared diagnostic window takes plain report text and a localized hint. Openi
 
 The guide stores completion in `KeepThatDB.global.guideComplete` only on Finish. Practice controls use a copy of the active category choices. The profile flag `merchantCompanion` defaults to false. The debug report includes both values.
 
-LibStub keeps the first copy at equal minor. KeepThat checks the active minor 4 or later for each helper and checks the scrollable panel for `SetContentHeight`. Both companions use Blizzard’s `MerchantFrame` as host. An older visible `SellThatMerchant` frame takes precedence over the KeepThat list.
+LibStub keeps the first copy at equal minor. KeepThat checks for each helper at runtime. The standalone settings window and panel helpers first ship in minor 5. KeepThat retains minor 4 support for the guide and merchant window and checks the scrollable panel for `SetContentHeight`. Both companions use Blizzard’s `MerchantFrame` as host. An older visible `SellThatMerchant` frame takes precedence over the KeepThat list.
 
 Classic Era and Forever merchant UI source uses `GetNumBuybackItems()`, `GetBuybackItemLink(index)` and the fourth return of `GetBuybackItemInfo(index)` for quantity. KeepThat checks each bag or buyback stack with the same keep decision. Missing data makes the list incomplete. Live client behavior remains unverified.
 
@@ -240,7 +240,9 @@ Lock blocks drag, Move, direct anchor save and Reset position. Unlock explicitly
 
 Tooltip preview refinement: choose a random item from the active catalog/routes union. Classify it through the plain model with a private hypothetical skill map at the start of its real route, both categories enabled and no integration callbacks. Native SetItemByID (SetHyperlink fallback) provides item content; uncached items show a catalog name and retry on cache arrival. Live and preview share `Tooltip.Draw`, including per-row ink. Only preview supplies a dummy bag count of 12 and a sample-data footer. The private tooltip is excluded from production hooks to prevent duplicate real classifications.
 
-Compact settings sizing: AceConfigDialog `SetDefaultSize` sets the initial standalone window to 720×560 (bundled default was 700×500). Normal Ace flow/scrolling and user resizing remain available. Appearance sliders and longer action buttons use 1.5 standard control widths; tint-location checkboxes use half width so the three short labels share a row. This uses the bundled AceConfigDialog width contract and does not change Blizzard’s host settings window or any shared library. CVN dimensions were not measured in this repository-only pass.
+LibThatThat minor 5 builds the standalone window once after registry setup. The active scope comes from `Presentation.Scope`. AceConfigDialog owns dispatch, validation and confirmation. Its `confirm` string names a handler method, so the profile switch uses `confirm = true` and localized `confirmText`. Hiding the original AceGUI frame closes it immediately. Dialog’s deferred Close can otherwise dismiss a newly opened deep link.
+
+The shared Materials pane puts search controls under `materials.browse` so the Ace tree can fill the pane. Profession and item paths, callbacks and scroll state remain in AceConfigDialog. Journal changes invalidate both layouts. Global tree selection for `/kt find` uses the original 720×560 dialog. Blizzard categories contain launchers only.
 
 ## Cross-character stock: how Syndicator reads bags, bank and mail (read 2026-11-16)
 
@@ -421,8 +423,8 @@ Wording is fixed: a reword is a plan change (`plans/keepthat*.yaml`). `ct lines 
 ### Fake client limits (installed CheckThat skills 1.1.1, 2026-11-30)
 
 - `ct offline` follows `embeds.xml` and accepts `covers:`: AceAddon, AceDB and the Gate start, and the plan's 7 offline steps pass as written.
-- `ct offline` reads `offline.toc` and `offline.tocs` as paths from the repository root (`KeepThat/KeepThat_Vanilla.toc`), so run it with `--addons .`; the block works in any clone. It declares level 7 and passes on both clients (`make plan`).
-- The fake client reads the TOC version, so the `version` entry returns 800 for 0.8.0 there; the offline step expects that value.
+- `ct offline` reads `offline.toc` and `offline.tocs` as paths from the repository root (`KeepThat/KeepThat_Vanilla.toc`), so run it with `--addons .`; the block works in any clone. It declares level 9 and passes on both clients (`make plan`).
+- The fake client reads the TOC version, so the `version` entry returns 900 for 0.9.0 there; the offline step expects that value.
 - `ct replay-flow` needs no hooks file: it writes the lines and facts each step expects itself ("evidence assumed": 5, 7, 5 and 4 to 11 checks in the four plans). It proves the plan flow, not that KeepThat writes them; `ct lines --addon-src KeepThat` proves that (5, 7, 6 and 14 found, 0 missing).
 - `ct test` (toolkit 1.1.2, 2026-12-03) has no working `Settings` categories, so `AddToBlizOptions` fails and the Options starter stops there (NullStatBonus/wow-checkthat#361). `tests/test_smoke.lua` runs that starter to its end.
 - `GameTooltip:RefreshData` does nothing in `ct test` on Forever, so the Shift redraw is tested there with a fake tooltip only (NullStatBonus/wow-checkthat#362).
