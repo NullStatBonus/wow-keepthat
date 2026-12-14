@@ -183,6 +183,7 @@ function A.ShowSampleTooltip(itemID, fallbackName, render)
         end
         if not sampleTooltip then return end
         sampleTooltip:SetOwner(A.Resolve("UIParent"), "ANCHOR_CURSOR")
+        sampleTooltip:SetFrameStrata("TOOLTIP")
         local function draw()
             sampleTooltip:ClearLines()
             -- Preserve native item name/quality, item description and vendor information when cached.

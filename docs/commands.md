@@ -15,7 +15,7 @@ This page lists every `/kt` slash command and every public setting key supported
 | Command | What it does |
 | --- | --- |
 | `/kt` | Opens the settings on the Home page. |
-| `/kt settings [page]` | Opens Home, Materials, Integrations, Appearance, Advanced or About; page names are case insensitive. |
+| `/kt settings [page]` | Opens Home, Materials, Integrations, Appearance, Profiles, Advanced or About; page names are case insensitive. |
 | `/kt find <name>` | Finds materials by client or English name; one match opens its page, several open Materials filtered to the name. |
 | `/kt demo` | Previews three sample loot toasts, a sample tooltip and a tint sample even with features off. Repeating replaces samples; real loot state stays separate. |
 | `/kt preview [kind]` | Lists preview kinds, or shows one sample toast, tooltip, tint or copy box. |

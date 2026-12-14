@@ -57,12 +57,16 @@ local function gap(group, key)
     return add(group, key, { type = "description", fontSize = "small", width = "full", name = " " })
 end
 
+local function sharedOpen()
+    return Options.window and Options.window.frame:IsShown() or false
+end
+
 local function scope(group)
-    note(group, "scope", function() return grey(ns.Presentation.Scope()) end)
+    note(group, "scope", function() return grey(ns.Presentation.Scope()) end, sharedOpen)
 end
 
 local function introduction(group, heading, purpose)
-    add(group, "pageTitle", { type = "description", width = "full", fontSize = "large", name = neutral(heading) })
+    add(group, "pageTitle", { type = "description", width = "full", fontSize = "large", name = neutral(heading), hidden = sharedOpen })
     scope(group)
     text(group, "intro", purpose)
     gap(group, "introGap")
@@ -148,12 +152,6 @@ local LOCATION_NAMES = { bags = L["Bags"], bank = L["Bank"], merchant = L["Merch
 function Options.Home(order)
     local g = page(L["Home"], order)
     introduction(g, L["Choose what to keep"], L["Choose materials to keep and where to show marks. KeepThat does not sell or move items."])
-    add(g, "guide", { type = "execute", width = 1.5,
-        name = function()
-            local db = ns.addon and ns.addon.db
-            return db and db.global and db.global.guideComplete and L["Replay guide"] or L["Start guide"]
-        end,
-        func = function() ns.Guide.Open() end })
     note(g, "noCategories", grey(L["No materials are marked. Turn on a category below."]),
         function() return profile().endgame or profile().leveling end)
     note(g, "noSurfaces", grey(L["All displays are off. Select a display below or review items in Materials."]),
@@ -195,19 +193,6 @@ function Options.Home(order)
         set = function(_, key, value) profile().locations[key] = value and true or false; changed() end,
     })
     note(g, "locationHelp", grey(L["Turn on Icon tint to change locations. Saved choices stay the same."]), function() return profile().mask end)
-    gap(g, "merchantGap")
-    add(g, "merchantCompanion", { type = "toggle", width = "full", name = L["Merchant companion"],
-        descStyle = "inline", desc = grey(L["Show protected bag stacks and buyback reminders beside the merchant. This list cannot sell or buy items."]),
-        get = function() return profile().merchantCompanion end,
-        set = function(_, value)
-            profile().merchantCompanion = value
-            changed()
-            if value then ns.MerchantCompanion.Refresh(true) end
-        end })
-    add(g, "showCompanion", { type = "execute", width = 1.5, name = L["Reopen merchant list"],
-        hidden = function() return not profile().merchantCompanion end,
-        disabled = function() return not ns.Adapter.MerchantHost() end,
-        func = function() ns.MerchantCompanion.Refresh(true) end })
     gap(g, "nextGap")
     text(g, "next", L["Review items in Materials. Set colors, size and position in Appearance."])
     return g
@@ -235,10 +220,10 @@ function Options.Appearance(order)
     note(g, "toastHelp", grey(L["Loot toast is off. Turn it on in Home to change opacity, scale and sound. You can still preview the toast."]), function() return profile().toast end)
     local function control(id, key, label)
         local e = ns.Presentation.keys[key]
-        add(g, id, { type = e.type == "boolean" and "toggle" or "range", width = e.type == "boolean" and "full" or 1.5, name = label,
-            min = e.min, max = e.max, step = e.type == "integer" and 1 or nil,
-            disabled = function() return e.type ~= "boolean" and not profile().toast end,
-            get = e.get, set = function(_, v) ns.Presentation.Set(key, e.type == "boolean" and (v and "on" or "off") or v) end })
+        add(g, id, { type = "range", width = 1.5, name = label,
+            min = e.min, max = e.max, step = 1,
+            disabled = function() return not profile().toast end,
+            get = e.get, set = function(_, v) ns.Presentation.Set(key, v) end })
     end
     control("backgroundOpacity", "appearance.toast.background-opacity", L["Background opacity"])
     control("textOpacity", "appearance.toast.text-opacity", L["Text and icon opacity"])
@@ -275,33 +260,29 @@ function Options.Appearance(order)
         sorting = { "Master", "SFX" },
         get = function() return channel() == "SFX" and "SFX" or "Master" end,
         set = function(_, v) profile().toastSoundChannel = v; changed() end })
-    gap(g, "previewGap")
-    add(g, "h_preview", { type = "header", name = L["Preview without changing your settings"] })
-    note(g, "previewHelp", grey(L["Samples do not change settings. The tooltip uses a random material with sample skills and counts. Hold Shift for details."]))
-    add(g, "preview", { type = "execute", name = L["Preview loot toast"], func = function() ns.Toast.Demo(1) end })
-    add(g, "previewTooltip", { type = "execute", name = L["Preview item tooltip"], func = function() ns.Tooltip.Preview() end })
-    add(g, "previewTint", { type = "execute", name = L["Preview icon tint"], func = function() ns.Adapter.ShowTintSample(profile()) end })
-    gap(g, "positionGap")
-    add(g, "h_position", { type = "header", name = L["Toast position"] })
-    note(g, "positionHelp", function()
-        if profile().toastLocked then return grey(L["Position is locked. Clear Lock position to move or reset it."]) end
-        if ns.Toast and ns.Toast.move then return grey(L["Move is active. Drag the sample. Select Done to save. Select Cancel or press Escape to discard changes."]) end
-        return grey(L["Select Move to place the newest toast. Older toasts appear above it."])
-    end)
-    control("locked", "appearance.toast.locked", L["Lock position"])
-    note(g, "lockHelp", grey(L["Lock position prevents dragging and resetting the toast."]))
-    add(g, "toastMove", { type = "execute", name = L["Move"],
-        desc = L["Unlock Lock position before moving. Drag, then choose Done or Cancel."],
-        disabled = function() return profile().toastLocked end,
-        func = function() ns.Toast.ShowMover() end })
-    add(g, "done", { type = "execute", name = L["Done"], disabled = function() return not ns.Toast.move end,
-        func = function() ns.Toast.DoneMove() end })
-    add(g, "cancel", { type = "execute", name = L["Cancel"], disabled = function() return not ns.Toast.move end,
-        func = function() ns.Toast.CancelMove() end })
-    add(g, "toastReset", { type = "execute", name = L["Reset position"],
-        desc = L["Unlock Lock position before resetting the anchor."],
-        disabled = function() return profile().toastLocked end, func = function() ns.Toast.ResetPosition() end })
-    note(g, "resetHelp", grey(L["Reset position moves the newest toast back to the top center. Your colors and scale stay the same."]))
+    local previews = add(g, "previews", { type = "group", inline = true, name = L["Preview"], args = {} })
+    add(previews, "toast", { type = "execute", name = L["Loot toast"], width = 0.8, func = function() ns.Toast.Demo(1) end })
+    add(previews, "tooltip", { type = "execute", name = L["Item tooltip"], width = 0.8,
+        desc = L["Hold Shift for sample skills and counts."], func = function() ns.Tooltip.Preview() end })
+    add(previews, "tint", { type = "execute", name = L["Icon tint"], width = 0.8, func = function() ns.Adapter.ShowTintSample(profile()) end })
+
+    local position = add(g, "position", { type = "group", inline = true, name = L["Toast position"], args = {} })
+    local function moving() return ns.Toast and ns.Toast.move ~= nil end
+    local function idle() return not moving() end
+    local function locked() return profile().toastLocked end
+    add(position, "locked", { type = "toggle", name = L["Lock position"], hidden = moving,
+        get = locked, set = function(_, value) ns.Presentation.Set("appearance.toast.locked", value and "on" or "off") end })
+    add(position, "move", { type = "execute", name = L["Move"], width = 0.6,
+        hidden = moving, disabled = locked, func = function() ns.Toast.ShowMover() end })
+    add(position, "reset", { type = "execute", name = L["Reset position"], width = 0.9,
+        desc = L["Move the newest toast back to the top center. Keep colors and scale."],
+        hidden = moving, disabled = locked, func = function() ns.Toast.ResetPosition() end })
+    add(position, "done", { type = "execute", name = L["Done"], width = 0.6, hidden = idle, func = function() ns.Toast.DoneMove() end })
+    add(position, "cancel", { type = "execute", name = L["Cancel"], width = 0.6, hidden = idle, func = function() ns.Toast.CancelMove() end })
+    note(position, "help", function()
+        if locked() then return grey(L["Clear Lock position to move or reset the toast."]) end
+        return grey(L["Drag the sample. Select Done to save or Cancel to discard the change."])
+    end, function() return not locked() and idle() end)
     return g
 end
 
@@ -681,8 +662,11 @@ local function materialNode(profession, id, flags, name, order)
 end
 
 local function sortedMaterials(entries, catalog)
+    -- Read localized names once per sort. The item cache can change between calls.
+    local names = {}
+    for _, id in ipairs(entries) do names[id] = itemName(catalog, id):lower() end
     table.sort(entries, function(a, b)
-        local na, nb = itemName(catalog, a):lower(), itemName(catalog, b):lower()
+        local na, nb = names[a], names[b]
         if na ~= nb then return na < nb end
         return a < b
     end)
@@ -718,7 +702,7 @@ local function professionNode(profession, items, catalog, order)
     g.args.title = { type = "description", fontSize = "large", width = "full", order = 0.1,
         name = neutral(ns.Wording.Display(profession)) }
     g.args.scope = { type = "description", fontSize = "small", width = "full", order = 0.11,
-        name = function() return grey(ns.Presentation.Scope()) end }
+        name = function() return grey(ns.Presentation.Scope()) end, hidden = sharedOpen }
     g.args.legend = { type = "description", fontSize = "small", width = "full", order = 0.14,
         name = legend }
     g.args.context = { type = "description", fontSize = "medium", width = "full", order = 0.12,
@@ -868,6 +852,7 @@ end
 -- /kt find with several matches: Materials filtered to the query, with only the professions that
 -- have a visible match expanded (in the tree's open-node table, see CollapseMaterials).
 function Options.OpenSearch(query, found)
+    Options.Close()
     searches.all = query or ""
     Options.NotifyChange()
     local dialog = LibStub("AceConfigDialog-3.0")
@@ -886,6 +871,7 @@ function Options.OpenSearch(query, found)
 end
 
 function Options.OpenMaterial(result)
+    Options.Close()
     searches.all = ""
     Options.NotifyChange()
     local dialog = LibStub("AceConfigDialog-3.0")
@@ -900,7 +886,7 @@ end
 function Options.Materials(order)
     local g = page(L["Materials"], order)
     g.childGroups = "tree"
-    add(g, "title", { type = "description", fontSize = "large", width = "full", name = L["Materials"] })
+    add(g, "title", { type = "description", fontSize = "large", width = "full", name = L["Materials"], hidden = sharedOpen })
     scope(g)
     text(g, "about", L["Select a profession, then an item. Review its uses, recipes, required amounts and your stock."])
     note(g, "help", grey(L["Choose a profession, then a material. The list follows your selections on Home."]))
@@ -982,10 +968,7 @@ function Options.Integrations(order)
     introduction(g, L["Connect your other addons"], L["Select optional addon support. Each row shows its function and status."])
     if ns.client == "era" then
         text(g, "era", L["Integrations are not yet available on Classic Era."])
-    else
-        note(g, "optionalHelp", grey(L["A selected checkbox permits support. Read the status to see if the addon is available."]))
     end
-    gap(g, "g0")
     local descriptions = {
         baganator = L["Tints bag and bank icons. Turn on Icon tint and select locations in Home."],
         bagnon = L["Tints bag and bank icons. Turn on Icon tint and select locations in Home."],
@@ -995,17 +978,19 @@ function Options.Integrations(order)
     }
     for i, row in ipairs(Options.INTEGRATIONS) do
         local key = row.key
+        if i == 1 then add(g, "bags", { type = "header", name = L["Bags and bank"] })
+        elseif key == "auctionator" then add(g, "crafting", { type = "header", name = L["Shopping and professions"] }) end
         add(g, "use_" .. key, {
-            type = "toggle", width = "full", name = row.name,
+            type = "toggle", width = "full", name = row.name, descStyle = "inline",
+            desc = function()
+                local purpose = grey(descriptions[key])
+                if ns.client == "era" then return purpose end
+                return L["%s  ·  %s"]:format(purpose, Options.StatusLine(key))
+            end,
             disabled = function() return ns.client == "era" end,
             get = function() return profile().integrations[key] end,
             set = function(_, value) profile().integrations[key] = value and true or false; changed() end,
         })
-        note(g, "help_" .. key, grey(descriptions[key]))
-        if ns.client ~= "era" then
-            add(g, "status_" .. key, { type = "description", fontSize = "small", width = "full",
-                name = function() return Options.StatusLine(key) end })
-        end
         if key == "auctionator" then
             -- Spec settings, "Estimate leveling cost setting": off by default; one setting for the page and the tooltip.
             -- It sits in an inline box under the Auctionator row so it reads as part of that integration.
@@ -1037,21 +1022,25 @@ function Options.Integrations(order)
                 hidden = function() return reason() == nil end,
                 name = function() return grey(reason() or "") end })
         end
-        if i < #Options.INTEGRATIONS then gap(g, "g" .. i) end
     end
     return g
 end
 
----- Advanced -------------------------------------------------------------------------------------
+---- Profiles and diagnostics -------------------------------------------------------------------------------------
 
 local function db() return ns.addon and ns.addon.db end
 
 function Options.CharacterProfileOn()
     local d = db()
-    return d ~= nil and d:GetCurrentProfile() ~= "Default"
+    return d ~= nil and d.keys and d:GetCurrentProfile() == d.keys.char or false
+end
+
+local function testing()
+    return ns.TestSettings and ns.TestSettings.State() == "on" or false
 end
 
 function Options.SetCharacterProfile(on)
+    if testing() then return end
     local d = db()
     if not d then return end
     if ns.Toast then ns.Toast.CancelMove() end
@@ -1059,20 +1048,58 @@ function Options.SetCharacterProfile(on)
     changed()
 end
 
-function Options.Advanced(order)
-    local g = page(L["Advanced"], order)
-    introduction(g, L["Settings scope and troubleshooting"], L["Set the settings scope or collect a problem report. Set features in Home."])
-    add(g, "h_profile", { type = "header", name = L["Profile"] })
+-- AceDBOptions shares its definitions across addons. Wrap only our own controls.
+local aceProfiles
+function Options.Profiles(order)
+    local g = page(L["Profiles"], order)
+    if testing() then
+        text(g, "testing", L["Profile changes are unavailable while test settings are on."])
+        return g
+    end
+    if aceProfiles then return aceProfiles end
+    local source = ns.Libraries and ns.Libraries.Call and ns.Libraries.Call("ProfileOptions", db())
+    if type(source) == "table" and source.handler and source.args and source.args.new
+        and source.args.choose and source.args.copyfrom and source.args.reset then
+        local args, handler = g.args, source.handler
+        local reserved = ns.TestSettings.PROFILE
+        g.handler = setmetatable({}, { __index = handler })
+        function g.handler:ListProfiles(info)
+            local values = handler.ListProfiles(self, info)
+            values[reserved] = nil
+            return values
+        end
+        for id, option in pairs(source.args) do
+            local copy = {}
+            for key, value in pairs(option) do copy[key] = value end
+            args[id] = copy
+        end
+        local validate = args.new.validate
+        args.new.validate = function(info, value)
+            if value == reserved then return L["KeepThat Test is reserved for test settings."] end
+            return validate(info, value)
+        end
+        args.choose.confirm, args.choose.confirmText = true, L["Switch profiles? Your current settings will be saved."]
+        args.copyfrom.confirm, args.copyfrom.confirmText = true, L["Replace this profile with a copy of the selected profile?"]
+        args.reset.confirm, args.reset.confirmText = true, L["Reset the current profile to its default settings?"]
+        aceProfiles = g
+        return g
+    end
+    -- The original switch remains usable if the shared profile helper is absent.
     add(g, "charProfile", {
         type = "toggle", width = "full", name = L["Use separate settings for this character"],
         dialogControl = card, descStyle = "inline",
         desc = grey(L["Select separate settings to use this character’s profile. Clear the checkbox to use shared settings. Both profiles keep their saved values."]),
-        confirm = L["Switch settings scope? Existing settings in both scopes are retained; no settings are copied."],
+        confirm = true, confirmText = L["Switch settings scope? Existing settings in both scopes are retained; no settings are copied."],
+        disabled = testing,
         get = Options.CharacterProfileOn,
         set = function(_, value) Options.SetCharacterProfile(value) end,
     })
-    gap(g, "g1")
-    add(g, "h_debug", { type = "header", name = L["Debug"] })
+    return g
+end
+
+function Options.Advanced(order)
+    local g = page(L["Advanced"], order)
+    introduction(g, L["Troubleshooting"], L["Record and copy a report to diagnose problems."])
     add(g, "debug", {
         type = "toggle", width = "full", name = L["Record debug information"],
         get = function() return profile().debug end,
@@ -1101,7 +1128,7 @@ end
 
 function Options.About(order)
     local g = page(L["About"], order)
-    add(g, "title", { type = "description", fontSize = "large", width = "full", name = L["KeepThat"] })
+    add(g, "title", { type = "description", fontSize = "large", width = "full", name = L["KeepThat"], hidden = sharedOpen })
     scope(g)
     note(g, "version", grey(L["Version %s"]:format(tostring(ns.version))))
     for i, pin in ipairs(ns.LibThatThatPins or {}) do
@@ -1143,7 +1170,8 @@ function Options.Build()
         type = "group", name = neutral(APP), childGroups = "tree",
         args = {
             home = Options.Home(1), materials = Options.Materials(2),
-            integrations = Options.Integrations(3), appearance = Options.Appearance(4), advanced = Options.Advanced(5), about = Options.About(6),
+            integrations = Options.Integrations(3), appearance = Options.Appearance(4),
+            profiles = Options.Profiles(5), advanced = Options.Advanced(6), about = Options.About(7),
         },
     }
 end
@@ -1166,70 +1194,133 @@ end
 -- tree there froze the game for over a minute on WoW Forever; the KeepThat window does not.
 Options.LAUNCHER = APP .. " Materials"
 
-function Options.MaterialsLauncher()
-    local g = page(L["Materials"], 1)
-    introduction(g, L["Materials"], L["Review materials in the KeepThat window. It has room for the full list, search and shopping lists."])
+local function launcher(id, title)
+    local g = page(title, 1)
+    if id == "materials" then
+        introduction(g, title, L["Review materials in the KeepThat window. It has room for the full list, search and shopping lists."])
+    end
     add(g, "open", { type = "execute", width = 1.5, name = L["Open KeepThat"],
         func = function()
             if ns.Adapter and ns.Adapter.CloseGameSettings then ns.Adapter.CloseGameSettings() end
-            if ns.Log then ns.Log.Record("options", "launcher closed the game's Options and opened materials") end
-            Options.Open("materials")
+            if ns.Log then ns.Log.Record("options", "launcher closed the game's Options and opened " .. id) end
+            Options.Open(id)
         end })
     return g
 end
 
--- True while the KeepThat window is on screen (the CheckThat window entry reads it).
+function Options.MaterialsLauncher()
+    return launcher("materials", L["Materials"])
+end
+
 function Options.IsOpen()
+    if sharedOpen() then return true end
     local dialog = LibStub("AceConfigDialog-3.0")
     local widget = dialog.OpenFrames and dialog.OpenFrames[APP]
-    local frame = widget and widget.frame
-    return frame ~= nil and frame:IsShown() == true
+    return widget and widget.frame and widget.frame:IsShown() == true or false
 end
 
--- Closes the KeepThat window (test settings close it before they swap every setting).
-function Options.Close()
+local function closeOriginal()
     local dialog = LibStub("AceConfigDialog-3.0")
-    if dialog.OpenFrames and dialog.OpenFrames[APP] then dialog:Close(APP) end
+    -- Dialog:Close defers until the next frame and could close a new deep link.
+    local widget = dialog.OpenFrames and dialog.OpenFrames[APP]
+    if widget then widget:Hide() end
 end
 
-function Options.Open(pageName)
+function Options.Close()
+    if Options.window then Options.window.Close() end
+    closeOriginal()
+end
+
+local function originalOpen(id)
     local dialog = LibStub("AceConfigDialog-3.0")
     Options.CollapseMaterials(dialog)
     dialog:Open(APP)
-    dialog:SelectGroup(APP, pageName or "home")
-    -- After the dialog opened, so the line is never written for a window that did not show.
-    if ns.Log then ns.Log.Record("options", "opened " .. (pageName or "home")) end
+    dialog:SelectGroup(APP, id)
     pcall(Options.UpdateFooter)
 end
 
--- The options table: built once, and again when an extra source starts or is turned on or off on the
--- Integrations page (its materials join or leave the tree, without a reload).
-local built, builtWith
+function Options.Open(pageName)
+    local id = pageName or "home"
+    closeOriginal()
+    -- The controller dispatches its own fallback on render errors.
+    if Options.window then Options.window.Open(id) else originalOpen(id) end
+    if ns.Log then ns.Log.Record("options", "opened " .. id) end
+end
+
+local function sharedWindow(pages)
+    if not ns.Libraries or not ns.Libraries.Call then return end
+    local choices = Options.Home(1).args
+    local cards = {}
+    for _, id in ipairs({ "endgame", "leveling" }) do
+        local option = choices[id]
+        cards[#cards + 1] = { id = id, title = option.name, description = option.desc }
+    end
+    pages[1].cards = cards
+    local window = ns.Libraries.Call("NewSettingsWindow", {
+        app = APP, title = L["KeepThat"], icon = "Interface\\AddOns\\KeepThat\\Media\\icon.tga",
+        rgb = { 0, 0, 0 }, pages = pages,
+        scope = function()
+            if testing() or Options.CharacterProfileOn() or db():GetCurrentProfile() == "Default" then return ns.Presentation.Scope() end
+            return L["Profile: %s"]:format(db():GetCurrentProfile())
+        end,
+        fallback = originalOpen,
+    })
+    if type(window) == "table" and type(window.frame) == "table" and type(window.frame.IsShown) == "function"
+        and type(window.Open) == "function" and type(window.Close) == "function" then return window end
+end
+
+-- A TreeGroup fills its pane. Keep the search form in a scrolling first node
+-- so short windows still have room for the profession tree and item details.
+-- Only the two group shells differ. All controls and profession nodes are shared.
+local function browserTree(root)
+    local search = page(L["Search materials"], 1)
+    local materials = root.args.materials
+    local browser = page(materials.name, materials.order)
+    browser.childGroups = "tree"
+    browser.args.browse = search
+    for key, option in pairs(materials.args) do
+        local target = option.type == "group" and browser or search
+        target.args[key] = option
+    end
+    local tree = { type = root.type, name = root.name, childGroups = root.childGroups, args = {} }
+    for key, group in pairs(root.args) do tree.args[key] = group end
+    tree.args.materials = browser
+    return tree
+end
+
+-- Journal changes invalidate both layouts together.
+local built, builtWith, browser, testMode
 function Options.Tree()
     local PJ = ns.ProfessionJournal
     local with = ns.Context.extra and PJ and PJ.On and PJ.On() and ns.Context.extra or false
-    if not built or with ~= builtWith then
-        built, builtWith = Options.Build(), with
+    if not built or with ~= builtWith or testMode ~= testing() then
+        testMode = testing()
+        built, builtWith, browser = Options.Build(), with, nil
+    end
+    if sharedOpen() then
+        browser = browser or browserTree(built)
+        return browser
     end
     return built
 end
 
 ns.Start(function(addon)
     pcall(registerCard)
-    LibStub("AceConfigRegistry-3.0"):RegisterOptionsTable(APP, Options.Tree)
-    LibStub("AceConfigRegistry-3.0"):RegisterOptionsTable(Options.LAUNCHER, Options.MaterialsLauncher())
+    local registry = LibStub("AceConfigRegistry-3.0")
+    registry:RegisterOptionsTable(APP, Options.Tree)
+    local pages = {
+        { id = "home", title = L["Home"], group = L["Setup"], help = L["Choose what to keep"] },
+        { id = "materials", title = L["Materials"], help = L["Choose a profession, then a material."] },
+        { id = "integrations", title = L["Integrations"], help = L["Connect your other addons"] },
+        { id = "appearance", title = L["Appearance"], group = L["Display"], help = L["Make recommendations easy to read"] },
+        { id = "profiles", title = L["Profiles"], group = L["Addon"], help = L["Manage saved settings"] },
+        { id = "advanced", title = L["Advanced"], help = L["Troubleshooting"] },
+        { id = "about", title = L["About"], help = L["Library versions and commands"] },
+    }
+    Options.window = sharedWindow(pages)
+    if Options.window and ns.Adapter.SettingsCloseButton then ns.Adapter.SettingsCloseButton(Options.window) end
     local dialog = LibStub("AceConfigDialog-3.0")
     dialog:SetDefaultSize(APP, 720, 560)
-    dialog:AddToBlizOptions(APP, APP, nil, "home")
-    for _, sub in ipairs({ { "materials", L["Materials"] },
-        { "integrations", L["Integrations"] },
-        { "appearance", L["Appearance"] }, { "advanced", L["Advanced"] }, { "about", L["About"] } }) do
-        if sub[1] == "materials" then
-            dialog:AddToBlizOptions(Options.LAUNCHER, sub[2], APP)
-        else
-            dialog:AddToBlizOptions(APP, sub[2], APP, sub[1])
-        end
-    end
     -- A profile switch (or reset) changes every setting at once.
     local function refresh()
         if ns.Toast then ns.Toast.CancelMove() end
@@ -1238,5 +1329,13 @@ ns.Start(function(addon)
     end
     for _, event in ipairs({ "OnProfileChanged", "OnProfileCopied", "OnProfileReset" }) do
         addon.db.RegisterCallback(Options, event, refresh)
+    end
+    -- Blizzard only hosts launchers. Never embed the full material tree there.
+    for _, entry in ipairs(pages) do
+        local materials = entry.id == "materials"
+        local key = materials and Options.LAUNCHER or APP .. " " .. entry.id
+        registry:RegisterOptionsTable(key, materials and Options.MaterialsLauncher() or launcher(entry.id, entry.title))
+        if entry.id == "home" then dialog:AddToBlizOptions(key, APP)
+        else dialog:AddToBlizOptions(key, entry.title, APP) end
     end
 end)

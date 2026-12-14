@@ -139,7 +139,7 @@ function A.BankTabBagID(tabIndex)
 end
 
 -- { [itemID] = count } over the tracked IDs in one container; nil when the read failed.
-function A.ReadContainer(bagID, tracked, visit)
+function A.ReadContainer(bagID, tracked)
     local okN, numSlots = try("C_Container.GetContainerNumSlots", bagID)
     if not okN then okN, numSlots = try("GetContainerNumSlots", bagID) end
     if not okN or type(numSlots) ~= "number" then return nil end
@@ -165,7 +165,6 @@ function A.ReadContainer(bagID, tracked, visit)
         end
         if first ~= nil or itemID ~= nil then
             if type(itemID) ~= "number" or type(count) ~= "number" then return nil end
-            if visit and count > 0 then visit(itemID, count) end
             if tracked[itemID] and count > 0 then out[itemID] = (out[itemID] or 0) + count end
         end
     end
@@ -197,8 +196,7 @@ function A.ReadInbox(tracked)
                         if itemID == nil then return nil end
                     end
                     if type(count) ~= "number" then return nil end
-                    if visit and count > 0 then visit(itemID, count) end
-            if tracked[itemID] and count > 0 then out[itemID] = (out[itemID] or 0) + count end
+                    if tracked[itemID] and count > 0 then out[itemID] = (out[itemID] or 0) + count end
                 end
             end
         end

@@ -7,7 +7,7 @@ Defines KeepThat's settings pages, their defaults, the per-material review, and 
 ## Requirements
 
 ### Requirement: Settings pages
-The addon SHALL register KeepThat under Options > AddOns with Home, Materials, Integrations, Appearance, Advanced and About, in that order, using AceConfig. `/kt` and `/kt settings` SHALL open Home. Appearance SHALL own category colors, icon tint strength, toast opacity/scale, toast sound and channel, and positioning; Home SHALL retain what to mark and where to show it. Existing controls SHALL remain reachable with the same values.
+The addon SHALL register KeepThat under Options > AddOns with Home, Materials, Integrations, Appearance, Profiles, Advanced and About, in that order, using AceConfig. `/kt` and `/kt settings` SHALL open Home. Appearance SHALL own category colors, icon tint strength, toast opacity/scale, toast sound and channel, and positioning; Home SHALL retain what to mark and where to show it. Profiles SHALL manage the current AceDB database. Advanced SHALL contain diagnostics.
 
 #### Scenario: Open settings
 - **WHEN** the player types `/kt` or `/kt settings`
@@ -16,6 +16,15 @@ The addon SHALL register KeepThat under Options > AddOns with Home, Materials, I
 #### Scenario: Appearance relocation
 - **WHEN** the player opens Appearance after upgrading
 - **THEN** existing configured category colors and opacity remain and are editable
+
+#### Scenario: Named profiles
+- **WHEN** the player opens Profiles
+- **THEN** the player can create, choose, copy, reset and delete profiles with confirmation before destructive actions
+- **AND** the temporary test profile is excluded and test mode prevents profile edits
+
+#### Scenario: Preview from Appearance
+- **WHEN** the player previews a toast, tooltip, tint or position
+- **THEN** the sample appears above settings without changing the layer for live loot
 
 ### Requirement: Defaults
 A new install SHALL default to: endgame materials on, leveling materials off, tooltip line on, loot toast off, toast sound Auction open, toast sound channel Master, login reminder on, recipe order Learned first, icon mask off, endgame color purple, leveling color green, and "Show marks in" with bags, bank and merchant checked.

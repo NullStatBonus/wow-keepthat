@@ -18,7 +18,7 @@ KeepThat SHALL show profile scope, help and selected choices in the settings tre
 - **THEN** the tree identifies category colors and the tooltip shows the reason before expanded details
 
 ### Requirement: Shared helpers and diagnostics
-KeepThat SHALL bundle verified LibThatThat minor 4, show current library versions on About and in reports and retain native fallbacks.
+KeepThat SHALL bundle verified LibThatThat minor 5, show current library versions on About and in reports and retain native fallbacks.
 
 #### Scenario: Provider changes
 - **WHEN** another provider upgrades the active minor
@@ -28,24 +28,21 @@ KeepThat SHALL bundle verified LibThatThat minor 4, show current library version
 - **WHEN** a player presses Escape in a focused report or cancels a move
 - **THEN** the window closes or the saved position remains unchanged
 
-### Requirement: Replayable practice
-KeepThat SHALL offer an anchored guide through independent material choices, material search and a successful sample toast without changing the active profile.
+### Requirement: Standalone Ace3 settings
+KeepThat SHALL open the seven registered pages in a shared settings window with live scope and independent category cards without changing saved values during rendering.
 
-#### Scenario: Navigation and replay
-- **WHEN** the player uses Back, Next or a highlighted control
-- **THEN** the guide follows the corresponding step and waits for a successful preview before Finish
+#### Scenario: Category edit
+- **WHEN** a player selects either card
+- **THEN** its existing toggle setter runs once and the other value is preserved
 
-#### Scenario: Early exit
-- **WHEN** a target disappears or the player skips
-- **THEN** the guide dismisses without recording completion or changing material selections
+#### Scenario: Materials
+- **WHEN** the registered tree changes
+- **THEN** Materials uses the current profession and item groups and retains compatible search and selection state
 
-### Requirement: Merchant companion
-KeepThat SHALL optionally show protected stacks and buyback reminders on MerchantFrame without performing transactions.
+#### Scenario: Original dialog
+- **WHEN** a deep link requires global selection or the shared renderer is unavailable
+- **THEN** only the original dialog opens with the requested destination
 
-#### Scenario: Contents change
-- **WHEN** a list refreshes
-- **THEN** the scroll offset is retained or clamped and switching tabs resets it
-
-#### Scenario: Docking
-- **WHEN** another companion shares the host or available space changes
-- **THEN** panels share available edges or cycle, and the merchant remains usable without space for a panel
+#### Scenario: Keep decision
+- **WHEN** an addon queries KeepThat_ShouldKeep
+- **THEN** it receives the existing keep decision without requiring an optional setting or opening a merchant window

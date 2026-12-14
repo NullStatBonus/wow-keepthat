@@ -24,8 +24,8 @@ jobs:
         with:
           repository: NullStatBonus/wow-checkthat
           # Pinned to a commit, not a tag: CheckThat tags only when addon code changes, and ct test, `{ api = n }`
-          # and contract doc 5 are tools changes. To raise it, see "Raise the CheckThat pin" in CONTRIBUTING.md.
-          ref: 65cf4b4dd24e4154988a9edda205d23e19baf2b2
+          # and contract doc 8 are tools changes. To raise it, see "Raise the CheckThat pin" in CONTRIBUTING.md.
+          ref: ac60a696ee99159a7ab1a7f59aed5b90e0a51b3c
           path: .checkthat
       - name: Install LuaJIT and Python
         run: sudo apt-get update && sudo apt-get install -y luajit python3 python3-yaml python3-jsonschema

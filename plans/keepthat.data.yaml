@@ -53,7 +53,7 @@ sections:
     action:
       kind: manual
       text: CheckThat reads the KeepThat version.
-    expect: The KeepThat version is 0.8.0 or newer. If the step fails, copy KeepThat 0.8.0 into the game again.
+    expect: The KeepThat version is 0.9.0 or newer.
     verify:
     - assertions
     call:
@@ -66,14 +66,14 @@ sections:
       addon: KeepThat
       key: entry.version
       op: ge
-      value: 800
-      label: KeepThat is 0.8.0 or newer
+      value: 900
+      label: KeepThat is 0.9.0 or newer
     - kind: log
       source: debug
       contains: '[checkthat] entries registered:'
       scope: session
       diagnostic: true
-    notes: The entry returns major*10000 + minor*100 + patch, so 0.8.0 is 800.
+    notes: The entry returns major*10000 + minor*100 + patch, so 0.9.0 is 900.
   - id: kt.s12.2
     title: Debug log on
     action:
@@ -82,7 +82,9 @@ sections:
       commands:
       - /kt debug on
       - /reload
-    expect: KeepThat loads again with no error window.
+    expect:
+    - KeepThat loads again with no error window.
+    - Press Pass.
     verify:
     - player
     reload: after_action
@@ -134,6 +136,8 @@ sections:
     expect:
     - 'Auctionator''s Shopping tab has a list named KeepThat: Tailoring Leveling.'
     - The list includes a Tailoring material you still need.
+    - Press Pass.
+    notes: The player checks the list in Auctionator.
     verify:
     - player
     - assertions
@@ -157,7 +161,9 @@ sections:
       text:
       - Pick a material from a Tailoring step in DFL Profession Journal that is still ahead of your skill.
       - Hover that material and hold Shift.
-    expect: The details list DFL Profession Journal among the sources.
+    expect:
+    - The details list DFL Profession Journal among the sources.
+    - Press Pass.
     verify:
     - player
   - id: kt.s5.3
@@ -174,6 +180,8 @@ sections:
     expect:
     - Above the Shopping list section, a gold amount from Auctionator shows.
     - The amount says At least when some prices are missing.
+    - Press Pass.
+    notes: The player checks how the estimate appears on Materials.
     verify:
     - player
     - assertions
@@ -205,6 +213,7 @@ sections:
     expect:
     - The leveling details show Estimated cost for a number and an amount below the count.
     - If no recent price is known, the details say so.
+    - Press Pass.
     verify:
     - player
   clients:
@@ -228,7 +237,10 @@ sections:
       commands:
       - /kt set tooltip on
       - /kt status stock
-    expect: Chat does not list this character as not counted.
+    expect:
+    - Chat does not list this character as not counted.
+    - Press Pass.
+    notes: The player checks the stock status shown in chat.
     verify:
     - player
     - assertions
@@ -255,6 +267,7 @@ sections:
     expect:
     - The owned total is the same as before, or lower.
     - The owned total is never higher.
+    - Press Pass.
     verify:
     - player
     - reviewer
@@ -277,6 +290,7 @@ sections:
     expect:
     - The owned total is the same as before, or lower.
     - The owned total is never higher.
+    - Press Pass.
     verify:
     - player
     - reviewer
@@ -296,6 +310,7 @@ sections:
   steps:
   - id: kt.s9.1
     title: Classic Era, collapsed Skills header
+    auto: true
     action:
       kind: manual
       text:
@@ -307,7 +322,6 @@ sections:
     covers:
     - Count to keep
     verify:
-    - player
     - assertions
     reload: after_action
     reviewer: '[skills] cooking=54; collapsed headers: Secondary Skills (your profession and rank).'
@@ -320,6 +334,7 @@ sections:
     - classic-era
   - id: kt.s9.2
     title: WoW Forever with DFL Profession Journal
+    auto: true
     action:
       kind: manual
       text:
@@ -331,7 +346,6 @@ sections:
     covers:
     - Profession Journal adds to the sources when installed
     verify:
-    - player
     - assertions
     reviewer: '[professionjournal] off: 0 materials listed, then [professionjournal] on: N materials listed (...)
       with N above 0.'
@@ -360,6 +374,7 @@ sections:
   steps:
   - id: kt.s10.1
     title: Tailoring recipes
+    auto: true
     action:
       kind: manual
       text:
@@ -371,7 +386,6 @@ sections:
     covers:
     - Knowledge is recorded when the profession window opens
     verify:
-    - player
     - assertions
     assertions:
     - kind: log

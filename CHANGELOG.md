@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.0
+
+- New: **The settings window shows your active profile** and switches to a page menu in small windows.
+- New: Press Alt+Up or Alt+Down to change pages.
+- New: **Profiles** lets you create, choose, copy, reset and delete settings profiles.
+- Changed: Integrations groups addons by purpose and shows status beside each description.
+- Changed: Appearance groups previews and shows Done and Cancel only while you move the toast.
+- Changed: Use **Open KeepThat** on any KeepThat page in Blizzard settings.
+- Fixed: Previews could appear behind the settings window.
+- Fixed: The close button could show a clipped letter instead of a close icon.
+- Fixed: The profile switch could change your own settings during a test or fail to show a confirmation.
+- Removed: The practice guide and merchant list no longer appear. Vendor addons can still check marked items automatically.
+
 ## 0.8.0
 
 - New: **Start the guide on Home** to try material marks, search and a loot preview without changing your settings.

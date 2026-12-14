@@ -103,12 +103,18 @@ Toast.WIDTH, Toast.HEIGHT = (ns.Presentation or {}).width or 280, (ns.Presentati
 Toast.FADE_IN = 0.3
 
 local function buildFrame(create, parent, strata)
-    local f = create("Frame", nil, parent)
+    local f, layers
+    if ns.Libraries then f, layers = ns.Libraries.Call("NewPanel", parent, { 0, 0, 0 }) end
+    if not f or type(layers) ~= "table" or not layers.fill then
+        f = create("Frame", nil, parent)
+        local bg = f:CreateTexture(nil, "BACKGROUND")
+        bg:SetAllPoints()
+        bg:SetColorTexture(0, 0, 0, 1)
+        layers = { fill = bg }
+    end
+    local bg = layers.fill
     f:SetSize(Toast.WIDTH, Toast.HEIGHT)
     f:SetFrameStrata(strata)
-    local bg = f:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints()
-    bg:SetColorTexture(0, 0, 0, 1)              -- pure black (OLED-safe); dimmed by the toast opacity
     local accent = f:CreateTexture(nil, "BORDER")
     accent:SetSize(2, 24)
     accent:SetPoint("LEFT", 3, 0)
@@ -128,8 +134,8 @@ local function buildFrame(create, parent, strata)
     sub:SetJustifyH("LEFT")
     sub:SetWordWrap(true)
     sub:SetTextColor(0.667, 0.667, 0.667)
-    local layers = { fill = bg, accent = accent, icon = icon,
-        text = function(a) title:SetAlpha(a); sub:SetAlpha(a) end }
+    layers.accent, layers.icon = accent, icon
+    layers.text = function(a) title:SetAlpha(a); sub:SetAlpha(a) end
     local function style()
         local p = profile()
         local bgAlpha = p.toastBackgroundOpacity
@@ -137,6 +143,7 @@ local function buildFrame(create, parent, strata)
         local ink = p.toastTextOpacity
         if ink == nil then ink = p.toastOpacity or 1 end
         if not (ns.Libraries and ns.Libraries.Call("ApplySurface", layers, bgAlpha, ink, ink)) then
+            if layers.edge then layers.edge(bgAlpha, bgAlpha > 0) end
             bg:SetAlpha(bgAlpha); accent:SetAlpha(bgAlpha)
             if bgAlpha == 0 then bg:Hide(); accent:Hide() else bg:Show(); accent:Show() end
             icon:SetAlpha(ink); layers.text(ink)
@@ -256,7 +263,7 @@ local function showMover()
     if type(create) ~= "function" then Toast.CancelMove(); return false end
     if not mover then
         local set
-        mover, set, moverStyle = buildFrame(create, parent, "DIALOG")
+        mover, set, moverStyle = buildFrame(create, parent, "FULLSCREEN_DIALOG")
         set(134400, L["Sample — Arcanite Bar x1"], L["Drag to move. Done saves; Cancel or Escape restores."],
             (profile().colors or {}).endgame or { r = 0.64, g = 0.21, b = 0.93 })
         mover:SetMovable(true); mover:SetClampedToScreen(true); mover:EnableMouse(true)
@@ -301,11 +308,11 @@ end
 
 -- Real frame, replaceable in tests: Toast.factory() returns an object with
 -- Set(icon, title, line, color), Place(point, x, y), SetAlpha(a), Show(), Hide().
-function Toast.factory()
+function Toast.factory(sample)
     local create = ns.Adapter.Resolve("CreateFrame")
     local parent = ns.Adapter.Resolve("UIParent")
     if type(create) ~= "function" then return nil end
-    local f, set, style = buildFrame(create, parent, "HIGH")
+    local f, set, style = buildFrame(create, parent, sample and "FULLSCREEN_DIALOG" or "HIGH")
     f:EnableMouse(false)
     f:Hide()
     return {
@@ -384,7 +391,7 @@ function Toast.Demo(only)
     Toast.samples = {}
     for i, d in ipairs(Toast.DEMO) do
         if only and i > only then break end
-        local frame = table.remove(Toast.sampleFree) or Toast.factory()
+        local frame = table.remove(Toast.sampleFree) or Toast.factory(true)
         if not frame then return false end
         local catalog = ns.Data and ns.Data.Catalog or {}
         local name = (A.ItemName and A.ItemName(d.itemID)) or (catalog.itemNames or {})[d.itemID] or ("#" .. d.itemID)

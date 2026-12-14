@@ -96,10 +96,10 @@ KT retains **AceConfig/AceGUI**, with a tree navigation sidebar and a scrolling 
 
 | Element | Current KT decision |
 | --- | --- |
-| Standalone initial window | **720 × 560** logical units |
-| Window title | **KeepThat** only |
-| Scope information | Visible page content, not a title suffix |
-| Navigation | Ace tree; native initial sidebar width is 175 |
+| Standalone initial window | **940 × 620** logical units, capped by screen space |
+| Window title | KeepThat emblem and title |
+| Scope information | Current scope under the title |
+| Navigation | Grouped sidebar, page menu below 580 wide or 410 high, Ace tree inside Materials |
 | Window behavior | Resizable; content remains reachable by scrolling |
 | Appearance sliders | 1.5 Ace control widths |
 | Longer action buttons | 1.5 Ace control widths |
@@ -111,7 +111,7 @@ KT retains **AceConfig/AceGUI**, with a tree navigation sidebar and a scrolling 
 
 Ace's control-width multiplier is 170 units in the bundled renderer: 1.5 widths is approximately 255, and half width approximately 85. These are renderer-relative choices, not instructions to modify Ace libraries.
 
-The previous standalone default was Ace's 700 × 500. Reducing it avoids a disproportionately large addon window while retaining a usable material tree and body column. This setting does not resize Blizzard's own Settings host.
+The original 720 × 560 Ace dialog handles global tree deep links and fallback. Blizzard Settings hosts launchers.
 
 ### Choosing a control
 
@@ -135,7 +135,7 @@ The common reading order is:
 4. Sections for each task. State action results near the controls.
 5. Current-state guidance where it changes the next action.
 
-Scope copy should describe the effect, not expose a SavedVariables path. KT explains shared settings versus this-character settings and points to Advanced for changing scope. The window title remains the addon name in either case.
+Scope copy should describe the effect, not expose a SavedVariables path. KT explains shared settings versus this-character settings and points to Profiles for changing scope. The window title remains the addon name in either case.
 
 ### Top-level pages
 
@@ -145,8 +145,9 @@ Scope copy should describe the effect, not expose a SavedVariables path. KT expl
 | 2 | Materials | Review individual items, needs, recipes and stock |
 | 3 | Integrations | Understand each optional addon's contribution and actual availability |
 | 4 | Appearance | Colors, dimming, scale, position and focused previews |
-| 5 | Advanced | Settings scope and troubleshooting |
-| 6 | About | Purpose, version, page orientation and command discovery |
+| 5 | Profiles | Shared, character and named AceDB profiles |
+| 6 | Advanced | Troubleshooting and reports |
+| 7 | About | Purpose, version, page orientation and command discovery |
 
 Other addons retain their own feature pages between Home and Appearance. A shared vocabulary does not require inventing irrelevant Materials or Integrations pages.
 
@@ -168,6 +169,10 @@ The hierarchy is **Materials → profession → item**. The list follows the cat
 - Show an explicit search-result count, no-match explanation and Clear search action. The standalone footer also offers Clear search while filtering.
 - Each profession page explains what can be reviewed and offers category-specific Auctionator exports.
 - Explain that an export creates or replaces the category's KeepThat list. If export is unavailable, show the reason next to the disabled action.
+
+### Shared widgets for browsing and inspection
+
+Use shared settings rows for ordinary controls and inline action groups for related buttons. For collections with search, hierarchy and item details, use a shared browser and inspector when available. KeepThat retains its Ace tree until [LibThatThat #6](https://github.com/NullStatBonus/wow-libthatthat/issues/6) supports both views. When a new surface needs a reusable control, provide a representative dataset and interaction requirements to the library. Keep game-owned UI and unrelated Ace widgets unchanged.
 
 ### Material details
 
@@ -200,21 +205,19 @@ Keep visual choices separate from feature activation. Sections are:
 1. **Category colors** — where the colors appear and what they mean.
 2. **Icon tint** — strength, its effect on the original icon and the feature-off prerequisite.
 3. **Loot toast** — independent background and content dimming, plus scale.
-4. **Toast position** — lock, Move, Done, Cancel and Reset position.
-5. **Preview without changing your settings** — separately labeled toast, item-tooltip and tint samples.
+4. **Preview** — one group for loot, tooltip and tint samples.
+5. **Toast position** — lock, Move and Reset position. While moving, show Done and Cancel.
 
 Enabling instructions are state-dependent: show “turn it on in Home” while the feature is off, then remove that obsolete instruction when enabled. Position guidance distinguishes locked, idle and actively moving states. Changes must update visible guidance and controls immediately.
 
+### Profiles
+
+Use the shared profile provider on the existing AceDB database. Prompt before copy, reset or deletion. Keep the temporary test profile private.
+
 ### Advanced
 
-Explain both settings ownership and the complete troubleshooting workflow.
-
-- KT uses the shared Default profile unless the player opts into a character profile.
-- Switching scope selects the other saved profile; it does not clone current settings. Explain this before confirmation, retain both profiles and restore their previous values when switching back.
 - Troubleshooting reads: **record → repeat the problem → show report → Ctrl+A/Ctrl+C → turn recording off**.
 - Diagnostic clearing requires confirmation and leaves gameplay data and settings intact.
-
-Do not require players to understand profile implementation details to make this choice.
 
 ### About
 
@@ -296,9 +299,9 @@ A preview must look like the production surface because it uses the **same rende
 
 | Entry point | KT output |
 | --- | --- |
-| Appearance: Preview loot toast | One synthetic toast using current appearance |
-| Appearance: Preview item tooltip | A native tooltip for a random real material |
-| Appearance: Preview icon tint | A tint on an isolated sample icon |
+| Appearance → Preview → Loot toast | One synthetic toast using current appearance |
+| Appearance → Preview → Item tooltip | A native tooltip for a random real material |
+| Appearance → Preview → Icon tint | A tint on an isolated sample icon |
 | `/kt preview` | Lists toast, tooltip, tint and copy kinds |
 | `/kt preview <kind>` | One focused sample |
 | `/kt demo` | Three toasts (Endgame, Leveling, both), random item tooltip and isolated tint |
@@ -343,7 +346,7 @@ Use the terms **Move**, **Done**, **Cancel**, **Lock position**, **Reset positio
 | Reset position | After unlocking, reset only the anchor |
 | Normal notification | Keep production toasts mouse-transparent |
 
-KT's placeholder uses the toast drawing component at DIALOG strata. Native Done/Cancel buttons sit 8 units below it, each 100 × 24, with an 8-unit gap. The settings page also exposes Done/Cancel and updates its instructions when Move state changes. Non-Escape keyboard input propagates to the game. If required frame/keyboard controls are unavailable, explain why Move cannot start.
+KT's placeholder uses the toast drawing component at FULLSCREEN_DIALOG strata. Native Done/Cancel buttons sit 8 units below it, each 100 × 24, with an 8-unit gap. The settings page also exposes Done/Cancel and updates its instructions when Move state changes. Non-Escape keyboard input propagates to the game. If required frame/keyboard controls are unavailable, explain why Move cannot start.
 
 Do not change colors, opacity, scale, locks or gameplay settings when resetting position. Another addon may retain existing unlocked drag shortcuts outside explicit Move; those shortcuts must still respect its lock and persistence rules.
 
@@ -391,7 +394,7 @@ Automated validation uses `make test`, `make check` and strict OpenSpec validati
 
 Before claiming visual acceptance, review on each supported client at matching UI scale:
 
-- All six pages and nested details opened directly; purpose, scope and next action are apparent.
+- All seven pages and nested details opened directly; purpose, scope and next action are apparent.
 - Compact window, resizing, scrolling, long translations and complete control labels.
 - Every owned surface, standalone installation and optional integrations missing/present.
 - Opacity independently at 0/80/100; addon scale at 100/150, plus supported bounds.

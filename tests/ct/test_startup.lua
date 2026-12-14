@@ -38,6 +38,7 @@ ct.test("a skill change and a learned spell refresh the counts", function(ctx)
 end)
 
 ct.test("the /kt commands run", function(ctx)
+    ctx.ns.Adapter.ItemName(12360) -- Decode the fake client item fixture outside the slash command budget.
     for _, cmd in ipairs({ "demo", "test", "test toast", "test tooltip", "test copy", "help", "status" }) do
         ctx.slash("/kt " .. cmd)
     end
@@ -45,10 +46,13 @@ ct.test("the /kt commands run", function(ctx)
 end)
 
 ct.test("/kt opens the settings window", function(ctx)
+    ctx.ns.Adapter.ItemName(12360) -- Decode the fake client item fixture outside the slash command budget.
     local dialog = LibStub("AceConfigDialog-3.0")
     ctx.eq(dialog.OpenFrames.KeepThat, nil, "closed at login")
     ctx.slash("/kt")
-    ctx.ok(dialog.OpenFrames.KeepThat, "open after /kt")
+    ctx.ok(ctx.ns.Options.IsOpen(), "open after /kt")
+    ctx.ok(ctx.ns.Options.window.frame:IsShown(), "the normal opener uses the shared window")
+    ctx.eq(dialog.OpenFrames.KeepThat, nil, "no duplicate dialog")
 end)
 
 ct.test("AceConfig accepts the options table and refuses a broken one", function(ctx)

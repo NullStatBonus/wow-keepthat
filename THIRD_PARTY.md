@@ -7,6 +7,8 @@ own recipe data.
 
 ## Ace3 libraries
 
+AceDBOptions-3.0 minor 17 uses the same [Ace3 revision](https://github.com/WoWUIDev/Ace3/tree/ac3d1225037e0dc74e025a72342c0f7824aae147/AceDBOptions-3.0) as AceDB. Its unmodified Lua file has SHA-256 `77c3eb9956348bd5d6b44ab090f590d6e6f0a4854dba742c2046cfc9ffaefce6`.
+
 `KeepThat/Libs/` holds an unmodified subset of Ace3 (https://github.com/WoWUIDev/Ace3). See
 `KeepThat/Libs/LICENSE-Ace3.txt` and `KeepThat/Libs/VERSIONS.txt`.
 
@@ -44,11 +46,11 @@ copied into KeepThat's files or saved variables (its license is All Rights Reser
 
 ## LibThatThat
 
-KeepThat embeds LibThatThat-1.0 minor 4 from the [1.0.4 source pin](https://github.com/NullStatBonus/wow-libthatthat/tree/ae660c1214b9cd0d093e65e609f4c7777ccb43d1), commit `ae660c1214b9cd0d093e65e609f4c7777ccb43d1`. Copyright © 2026 NullStatBonus, [MIT license](KeepThat/Libs/LibThatThat-1.0/LICENSE). The existing LibStub 2 public-domain notice remains in its source.
+KeepThat embeds LibThatThat-1.0 minor 5 from the [1.0.5 source pin](https://github.com/NullStatBonus/wow-libthatthat/tree/2c9fbeffc35b14f4737d080e9673a99d8bedcf06), commit `2c9fbeffc35b14f4737d080e9673a99d8bedcf06`. Copyright © 2026 NullStatBonus, [MIT license](KeepThat/Libs/LibThatThat-1.0/LICENSE). The existing LibStub 2 public-domain notice remains in its source.
 
 | File | SHA-256 |
 | --- | --- |
-| LibThatThat-1.0.lua | `b75b31f6abaf291d1a5d927224f0303b20a3a96ac6e150aa77b8ab7c303e97ed` |
+| LibThatThat-1.0.lua | `6f65798f0da304c99a1205903e81057a7529e5d5dabaeaffb1f02342507df4fb` |
 | LICENSE | `97c6dbe62f6bdf1e6ef47d2a4a62d23536352e3b8361056fe184a61510d24e36` |
-| Versions.lua (KeepThat) | `3a7e58c4ed4271d14226a24400ee7dc1ec2113225e037746d2a1886c7886da34` |
+| Versions.lua (KeepThat) | `114b0e2e8e70e47347247f668fff6a061992a4b185b2e9ebeb205db10591114b` |
 | LibStub.lua | `26401bc42c26d1d1b6f7ad9410aa464edcbe4d32d74ebadeeecd8c0110236f7d` |

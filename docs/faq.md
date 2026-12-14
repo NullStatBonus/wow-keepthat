@@ -48,7 +48,7 @@ Edge cases, client differences between **WoW Forever** and **Classic Era**, and 
 
 ## Profiles & upgrades
 
-- **Per-character settings on WoW Forever:** a character that used its own settings before 0.4.3 keeps them, including after turning "This character" off and on on the **Advanced** page.
+- **Per-character settings on WoW Forever** are still available on **Profiles**. Select your character in **Existing Profiles**. Select **Default** to return to shared settings.
 - **Whole-toast opacity migration:** older single-slider toast opacity migrates automatically to both **Background opacity** and **Text and icon opacity** without changing brightness.
 
 ## Test runs
