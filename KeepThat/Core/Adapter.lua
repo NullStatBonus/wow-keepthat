@@ -336,7 +336,7 @@ function A.ConfirmClearLog(accept)
 end
 
 -- A private tint sample. Never attaches to an inventory button or changes its classification.
-local tintSample
+local tintSample, tintLayers
 local function paintSample(tint, p)
     local alpha = p.maskOpacity or 0.15
     if alpha == 0 then tint:Hide(); return end
@@ -347,8 +347,11 @@ end
 function A.ShowTintSample(p, onEnd)
     local ok = pcall(function()
         if not tintSample then
-            tintSample = A.Call("CreateFrame", "Frame", nil, A.Resolve("UIParent"))
+            local parent = A.Resolve("UIParent")
+            if ns.Libraries then tintSample, tintLayers = ns.Libraries.Call("NewPanel", parent, { 0, 0, 0 }) end
+            tintSample = tintSample or A.Call("CreateFrame", "Frame", nil, parent)
             if not tintSample then return end
+            tintSample:SetFrameStrata("FULLSCREEN_DIALOG")
             tintSample:SetSize(180, 64); tintSample:SetPoint("CENTER")
             local icon = tintSample:CreateTexture(nil, "ARTWORK")
             icon:SetSize(28, 28); icon:SetPoint("LEFT", 8, 0); icon:SetTexture(134400)
@@ -368,6 +371,9 @@ function A.ShowTintSample(p, onEnd)
                     paintSample(self.tint, current)
                 end
             end)
+        end
+        if tintSample and type(tintLayers) == "table" then
+            ns.Libraries.Call("ApplySurface", tintLayers, p.toastBackgroundOpacity or 0.8, 1, 1)
         end
         paintSample(tintSample.tint, p)
         tintSample.age = 0; tintSample.onEnd = onEnd; tintSample:Show()
@@ -403,4 +409,23 @@ function A.StyleSettings(widget)
     f:SetBackdrop({ bgFile = pixel, edgeFile = pixel, edgeSize = 1 })
     f:SetBackdropColor(0, 0, 0, 0.8)
     f:SetBackdropBorderColor(0.32, 0.32, 0.34, 1)
+end
+
+-- LibThatThat 1.0.5 puts a text label in a 30px action. Replace only that
+-- window's close control until the library supplies its native button (#7).
+function A.SettingsCloseButton(view)
+    if view.close then return end
+    pcall(function()
+        for _, child in ipairs({ view.frame:GetChildren() }) do
+            if child:GetWidth() == 30 and child.title and child.title.GetText and child.title:GetText() == "X" then
+                local close = A.Call("CreateFrame", "Button", nil, view.frame, "UIPanelCloseButton")
+                if not close then return end
+                close:SetPoint("TOPRIGHT", view.frame, "TOPRIGHT", -11, -11)
+                close:SetScript("OnClick", function() view.Close() end)
+                child:Hide()
+                view.close = close
+                return
+            end
+        end
+    end)
 end

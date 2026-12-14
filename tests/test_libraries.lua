@@ -16,7 +16,7 @@ for _, client in ipairs({ "era", "forever" }) do
         end
         ns.Options.NotifyChange = function() end
         local pins = ns.LibThatThatPins
-        eq(#pins, 11, "shared helper plus ten loaded Ace libraries")
+        eq(#pins, 12, "shared helper plus eleven loaded Ace libraries")
         local about = ns.Options.About(6).args
         eq(about.library1.hidden(), false, "helper always visible")
         eq(about.library2.hidden(), true, "Ace details initially collapsed")

@@ -10,18 +10,6 @@ This guide covers every KeepThat feature, settings page, and optional addon inte
 
 ## Features in detail
 
-### Practice guide
-
-Type `/kt` and choose **Start guide** on **Home**. Try either material category or both, search for a material and select **Preview loot toast**. The guide starts with your current choices. Practice changes never affect your profile.
-
-Use **Next** and **Back**, or use the highlighted control to advance. The preview step waits for a successful preview. **Skip** exits early. **Finish** changes the Home button to **Replay guide** for the account.
-
-### Merchant companion
-
-Turn on **Merchant companion** on **Home** for the current profile. It starts off. At a merchant, **Protected stacks** lists marked bag stacks separately. **Buyback** shows marked stacks you can recover from the merchant’s own Buyback tab. The list cannot sell or buy items. If some stacks could not be checked, review them before selling.
-
-Close the list for this visit or select **Reopen merchant list** on Home. Other companion windows can share the two sides of the merchant or cycle through one side. If no panel fits, the merchant still works.
-
 ### Tooltip line
 
 Hover over a material and KeepThat adds one short line to its tooltip saying why it is worth keeping:
@@ -88,7 +76,7 @@ Test settings give a test run known settings and keep yours safe. `/kt testsetti
 
 - **Test settings:** every setting at its default, with **Icon mask** and **Leveling materials** on. **Debug recording** stays as you had it.
 - **Swapped:** every setting on Home, Materials, Integrations and Appearance, including the toast position. They live in a profile named `KeepThat Test`, which is deleted when test settings turn off. The profile switch is disabled while test settings are on. Your own profile is unchanged, so a change made during a run does not stay.
-- **Kept:** your stock counts, recipe records, the debug log and Auctionator's shopping lists. Your profile choice (shared or this character) comes back with your settings.
+- **Kept:** your stock counts, recipe records, the debug log and Auctionator's shopping lists. Your profile choice comes back with your settings.
 - Test settings you turn on by hand stay on, across logins, until `/kt testsettings off`. A run that starts while they are on takes them over and turns them off at its end.
 - `/kt log` shows `Test settings:` with `state = on` or `off` and `run = <run id>`, `by hand` or `(none)`. See [docs/contracts.md](contracts.md) for the log lines.
 
@@ -98,18 +86,11 @@ KeepThat works on its own; other addons only add to it. On Classic Era, third-pa
 
 ### Integrations page
 
-The **Integrations** settings page lists each supported addon with a **Use this integration** toggle and a status line:
+The **Integrations** page groups bag displays under **Bags and bank** and lists Auctionator and DFL Profession Journal under **Shopping and professions**. Each checkbox shows what the addon does and its current status. A checked box permits support even if the addon is missing. See `/kt log` for the reason if support stops after an error.
 
-- **not detected**
-- **detected and working**
-- **turned off**
-- **failed**, with the reason
+### Merchant checks
 
-Each integration is detected automatically. Turning one off affects only that addon.
-
-### SellThat merchant checks
-
-SellThat can ask KeepThat which stacks to protect on Classic Era and WoW Forever. Any enabled endgame or leveling mark protects the whole stack, even for grey items. Re-enable a material on its Materials page to include it again when its category applies. Changes take effect on the next check. Tooltip and icon settings only affect display.
+KeepThat always provides its keep decision. There is no switch or separate merchant window. SellThat and other vendor addons can ask KeepThat which stacks to protect on Classic Era and WoW Forever. Any enabled endgame or leveling mark protects the whole stack, even for grey items. Re-enable a material on its Materials page to include it again when its category applies. Changes take effect on the next check. Tooltip and icon settings only affect display.
 
 If KeepThat cannot check an item yet, SellThat can defer the sale. KeepThat works without SellThat.
 
@@ -139,15 +120,16 @@ For reusable layout and interaction decisions, see [DESIGN.md](../DESIGN.md).
 
 Type `/kt` or choose **Open KeepThat** under **Options > AddOns > KeepThat**. Each Blizzard page opens its matching page in the standalone window. The title shows whether you are changing shared, character or test settings. Changes apply without a reload.
 
-Drag the title area to move the window or the lower corner to resize it. Press **Alt+Up** or **Alt+Down** to change pages. A page menu replaces the sidebar in narrow or short windows. Press **Escape** outside combat to close the window. **Guide** opens the practice window from any page.
+Drag the title area to move the window or the lower corner to resize it. Press **Alt+Up** or **Alt+Down** to change pages. A page menu replaces the sidebar in narrow or short windows. Press **Escape** outside combat to close the window.
 
 **Search materials** is the first entry in the Materials tree. Select it to enter or clear a search. The `/kt find` command uses the original tree window to expand matches or select a specific item. That window also opens if the shared settings window cannot load. Both windows use the same saved choices.
 
 - **Home:** the selected cards have a checked box and a gold edge. Choose what to mark and where to show it. Endgame and tooltips start on; leveling, loot toasts, and icon tint start off. Choose bags, bank, and merchant for icon tint. **Login reminder** (on by default) tells you at login when a character's bank or mailbox is not counted in your stock. **Recipe order**, under Tooltip line, sorts the recipe lines in Shift details: **Learned first** (default), **Not learned first**, or **Highest skill first** (greyed out while the tooltip line is off).
 - **Materials:** organized by profession, then material, following what you mark on Home. A small square in each tint color shows whether a material is for endgame, leveling, or both. Each material page shows its icon and name (in quality color), **Keep for endgame** / **Keep for leveling** toggles, what it is used for, how many you still need, every recipe that uses it, your stock (`Your stock`: `55 owned - 20 on this character, 35 on your other characters`, then a line per character such as `Bankmule: 30 in the bank (3 days ago)`), and a button that copies its Wowhead link. Search by part of an item name at the top and press Enter; **Clear search** works from any profession page, and search lasts only for the session. Each profession page can export its endgame or leveling list to Auctionator, and with **Estimate leveling cost** on it shows the estimated cost of the leveling list. Refreshing the list keeps your selected item if it still matches. Materials added by an update start on; ones you turned off stay off.
 - **Integrations:** Baganator, Bagnon, EllesmereUI Bags, Auctionator, and DFL Profession Journal, each describing what it contributes, its detected status, and a toggle. Under Auctionator, in an "Auctionator options" box, **Estimate leveling cost** (off by default) shows the leveling cost estimate on profession pages and in the Shift tooltip (greyed out with a reason when Auctionator cannot be used). Integrations are not yet available on Classic Era.
-- **Appearance:** category colors, icon tint strength, independent **Background opacity** and **Text and icon opacity** (0–100), **Scale** (50–200), toast **Sound** and **Sound channel**, separate toast/tooltip/tint **Preview** controls, **Move**, **Lock position**, and **Reset position**. Move saves only on Done (or right-click); Cancel or Escape restores the start. Reset affects only the anchor. Black surfaces and accents disappear at background opacity 0. Older whole-toast opacity migrates to both layers without changing brightness.
-- **Advanced:** use separate settings for this character (switches to a profile named after the character and back to the shared Default profile; scope changes retain both profiles without copying them), debug recording, and a button for the debug report.
+- **Appearance:** category colors, icon tint strength, independent **Background opacity** and **Text and icon opacity** (0–100), **Scale** (50–200), toast **Sound** and **Sound channel**, a **Preview** row for loot, tooltips and tint, and a **Toast position** row. Unlock the position to move or reset it. While moving, **Done** and **Cancel** replace the idle controls. Move saves only on Done (or right-click); Cancel or Escape restores the start. Reset affects only the anchor. Black surfaces and accents disappear at background opacity 0. Older whole-toast opacity migrates to both layers without changing brightness.
+- **Profiles:** choose **Default** for account-wide settings, your character for individual settings, or a named profile. Type a new name to start with defaults. Selecting a profile retains the previous one. **Copy From** replaces the active settings with a copy. **Reset Profile** restores defaults for the active profile. **Delete a Profile** removes a different profile. Check the selected name before confirming, especially when other characters use the same profile. Profile management is unavailable during test settings.
+- **Advanced:** record debug information and open the debug report.
 - **About:** see the addon version and the embedded and active LibThatThat versions. Select **Library versions** to expand the Ace3 list. A newer active version can come from another addon. The source shown belongs to the packaged file. Use **Advanced → Show debug report** for full revisions and file hashes. Press Ctrl+C to copy the selected report or Escape to close it.
 
 ## Where the data comes from

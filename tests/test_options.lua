@@ -391,11 +391,14 @@ eq(#searchNS.Options.Find("%"), 1, "find shares literal matching")
 
 -- Integrations on WoW Forever: a toggle named after each addon, a short grey status line under it.
 local integ = ns.Options.Integrations(3)
-eq(integ.args.help_bagnon.order < integ.args.status_bagnon.order, true, "integration purpose precedes status")
+eq(integ.args.use_bagnon.descStyle, "inline", "status and purpose share a row")
+local function status(key)
+    return integ.args["use_" .. key].desc():match(" ·  (.*)$")
+end
 eq(integ.args.use_bagnon.name, "Bagnon", "the toggle is named after the addon")
 eq(integ.args.era, nil, "no Classic Era line on Forever")
 eq(integ.args.use_bagnon.get(), true, "integration toggle on by default")
-eq(plain(name(integ.args.status_bagnon)), "Status not known yet.", "no Status function: state unknown, no error")
+eq(plain(status("bagnon")), "Status not known yet.", "no Status function: state unknown, no error")
 ns.Integrations = { Status = function(k)
     if k == "bagnon" then return { detected = false } end
     if k == "baganator" then return { detected = true, working = true } end
@@ -403,12 +406,12 @@ ns.Integrations = { Status = function(k)
     if k == "professionjournal" then return { detected = true, working = false, reason = "not started" } end
     return { detected = true, working = false, reason = "failed: hook failed" }
 end }
-eq(plain(name(integ.args.status_bagnon)), "Not detected.", "not installed")
-eq(plain(name(integ.args.status_baganator)), "Detected and working.", "working")
-eq(name(integ.args.status_auctionator), "|cffd9a066Stopped after an error. See /kt log.|r", "a failure is short and amber; the reason is in /kt log")
+eq(plain(status("bagnon")), "Not detected.", "not installed")
+eq(plain(status("baganator")), "Detected and working.", "working")
+eq(status("auctionator"), "|cffd9a066Stopped after an error. See /kt log.|r", "a failure is short and amber; the reason is in /kt log")
 eq(ns.Options.StatusText("auctionator"), "Stopped after an error: hook failed", "the full reason is still available")
-eq(plain(name(integ.args.status_ellesmereui)), "Detected, turned off here.", "turned off")
-eq(plain(name(integ.args.status_professionjournal)), "Detected, starts when its setting is on.", "not started")
+eq(plain(status("ellesmereui")), "Detected, turned off here.", "turned off")
+eq(plain(status("professionjournal")), "Detected, starts when its setting is on.", "not started")
 before = ns.invalidated
 integ.args.use_bagnon.set(nil, false)
 eq(ns.addon.db.profile.integrations.bagnon, false, "integration toggle writes the profile")
@@ -423,7 +426,7 @@ do
     eq(box.type, "group", "the estimate controls sit in a box under the Auctionator row")
     eq(box.inline, true, "the box is inline, part of the page")
     eq(box.name, "Auctionator options", "the box is named after the addon")
-    eq(box.order > integ.args.status_auctionator.order and box.order < integ.args.use_professionjournal.order, true, "the box sits between the Auctionator row and the next integration")
+    eq(box.order > integ.args.use_auctionator.order and box.order < integ.args.use_professionjournal.order, true, "the box sits between the Auctionator row and the next integration")
     local est = integ.args.options_auctionator.args.estimateLevelingCost
     eq(est.name, "Estimate leveling cost", "the estimate toggle is named")
     eq(est.get(), false, "the estimate is off by default")
@@ -476,12 +479,12 @@ eq(plainName(ip.args.era), "Integrations are not yet available on Classic Era.",
 eq(ip.args.use_baganator.disabled(), true, "toggles are disabled on Classic Era")
 eq(ip.args.status_baganator, nil, "the message shows once, not under every addon")
 
--- Advanced: per-character profile toggle.
+-- Fallback profile switch without AceDBOptions.
 local current, switched = "Default", {}
 ns.addon.db.GetCurrentProfile = function() return current end
 ns.addon.db.SetProfile = function(_, p) current = p; switched[#switched + 1] = p end
 ns.addon.db.keys = { char = "Pauly - Realm" }
-local adv = ns.Options.Advanced(4)
+local adv = ns.Options.Profiles(5)
 eq(adv.args.charProfile.get(), false, "starts on the account profile")
 before = ns.invalidated
 adv.args.charProfile.set(nil, true)
@@ -489,7 +492,7 @@ eq(current, "Pauly - Realm", "switches to the character's profile")
 adv.args.charProfile.set(nil, false)
 eq(current, "Default", "and back to Default")
 eq(ns.invalidated, before + 2, "profile switches invalidate")
-adv.args.debug.set(nil, true)
+ns.Options.Advanced(6).args.debug.set(nil, true)
 eq(ns.addon.db.profile.debug, true, "debug toggle writes the profile")
 
 -- About and the whole tree.
@@ -532,8 +535,8 @@ eq(registered.KeepThat().args.home ~= nil, true, "registered table has the pages
 eq(bliz[1], "KeepThat home:KeepThat>nil>nil", "Home is the AddOns entry")
 eq(bliz[2], "KeepThat Materials:Materials>KeepThat>nil", "Materials in the game's Settings window is the launcher")
 eq(bliz[3], "KeepThat integrations:Integrations>KeepThat>nil", "sub pages are listed under it")
-eq(bliz[6], "KeepThat about:About>KeepThat>nil", "in the same order")
-eq(#bliz, 6, "six pages")
+eq(bliz[7], "KeepThat about:About>KeepThat>nil", "in the same order")
+eq(#bliz, 7, "seven pages")
 eq(type(registered["KeepThat Materials"]), "table", "launcher table registered")
 local launcher = registered["KeepThat Materials"]
 eq(launcher.args.open.name, "Open KeepThat", "launcher offers Open KeepThat")
@@ -597,20 +600,26 @@ end
 eq(plainName(contextual.args.advanced.args.scope), ns.Presentation.Scope(), "Advanced scope")
 eq(contextual.args.home.args.endgame.descStyle, "inline", "choice outcome is visible")
 eq(contextual.args.home.args.leveling.descStyle, "inline", "leveling choice outcome is visible")
-eq(contextual.args.advanced.args.charProfile.descStyle == "inline", true, "Advanced explains profile scope and effect")
+eq(contextual.args.profiles.args.charProfile.descStyle == "inline", true, "Fallback explains profile scope and effect")
 local appearance = contextual.args.appearance.args
 ns.addon.db.profile.toast = false
 eq(appearance.toastHelp.hidden(), false, "disabled toast has visible next step")
 ns.addon.db.profile.toast = true
 eq(appearance.toastHelp.hidden(), true, "enabled toast hides obsolete enabling instruction")
 ns.addon.db.profile.toastLocked = true
-eq(plainName(appearance.positionHelp):find("Position is locked", 1, true) ~= nil, true, "locked context explains prerequisite")
+local pos = appearance.position.args
+eq(pos.move.disabled(), true, "locked position")
+eq(pos.help.hidden(), false, "unlock help")
 ns.addon.db.profile.toastLocked = false
 ns.Toast = { move = {} }
-eq(plainName(appearance.positionHelp):find("Move is active", 1, true) ~= nil, true, "active Move context explains save and rollback")
+eq(pos.move.hidden(), true, "move hidden during drag")
+eq(pos.done.hidden(), false, "save visible")
+eq(pos.cancel.hidden(), false, "cancel visible")
 ns.Toast.move = nil
-eq(plainName(appearance.resetHelp):find("Reset position", 1, true) ~= nil, true, "idle context explains reset scope")
-eq(appearance.previewTooltip.name, "Preview item tooltip", "preview identifies its surface")
+eq(pos.done.hidden(), true, "idle hides save")
+eq(pos.help.hidden(), true, "idle hides instructions")
+eq(pos.reset.disabled(), false, "unlocked")
+eq(appearance.previews.args.tooltip.name, "Item tooltip", "preview identifies its surface")
 eq(contextual.args.materials.args.blacksmithing.args.scope ~= nil, true, "profession page shows scope")
 eq(contextual.args.materials.args.blacksmithing.args.i12360.args.scope ~= nil, true, "material page shows scope")
 _G.LibStub = nil

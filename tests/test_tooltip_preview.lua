@@ -36,6 +36,7 @@ local tip = { lines = {}, scripts = {} }
 function tip:AddLine(text, r, g, b) self.lines[#self.lines + 1] = { text = text, r = r, g = g, b = b } end
 function tip:ClearLines() self.lines = {} end
 function tip:SetOwner() end
+function tip:SetFrameStrata(layer) self.layer = layer end
 function tip:Show() self.shown = true end
 function tip:Hide() self.shown = false end
 function tip:IsShown() return self.shown end
@@ -55,6 +56,7 @@ ns.Adapter.env = { CreateFrame = function() return tip end, UIParent = {},
 local originalSample = ns.Tooltip.Sample
 ns.Tooltip.Sample = function() return sample end
 eq(ns.Tooltip.Preview(), true, "preview works with real feature disabled")
+eq(tip.layer, "TOOLTIP", "preview above settings")
 eq(nativeCalls, 1, "native item tooltip populated")
 eq(tip.lines[1].g, 1, "native quality ink retained")
 eq(tip.lines[2].text, "Native item description", "native item content retained")

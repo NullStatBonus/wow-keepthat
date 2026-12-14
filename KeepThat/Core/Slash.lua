@@ -44,8 +44,8 @@ function Slash.Run(args, deps)
         return {}
     elseif cmd == "settings" then
         local page = rest:lower(); if page == "" then page = "home" end
-        local pages = ns.Presentation and ns.Presentation.pages or { home = true, materials = true, integrations = true, appearance = true, advanced = true, about = true }
-        if not pages[page] then return { L["Pages: home, materials, integrations, appearance, advanced, about."] } end
+        local pages = ns.Presentation and ns.Presentation.pages or { home = true, materials = true, integrations = true, appearance = true, profiles = true, advanced = true, about = true }
+        if not pages[page] then return { L["Pages: home, materials, integrations, appearance, profiles, advanced, about."] } end
         deps.open(page); return {}
     elseif cmd == "get" or cmd == "set" then
         local key, value = rest:match("^(%S+)%s*(.-)$")

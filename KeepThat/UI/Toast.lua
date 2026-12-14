@@ -263,7 +263,7 @@ local function showMover()
     if type(create) ~= "function" then Toast.CancelMove(); return false end
     if not mover then
         local set
-        mover, set, moverStyle = buildFrame(create, parent, "DIALOG")
+        mover, set, moverStyle = buildFrame(create, parent, "FULLSCREEN_DIALOG")
         set(134400, L["Sample — Arcanite Bar x1"], L["Drag to move. Done saves; Cancel or Escape restores."],
             (profile().colors or {}).endgame or { r = 0.64, g = 0.21, b = 0.93 })
         mover:SetMovable(true); mover:SetClampedToScreen(true); mover:EnableMouse(true)
@@ -308,11 +308,11 @@ end
 
 -- Real frame, replaceable in tests: Toast.factory() returns an object with
 -- Set(icon, title, line, color), Place(point, x, y), SetAlpha(a), Show(), Hide().
-function Toast.factory()
+function Toast.factory(sample)
     local create = ns.Adapter.Resolve("CreateFrame")
     local parent = ns.Adapter.Resolve("UIParent")
     if type(create) ~= "function" then return nil end
-    local f, set, style = buildFrame(create, parent, "HIGH")
+    local f, set, style = buildFrame(create, parent, sample and "FULLSCREEN_DIALOG" or "HIGH")
     f:EnableMouse(false)
     f:Hide()
     return {
@@ -391,7 +391,7 @@ function Toast.Demo(only)
     Toast.samples = {}
     for i, d in ipairs(Toast.DEMO) do
         if only and i > only then break end
-        local frame = table.remove(Toast.sampleFree) or Toast.factory()
+        local frame = table.remove(Toast.sampleFree) or Toast.factory(true)
         if not frame then return false end
         local catalog = ns.Data and ns.Data.Catalog or {}
         local name = (A.ItemName and A.ItemName(d.itemID)) or (catalog.itemNames or {})[d.itemID] or ("#" .. d.itemID)

@@ -10,11 +10,9 @@ The diagnostic version block follows the addon and client line. Each packaged li
 
 The shared diagnostic window takes plain report text and a localized hint. Opening another report or a probe replaces it. The fallback uses the original AceGUI window. Short links retain their separate copy box.
 
-The guide stores completion in `KeepThatDB.global.guideComplete` only on Finish. Practice controls use a copy of the active category choices. The profile flag `merchantCompanion` defaults to false. The debug report includes both values.
+Profiles uses the existing AceDB database through LibThatThat ProfileOptions and AceDBOptions-3.0 minor 17. The host wraps its own option records to confirm replacements and exclude the temporary test name. Reports use a generic scope for named profiles. The two-choice fallback remains available without the helper.
 
-LibStub keeps the first copy at equal minor. KeepThat checks for each helper at runtime. The standalone settings window and panel helpers first ship in minor 5. KeepThat retains minor 4 support for the guide and merchant window and checks the scrollable panel for `SetContentHeight`. Both companions use Blizzard’s `MerchantFrame` as host. An older visible `SellThatMerchant` frame takes precedence over the KeepThat list.
-
-Classic Era and Forever merchant UI source uses `GetNumBuybackItems()`, `GetBuybackItemLink(index)` and the fourth return of `GetBuybackItemInfo(index)` for quantity. KeepThat checks each bag or buyback stack with the same keep decision. Missing data makes the list incomplete. Live client behavior remains unverified.
+LibThatThat 1.0.5 creates a 30-pixel text action for window close. The Classic Era and Forever Blizzard UI sources use UIPanelCloseButton. KeepThat replaces only its own matching text action with this template until the shared window exposes a native button.
 
 ## KeepThat merchant query
 
@@ -223,7 +221,7 @@ Custom toast geometry uses a 4-unit base, 8-unit inset, 280×40 minimum and 28-u
 
 ### Public settings boundary
 
-`Core/Presentation.lua` owns type, bounds, default, scope, getter, setter and refresh for each key. There were no existing slash numeric limits to reuse: these are the first public numeric settings, and UI ranges read this registry. All six entries use the active AceDB profile; shared Default and character opt-in semantics remain. No new aliases are introduced; legacy `/kt`, find, test, debug, log and probe remain. Pages: home, materials, integrations, appearance, advanced, about. Topics: appearance, diagnostics, domain. Preview kinds: toast, tooltip, tint, copy. Command words, enums and key/page/topic/kind identifiers are case insensitive; find/probe arguments retain their case.
+`Core/Presentation.lua` owns type, bounds, default, scope, getter, setter and refresh for each key. There were no existing slash numeric limits to reuse: these are the first public numeric settings, and UI ranges read this registry. All six entries use the active AceDB profile; shared Default and character opt-in semantics remain. No new aliases are introduced; legacy `/kt`, find, test, debug, log and probe remain. Pages: home, materials, integrations, appearance, profiles, advanced, about. Topics: appearance, diagnostics, domain. Preview kinds: toast, tooltip, tint, copy. Command words, enums and key/page/topic/kind identifiers are case insensitive; find/probe arguments retain their case.
 
 | Public key | Storage | Boundary / default |
 | --- | --- | --- |
@@ -240,7 +238,7 @@ Lock blocks drag, Move, direct anchor save and Reset position. Unlock explicitly
 
 Tooltip preview refinement: choose a random item from the active catalog/routes union. Classify it through the plain model with a private hypothetical skill map at the start of its real route, both categories enabled and no integration callbacks. Native SetItemByID (SetHyperlink fallback) provides item content; uncached items show a catalog name and retry on cache arrival. Live and preview share `Tooltip.Draw`, including per-row ink. Only preview supplies a dummy bag count of 12 and a sample-data footer. The private tooltip is excluded from production hooks to prevent duplicate real classifications.
 
-LibThatThat minor 5 builds the standalone window once after registry setup. The active scope comes from `Presentation.Scope`. AceConfigDialog owns dispatch, validation and confirmation. Its `confirm` string names a handler method, so the profile switch uses `confirm = true` and localized `confirmText`. Hiding the original AceGUI frame closes it immediately. Dialog’s deferred Close can otherwise dismiss a newly opened deep link.
+LibThatThat minor 5 builds the standalone window once after registry setup. The title shows scope or the active named profile. AceConfigDialog owns dispatch, validation and confirmation. Its `confirm` string names a handler method, so the profile switch uses `confirm = true` and localized `confirmText`. Hiding the original AceGUI frame closes it immediately. Dialog’s deferred Close can otherwise dismiss a newly opened deep link.
 
 The shared Materials pane puts search controls under `materials.browse` so the Ace tree can fill the pane. Profession and item paths, callbacks and scroll state remain in AceConfigDialog. Journal changes invalidate both layouts. Global tree selection for `/kt find` uses the original 720×560 dialog. Blizzard categories contain launchers only.
 

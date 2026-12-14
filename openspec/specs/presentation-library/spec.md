@@ -28,30 +28,8 @@ KeepThat SHALL bundle verified LibThatThat minor 5, show current library version
 - **WHEN** a player presses Escape in a focused report or cancels a move
 - **THEN** the window closes or the saved position remains unchanged
 
-### Requirement: Replayable practice
-KeepThat SHALL offer an anchored guide through independent material choices, material search and a successful sample toast without changing the active profile.
-
-#### Scenario: Navigation and replay
-- **WHEN** the player uses Back, Next or a highlighted control
-- **THEN** the guide follows the corresponding step and waits for a successful preview before Finish
-
-#### Scenario: Early exit
-- **WHEN** a target disappears or the player skips
-- **THEN** the guide dismisses without recording completion or changing material selections
-
-### Requirement: Merchant companion
-KeepThat SHALL optionally show protected stacks and buyback reminders on MerchantFrame without performing transactions.
-
-#### Scenario: Contents change
-- **WHEN** a list refreshes
-- **THEN** the scroll offset is retained or clamped and switching tabs resets it
-
-#### Scenario: Docking
-- **WHEN** another companion shares the host or available space changes
-- **THEN** panels share available edges or cycle, and the merchant remains usable without space for a panel
-
 ### Requirement: Standalone Ace3 settings
-KeepThat SHALL open the six registered pages in a shared settings window with live scope and independent category cards without changing saved values during rendering.
+KeepThat SHALL open the seven registered pages in a shared settings window with live scope and independent category cards without changing saved values during rendering.
 
 #### Scenario: Category edit
 - **WHEN** a player selects either card
@@ -64,3 +42,7 @@ KeepThat SHALL open the six registered pages in a shared settings window with li
 #### Scenario: Original dialog
 - **WHEN** a deep link requires global selection or the shared renderer is unavailable
 - **THEN** only the original dialog opens with the requested destination
+
+#### Scenario: Keep decision
+- **WHEN** an addon queries KeepThat_ShouldKeep
+- **THEN** it receives the existing keep decision without requiring an optional setting or opening a merchant window

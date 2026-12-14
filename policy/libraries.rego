@@ -3,7 +3,7 @@ package main
 import rego.v1
 
 # Reviewed XML order, all loaded scripts, generated metadata and both notices.
-package_hash := "7fc2719eefda7751165557e92c0836ad833772f80eccf93d3c4bf9578c6a3173"
+package_hash := "60097dbdcd2be9835bfb8acf2f8a66c5cbf285745ff4867270a8aa5fead35aaf"
 
 line(active, status) := sprintf("LibThatThat-1.0 embedded=5 active=%s status=%s embeddedRevision=2c9fbeffc35b14f4737d080e9673a99d8bedcf06 embeddedSHA256=6f65798f0da304c99a1205903e81057a7529e5d5dabaeaffb1f02342507df4fb activeSource=unknown", [active, status])
 

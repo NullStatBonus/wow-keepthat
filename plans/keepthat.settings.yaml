@@ -282,38 +282,6 @@ sections:
     verify:
     - player
     reload: after_action
-  - id: kt.s7.3
-    title: Practice guide
-    action:
-      kind: manual
-      text:
-      - On Home, select Start guide or Replay guide.
-      - Follow the highlights to Preview loot toast.
-      - Select Preview loot toast.
-      - Select Finish.
-    expect:
-    - Each highlight surrounds the control described in the guide.
-    - The sample loot notification is visible.
-    - Home shows Replay guide and the original material choices.
-    - Press Pass.
-    verify:
-    - player
-  - id: kt.s7.4
-    title: Merchant list
-    action:
-      kind: manual
-      text:
-      - On Home, turn on Merchant companion.
-      - Close settings.
-      - Visit a merchant.
-      - Select Buyback in the KeepThat window.
-    expect:
-    - The list fits beside the merchant when there is space.
-    - The Buyback tab shows marked items or an empty list message.
-    - The merchant controls remain usable.
-    - Press Pass.
-    verify:
-    - player
   - id: kt.s7.5
     title: Compact settings
     action:
@@ -326,6 +294,22 @@ sections:
     - A page menu replaces the sidebar in the narrow window.
     - The menu shows the next page after Alt+Down.
     - The wide sidebar marks that page with an arrow and a stripe.
+    - Press Pass.
+    verify:
+    - player
+  - id: kt.s7.6
+    title: Preview visibility and window close
+    action:
+      kind: manual
+      text:
+      - On Appearance, select Loot toast under Preview.
+      - Select Item tooltip.
+      - Select Icon tint.
+      - Click the close button in the upper right.
+    expect:
+    - The samples appear above settings.
+    - The close button has a clear cross.
+    - The settings window closes.
     - Press Pass.
     verify:
     - player

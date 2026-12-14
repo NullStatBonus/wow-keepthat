@@ -3,7 +3,7 @@ local _, ns = ...
 local L = ns.L
 local P = { version = 1, spacing = 8, padding = 8, contentPadding = 12, sectionGap = 16,
     width = 280, height = 40, icon = 28, keys = {}, pages = { home = true, materials = true,
-        integrations = true, appearance = true, advanced = true, about = true } }
+        integrations = true, appearance = true, profiles = true, advanced = true, about = true } }
 ns.Presentation = P
 function P.Profile()
     return ns.addon and ns.addon.db and ns.addon.db.profile or ns.defaults.profile
@@ -17,7 +17,10 @@ end
 function P.Scope()
     local db = ns.addon and ns.addon.db
     if ns.TestSettings and ns.TestSettings.State() == "on" then return L["Test settings"] end
-    return db and db.GetCurrentProfile and db:GetCurrentProfile() ~= "Default" and L["This character"] or L["Shared settings"]
+    local current = db and db.GetCurrentProfile and db:GetCurrentProfile()
+    if not current or current == "Default" then return L["Shared settings"] end
+    if not db.keys or current == db.keys.char then return L["This character"] end
+    return L["Named profile"]
 end
 function P.Refresh()
     if ns.Context then ns.Context.Invalidate() end

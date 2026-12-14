@@ -51,7 +51,7 @@ ct.test("shared pages, scope confirmation and preserved fields", function(ctx)
     local p = db.profile
     p.tooltip, p.maskOpacity, p.future = false, 0, { unknown = 7 }
     local w = options.window
-    for _, id in ipairs({"home", "materials", "integrations", "appearance", "about", "advanced"}) do
+    for _, id in ipairs({"home", "materials", "integrations", "appearance", "about", "advanced", "profiles"}) do
         options.Open(id)
         ctx.eq(w.id, id)
         ctx.ok(w.frame:IsShown() and not dialog.OpenFrames.KeepThat)
@@ -60,7 +60,7 @@ ct.test("shared pages, scope confirmation and preserved fields", function(ctx)
         end
     end
     local function switch(on, button)
-        widget(w, "charProfile"):Fire("OnValueChanged", on)
+        widget(w, "choose"):Fire("OnValueChanged", on and db.keys.char or "Default")
         ctx.ok(dialog.popup:IsShown(), "scope needs confirmation")
         dialog.popup[button]:Click()
     end
@@ -160,9 +160,9 @@ ct.test("temporary settings cannot switch into a saved profile", function(ctx)
     ns.Options.Open()
     ctx.slash("/kt testsettings on")
     ctx.eq(ns.Options.IsOpen(), false)
-    ns.Options.Open("advanced")
+    ns.Options.Open("profiles")
     ctx.eq(ns.Presentation.Scope(), "Test settings")
-    ctx.ok(widget(ns.Options.window, "charProfile").disabled)
+    ctx.eq(ns.Options.Tree().args.profiles.args.choose, nil)
     ns.Options.SetCharacterProfile(false)
     ctx.eq(ns.addon.db:GetCurrentProfile(), "KeepThat Test")
     ctx.slash("/kt testsettings off")
@@ -194,4 +194,79 @@ ct.test("zero preview background hides the fill and edges but preserves ink", fu
     ctx.eq(edgeAlpha, 0)
     ctx.eq(visible, false)
     ctx.eq(layers.icon:GetAlpha(), 0.6)
+end)
+
+ct.test("Profiles uses AceDB without exposing test settings or changing other addons", function(ctx)
+    local ns = ctx.ns
+    local db, options = ns.addon.db, ns.Options
+    local popup = LibStub("AceConfigDialog-3.0").popup
+    options.Open("profiles")
+    local w = options.window
+    local group = options.Tree().args.profiles
+    ctx.eq(options.Tree().args.advanced.args.charProfile, nil)
+    ctx.eq(group.args.new.validate({}, "KeepThat Test"), "KeepThat Test is reserved for test settings.")
+    ctx.eq(group.handler:ListProfiles({arg="common"})["KeepThat Test"], nil)
+    ctx.eq(LibStub("AceDBOptions-3.0"):GetOptionsTable(db).args.reset.confirm, nil)
+    db.profile.maskOpacity = 0.42
+    widget(w, "new"):Fire("OnEnterPressed", "Crafting")
+    ctx.eq(db:GetCurrentProfile(), "Crafting")
+    ctx.eq(ns.Presentation.Scope(), "Named profile")
+    local function selectProfile(id, name, button)
+        widget(w, id):Fire("OnValueChanged", name)
+        ctx.ok(popup:IsShown(), id)
+        popup[button]:Click()
+    end
+    selectProfile("copyfrom", "Default", "cancel")
+    ctx.eq(db.profile.maskOpacity, 0.15)
+    selectProfile("copyfrom", "Default", "accept")
+    ctx.eq(db.profile.maskOpacity, 0.42)
+    widget(w, "reset"):Fire("OnClick")
+    ctx.ok(popup:IsShown())
+    popup.accept:Click()
+    ctx.eq(db.profile.maskOpacity, 0.15)
+    selectProfile("choose", "Default", "accept")
+    ctx.eq(db.profile.maskOpacity, 0.42)
+    selectProfile("delete", "Crafting", "accept")
+    ctx.eq(db.profiles.Crafting, nil)
+end)
+
+ct.test("Home has no guide or merchant controls and keep decisions need no opt-in", function(ctx)
+    local ns = ctx.ns
+    local home = ns.Options.Home(1).args
+    ctx.eq(home.guide, nil)
+    ctx.eq(home.merchantCompanion, nil)
+    ctx.eq(ns.MerchantCompanion, nil)
+    ns.Adapter.ItemName = function() return "Arcanite Bar" end
+    ctx.eq(KeepThat_ShouldKeep(12360), true)
+    ns.Options.Open()
+    local w = ns.Options.window
+    ctx.ok(w.close, "native close button")
+    w.close:Click()
+    ctx.eq(ns.Options.IsOpen(), false)
+end)
+
+ct.test("Appearance samples and mover draw above settings without raising live loot", function(ctx)
+    local ns = ctx.ns
+    ns.Options.Open("appearance")
+    local appearance = ns.Options.Tree().args.appearance.args
+    local previews = appearance.previews.args
+    local create, frames = CreateFrame, {}
+    CreateFrame = function(...)
+        local f = create(...)
+        frames[#frames + 1] = f
+        return f
+    end
+    previews.toast.func()
+    ctx.eq(frames[1]:GetFrameStrata(), "FULLSCREEN_DIALOG")
+    frames = {}
+    previews.tint.func()
+    ctx.eq(frames[1]:GetFrameStrata(), "FULLSCREEN_DIALOG")
+    frames = {}
+    appearance.position.args.move.func()
+    ctx.eq(frames[1]:GetFrameStrata(), "FULLSCREEN_DIALOG")
+    appearance.position.args.cancel.func()
+    frames = {}
+    ns.Toast.factory()
+    ctx.eq(frames[1]:GetFrameStrata(), "HIGH")
+    CreateFrame = create
 end)

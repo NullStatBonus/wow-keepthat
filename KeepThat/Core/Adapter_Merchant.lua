@@ -60,34 +60,3 @@ function A.HookMerchant(fn)
     end
     return hooked
 end
-
--- Each buyback slot is a separate stack, including repeated copies of the same item.
-function A.BuybackStacks(visit)
-    local n = A.Call("GetNumBuybackItems")
-    if type(n) ~= "number" then return nil end
-    local complete = true
-    for i = 1, n do
-        local id = idFromLink(A.Call("GetBuybackItemLink", i))
-        local _, _, _, count = A.Call("GetBuybackItemInfo", i)
-        if id and type(count) == "number" and count > 0 then visit(id, count)
-        else complete = false end
-    end
-    return complete or nil
-end
-
-function A.MerchantHost()
-    local host = A.Resolve("MerchantFrame")
-    if type(host) == "table" and host.IsShown then
-        local ok, shown = pcall(host.IsShown, host)
-        if ok and shown then return host end
-    end
-end
-
--- Older SellThat builds place a separate named frame on the same edge, outside shared docking.
-function A.LegacyMerchantPanel()
-    local panel = A.Resolve("SellThatMerchant")
-    if type(panel) == "table" and panel.IsShown then
-        local ok, shown = pcall(panel.IsShown, panel)
-        if ok and shown then return panel end
-    end
-end

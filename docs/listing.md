@@ -54,8 +54,7 @@ When your bags and bank fill up with ore, herbs, leather, cloth, and elemental d
 
 1. **Install and hover any material** to see endgame tags right away. Hold **Shift** for recipes, quantities, and your alt stock.
 2. **Type `/kt`** if you are leveling professions or clearing bags often:
-   - Select **Start guide** on Home to practice marking and finding materials and preview a loot notification.
-   - Turn on **Merchant companion** for a read-only list of marked stacks in your bags and the merchant’s buyback list.
+   - Use **Profiles** to choose shared, character or named settings.
    - Turn on **Leveling materials** to mark 1–300 guide materials.
    - Turn on **Icon tint** to highlight keepers right in your bags, bank, and vendor buyback tab.
 
@@ -92,7 +91,7 @@ If any optional addon is missing or changes, KeepThat turns off only that integr
 - Counts follow the free guides above. Your own route may need more or less, so a range shows how much the guides agree.
 - WoW Forever uses the Classic Era endgame lists for now. They will update as Forever's new content and guides settle.
 - Cross-character stock counts a character after it logs in once and you open its bank and mailbox there. Only characters on the same realm and faction are counted. `/kt status stock` lists any missing banks or mailboxes.
-- Settings are shared across your whole account by default. You can switch any character to its own settings on the Advanced page.
+- **Profiles** lets you create, switch, copy, reset or delete settings profiles. New characters start with the shared Default profile.
 
 **Documentation:** [Settings & Setup](https://github.com/NullStatBonus/wow-keepthat/blob/main/docs/settings.md) · [Commands](https://github.com/NullStatBonus/wow-keepthat/blob/main/docs/commands.md) · [FAQ & Troubleshooting](https://github.com/NullStatBonus/wow-keepthat/blob/main/docs/faq.md)
 

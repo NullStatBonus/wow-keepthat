@@ -60,7 +60,6 @@ function Log.Report()
     if ns.Libraries then out[#out + 1] = ns.Libraries.Report() end
     out[#out + 1] = "\nSettings:"
     local db = ns.addon and ns.addon.db
-    out[#out + 1] = ("  guideComplete = %s"):format(tostring(db and db.global and db.global.guideComplete or false))
     flatten(db and db.profile or ns.defaults.profile, "", out)
 
     out[#out + 1] = ""

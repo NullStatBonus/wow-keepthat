@@ -17,7 +17,7 @@ ct.test("the settings card toggles and About rereads active library versions", f
 
     local about = ns.Options.About(6).args
     local report = ns.Log.Report()
-    ctx.eq(#ns.LibThatThatPins, 11)
+    ctx.eq(#ns.LibThatThatPins, 12)
     for i, pin in ipairs(ns.LibThatThatPins) do
         local active, status = ns.Libraries.Row(pin)
         ctx.eq(active, pin.minor, pin.major)

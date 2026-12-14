@@ -7,6 +7,8 @@ own recipe data.
 
 ## Ace3 libraries
 
+AceDBOptions-3.0 minor 17 uses the same [Ace3 revision](https://github.com/WoWUIDev/Ace3/tree/ac3d1225037e0dc74e025a72342c0f7824aae147/AceDBOptions-3.0) as AceDB. Its unmodified Lua file has SHA-256 `77c3eb9956348bd5d6b44ab090f590d6e6f0a4854dba742c2046cfc9ffaefce6`.
+
 `KeepThat/Libs/` holds an unmodified subset of Ace3 (https://github.com/WoWUIDev/Ace3). See
 `KeepThat/Libs/LICENSE-Ace3.txt` and `KeepThat/Libs/VERSIONS.txt`.
 
@@ -50,5 +52,5 @@ KeepThat embeds LibThatThat-1.0 minor 5 from the [1.0.5 source pin](https://gith
 | --- | --- |
 | LibThatThat-1.0.lua | `6f65798f0da304c99a1205903e81057a7529e5d5dabaeaffb1f02342507df4fb` |
 | LICENSE | `97c6dbe62f6bdf1e6ef47d2a4a62d23536352e3b8361056fe184a61510d24e36` |
-| Versions.lua (KeepThat) | `b2a5ec2fa3501c86919cd99bf915445c0f8e402642ce632d1c31a3a736afbb3c` |
+| Versions.lua (KeepThat) | `114b0e2e8e70e47347247f668fff6a061992a4b185b2e9ebeb205db10591114b` |
 | LibStub.lua | `26401bc42c26d1d1b6f7ad9410aa464edcbe4d32d74ebadeeecd8c0110236f7d` |
