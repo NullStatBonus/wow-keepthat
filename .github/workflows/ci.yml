@@ -16,19 +16,21 @@ jobs:
       CT: python3 .checkthat/tools/ct.py
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Check out CheckThat
         uses: actions/checkout@v4
         with:
           repository: NullStatBonus/wow-checkthat
           # Pinned to a commit, not a tag: CheckThat tags only when addon code changes, and ct test, `{ api = n }`
-          # and contract doc 8 are tools changes. To raise it, see "Raise the CheckThat pin" in CONTRIBUTING.md.
-          ref: ac60a696ee99159a7ab1a7f59aed5b90e0a51b3c
+          # and contract doc 9 are tools changes. To raise it, see "Raise the CheckThat pin" in CONTRIBUTING.md.
+          ref: 806f51ec482719320e281de100aca0445d0fbcfd
           path: .checkthat
       - name: Install LuaJIT and Python
         run: sudo apt-get update && sudo apt-get install -y luajit python3 python3-yaml python3-jsonschema
       - name: Tests (Lua, Python and ct test)
         run: make test
-      - name: In-game test plans
+      - name: Validate plans and run CheckThat offline on Era and Forever
         run: make plan
       - name: Install OPA for library checks
         uses: open-policy-agent/setup-opa@34a30e8a924d1b03ce2cf7abe97250bbb1f332b5 # v2
@@ -36,3 +38,17 @@ jobs:
           version: v1.10.1
       - name: Checks
         run: make check
+      - name: Check out BigWigs packager
+        uses: actions/checkout@v4
+        with:
+          repository: BigWigsMods/packager
+          ref: 01e8631a69c69d7654c788d152630d5fed9e3812
+          path: .packager
+          persist-credentials: false
+      - name: Verify distribution before upload
+        run: bash tools/package.sh .packager/release.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KeepThat-candidate
+          path: .release/*.zip
+          if-no-files-found: error

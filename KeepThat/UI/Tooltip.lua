@@ -57,9 +57,8 @@ end
 local function liveStock(itemID)
     local R = ns.StockRecorder
     if not (R and R.Total) then return nil end
-    local total, _, rows = R.Total(itemID)
-    if total == nil then return nil end
-    return { total = total, rows = rows }
+    local total, complete, rows = R.Total(itemID)
+    return { total = total, complete = complete, rows = rows }
 end
 
 -- The live recipe status and hint (spec material-tooltip, recipe-knowledge), from Core/Recipes.lua.
@@ -94,6 +93,9 @@ local function details(result, itemID, carried, stock, recipes)
         carried = carried or A.ItemCount,
         colors = profile() and profile().colors or {},
         stock = stock and stock.rows,
+        stockKnown = stock and stock.total ~= nil,
+        stockTotal = stock and stock.total,
+        complete = stock and stock.complete,
         recipeStatus = recipes.status,
         needsHint = recipes.hint,
         recipeOrder = profile() and profile().recipeOrder,
@@ -106,9 +108,9 @@ end
 -- nil reads this character's recipe knowledge.
 function Tooltip.Draw(tooltip, itemID, result, shift, carried, stock, recipes)
     local colors = profile() and profile().colors or {}
-    stock = stock or liveStock(itemID)
+    if shift then stock = stock or liveStock(itemID) end
     -- The first wrapped line beneath the item is the reason. Shift expands below it.
-    local reason = ns.Wording.ColoredLine(result, colors, { hint = not shift, owned = stock and stock.total })
+    local reason = ns.Wording.ColoredLine(result, colors, { hint = not shift })
     add(tooltip, reason, "line")
     if shift then
         for _, line in ipairs(details(result, itemID, carried, stock, recipes)) do add(tooltip, line.text, line.kind) end
@@ -206,7 +208,7 @@ function Tooltip.Sample(random)
         hint = function() return false end,
     }
     return { itemID = id, name = name, result = result, carried = 12, recipes = recipes, stock = {
-        total = 55, rows = { { name = "", self = true, count = 20 }, { name = "Bankmule", count = 30 }, { name = "Hunter", count = 5 } } } }
+        total = 55, complete = true, rows = { { name = "", self = true, count = 20 }, { name = "Bankmule", count = 30 }, { name = "Hunter", count = 5 } } } }
 end
 
 -- Private native item tooltip: sample counts never enter live Context or production hooks.

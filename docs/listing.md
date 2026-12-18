@@ -29,23 +29,24 @@ Paste this into the description box (CurseForge and Wago both take Markdown or H
 
 ![KeepThat — Know What to Hoard. Know What to Sell.](https://raw.githubusercontent.com/NullStatBonus/wow-keepthat/main/docs/images/banner-hoard-vs-sell.jpg)
 
-**Stop guessing which crafting materials to hoard and which to sell.**
+**See why a crafting material matters.**
 
-When your bags and bank fill up with ore, herbs, leather, cloth, and elemental drops, KeepThat tells you at a glance what is worth keeping for level 60 endgame crafting or 1–300 profession leveling, how much you already own across your alts, and what is safe to offload. Works on **WoW Forever** and **Classic Era**, with no other addon required.
+KeepThat marks materials for endgame crafting and profession leveling. Hold **Shift** over a marked item to see stock, recipes and guide estimates.
 
 ### Hoard vs. sell at a glance
 
-![KeepThat — Hoard vs. Sell at a Glance](https://raw.githubusercontent.com/NullStatBonus/wow-keepthat/main/docs/images/guide-hoard-vs-sell.jpg)
 
 | What you see | What it means |
 | --- | --- |
-| **Purple (`Endgame`)** | Used for level 60 raid consumables, BiS crafted gear, or their raw inputs (such as ore for bars). **Hoard it—or list it on the AH, not at a vendor.** |
-| **Green (`Leveling`)** | Needed by 1–300 profession guides from your current skill. **Hoard until your `owned` count across alts hits the range, then sell the surplus.** |
-| **No KeepThat tag** | Not on any active endgame or leveling list. **Safe to vendor or sell.** |
+| **Purple (`Endgame`)** | Used in a selected endgame recipe or to make one of its ingredients. |
+| **Green (`Leveling`)** | A leveling guide uses this material from your current skill onward. Counts are estimates. |
+| **No KeepThat tag** | No visible match. Check your settings and other uses before selling. |
+
+Leveling starts off. Turn on **Leveling materials** on Home to see those marks. A useful item such as Arcanite Bar can also lose its mark when you disable it. Several professions can use the same stock.
 
 ### Who it's for
 
-- **Levelers with full bags:** Instantly see whether a random drop is worth bank space or safe to vendor.
+- **Levelers with full bags:** Check which materials your active guides use.
 - **Gatherers & AH sellers:** Even if you don't craft, spot high-demand materials that crafters and raiders buy so you list them on the AH instead of vendoring them.
 - **Profession levelers:** Track how many mats you still need from your current skill to 300, estimate the gold cost with Auctionator, and export a one-click shopping list for only what you're missing.
 - **Altaholics & bank-alt managers:** See your combined stock across bags, bank, and mailbox on the same realm and faction so you stop over-hoarding.
@@ -66,7 +67,7 @@ When your bags and bank fill up with ore, herbs, leather, cloth, and elemental d
 - **Raw inputs included:** If a bar is made from ore, the ore is marked too, and Shift tells you what it builds into.
 - **Recipes you know:** Hold **Shift** to see whether you know each recipe and its skill color, such as `(Learned · Yellow)` (learned status on WoW Forever; Classic Era shows the skill color). Open a profession window once and KeepThat remembers your recipes.
 - **Leveling materials (off by default):** Turn them on to see `KeepThat: Leveling: Tailoring` in green, with counts tailored from your current skill to 300. When guides disagree, you see a range such as `40-55`.
-- **Stock across characters:** Tooltips show your combined total across bags, bank, and mailbox on the same realm and faction (`55 owned`), and Shift breaks it down per character—so you know when you have enough and can sell the rest. Auctionator lists only buy what your total doesn't cover. The guild bank is never counted.
+- **Stock across characters:** Hold Shift for the combined count and each character’s share. A plus sign means the count is incomplete.
 - **SellThat support** lets SellThat check which whole stacks KeepThat marks before a vendor sale on either client.
 - **Icon tint (off by default):** Lightly tints marked items in your bags, bank, and merchant window—including the **buyback tab**, so you can catch a valuable mat you sold by mistake.
 - **Settings:** See which profile you are editing. Choose endgame and leveling materials separately and use the color key to browse them.
@@ -89,7 +90,7 @@ If any optional addon is missing or changes, KeepThat turns off only that integr
 **Good to know**
 
 - Counts follow the free guides above. Your own route may need more or less, so a range shows how much the guides agree.
-- WoW Forever uses the Classic Era endgame lists for now. They will update as Forever's new content and guides settle.
+- Forever includes shared Era reagents and selected Forever recipes. The lists do not cover every endgame use.
 - Cross-character stock counts a character after it logs in once and you open its bank and mailbox there. Only characters on the same realm and faction are counted. `/kt status stock` lists any missing banks or mailboxes.
 - **Profiles** lets you create, switch, copy, reset or delete settings profiles. New characters start with the shared Default profile.
 
@@ -106,14 +107,14 @@ Free and open source (MIT). The Ace3 libraries in the addon keep their own licen
 Ready-to-upload promotional graphics in `docs/images/`:
 
 1. **Hero banner** — [`images/banner-hoard-vs-sell.jpg`](images/banner-hoard-vs-sell.jpg) (CurseForge/Wago header and gallery lead)
-2. **Hoard vs. sell visual guide** — [`images/guide-hoard-vs-sell.jpg`](images/guide-hoard-vs-sell.jpg) (3-panel Endgame / Leveling / No Tag overview)
+2. Capture the current mark table with the explanation of unmarked items.
 3. **Bag & Shift tooltip showcase** — [`images/showcase-bag-and-tooltip.jpg`](images/showcase-bag-and-tooltip.jpg) (tinted bag grid + recipes and cross-character stock)
 
 ## Screenshots to capture
 
 1. Bags or vendor window with **Icon tint** on, showing keepers highlighted next to unmarked vendor trash.
 2. An endgame tooltip line, and the same item with **Shift** held (recipes + alt stock).
-3. A leveling tooltip with a count, range, and `owned` total showing when you have enough.
+3. A Shift tooltip with stock first and a leveling estimate below it.
 4. A material page (`Materials > Blacksmithing > Thorium Bar`).
 5. A loot toast pop-up.
 

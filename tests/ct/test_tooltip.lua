@@ -4,12 +4,15 @@ local ct = ...
 
 local function plain(t) return (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 
--- SetHyperlink, because the fake client has no item data and GetItem then answers the link itself.
+-- CheckThat 1.5 supplies the native item title. Compare only KeepThat's appended lines.
 local function show(itemID)
     GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
     GameTooltip:SetHyperlink("item:" .. itemID)
     local lines = {}
-    for i = 1, GameTooltip:NumLines() do lines[i] = plain(_G["GameTooltipTextLeft" .. i]:GetText()) end
+    for i = 1, GameTooltip:NumLines() do
+        local line = plain(_G["GameTooltipTextLeft" .. i]:GetText() or "")
+        if #lines > 0 or line:match("^KeepThat:") then lines[#lines+1] = line end
+    end
     return lines
 end
 
@@ -35,7 +38,8 @@ ct.test("Shift shows the details", function(ctx)
     ctx.modifier("shift", true)
     local lines = show(12360)
     ctx.eq(lines[1], "KeepThat: Endgame: Blacksmithing, Engineering", "no Shift hint")
-    ctx.eq(lines[2], "  Endgame - Blacksmithing", "the first block")
+    ctx.ok(lines[2]:match("^  Stock:"), "stock comes first")
+    ctx.eq(lines[3], "  Endgame - Blacksmithing", "first recipe block")
     ctx.modifier("shift", false)
     ctx.eq(#show(12360), 1, "one line without Shift")
 end)
@@ -44,8 +48,16 @@ end)
 -- (NullStatBonus/wow-checkthat#362); tests/test_tooltip.lua does.
 ct.test("pressing Shift redraws a tooltip that is on screen", { clients = { "era" } }, function(ctx)
     show(12360)
+    local function appended()
+        local n = GameTooltip:NumLines()
+        for i = 1,n do
+            local line = plain(_G["GameTooltipTextLeft"..i]:GetText() or "")
+            if line:match("^KeepThat:") then return n-i+1 end
+        end
+        return 0
+    end
     ctx.modifier("shift", true)
-    ctx.ok(GameTooltip:NumLines() > 1, "details appear")
+    ctx.ok(appended() > 1, "details appear")
     ctx.modifier("shift", false)
-    ctx.eq(GameTooltip:NumLines(), 1, "details go away")
+    ctx.eq(appended(), 1, "details go away")
 end)

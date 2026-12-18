@@ -28,7 +28,7 @@ One material per line, `'#'` starts a comment:
 - The reason is shown in the Shift details ("Blacksmithing: Best-in-slot crafted gear").
 - The source must be a citation; every source is credited in `THIRD_PARTY.md`.
 - The build fails if a listed item is not a reagent of a recipe of that profession, so a typo or a wrong profession is caught.
-- The WoW Forever lists are a copy of the Classic Era lists until Forever's own content and guides settle.
+- Shared reagents pass the profession check on both builds. For Forever 1.60.1.71139 we added 13 distinct materials used in at least three Forever-only crafted-output spells per profession with a learn or yellow rank of at least 270 or 285 respectively. These are curated examples. They do not establish best-in-slot status.
 
 ### Leveling routes: `tools/routes/<client>/<guide>/<profession>.txt`
 
@@ -44,7 +44,8 @@ Facts only, never a guide's text:
 ```
 
 - **Recipes** resolve against that client's catalog by spell name. If no recipe has that name, they resolve by the name of the item the recipe makes ("Essence of Fire" for "Transmute: Air to Fire"). Use a spell ID when a name matches more than one recipe. Duplicate rows with identical reagents (a client's leftover copy) resolve to the original automatically.
-- **Coverage:** a route must run from 1 to 300 with no gap. A step may start one point after the previous one ends (41-50 after 1-40).
+- **Coverage** runs from 1 to 300. A new step may start one point after the preceding range. A step cannot claim gains past the catalog gray rank. Prefix a recipe with `prep: ` for counted supplies outside skill coverage, such as Heavy Blasting Powder alongside Whirring Bronze Gizmo. When gray is unavailable the generator cannot check that boundary.
+- On Forever build 71139 the Metabot Tailoring and Leatherworking routes use prorated RankedBoost alternatives where the listed crafts turn gray. The comments in the inputs identify these corrections. Counts round up.
 - **Guides recorded:**
   - Classic Era: wow-professions.com and Wowhead.
   - WoW Forever: Metabot and RankedBoost. Metabot's route is computed by its planner and is re-planned often, so re-read it whenever the pinned catalog build moves. A RankedBoost page shows an "Updated" date; compare it with the `# checked:` line.
@@ -99,6 +100,7 @@ Each recipe carries `y`, the rank where it turns yellow, and `gy`, the rank wher
 }
 ```
 
+- `purchases` contains sparse overrides by profession and item with the same segment shape as `materials`. Missing keys reuse marking demand. Empty arrays exclude expanded inputs. A purchase segment with `via = -1` credits output from that step against later requirements of the same guide. Only future crafts count. Past output must be in recorded stock. Journal needs remain a separate source.
 - `guide` is a 1-based index into `guides`.
 - `low` and `high` are the counts for the segment. `0, 0` means the guide gives no count.
 - `via` is the item the material goes into. It is the step's product, or the intermediate for expanded inputs, and 0 for a guide's block total.

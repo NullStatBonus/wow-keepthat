@@ -22,11 +22,11 @@ When the tooltip line is enabled (the default), the tooltip of a marked item SHA
 - **THEN** no tooltip gains a line from the addon
 
 ### Requirement: Owned total on the line
-When the realm-and-faction total of the item is more than 0, the line SHALL add ` - <N> owned` after the professions and before the `(Shift)` hint, with the dash grey and the count neutral. At 0 it SHALL add nothing.
+The default line SHALL omit ownership and shortages.
 
 #### Scenario: Owned across characters
-- **WHEN** the player hovers Runecloth and the realm-and-faction total is 55
-- **THEN** the line reads `KeepThat: Leveling: Tailoring - 55 owned (Shift)`
+- **WHEN** an alt holds a marked item
+- **THEN** the default line retains only the classification and Shift hint
 
 ### Requirement: Several professions or both categories
 An item used by more than one profession SHALL list them in the same line, at most two by name followed by `+N`. An item marked in both categories SHALL read `KeepThat: Endgame + Leveling: <Professions>`, each category word in its own color.
@@ -63,7 +63,7 @@ While Shift is held, the tooltip SHALL add below the line one block per category
 - **THEN** the tooltip returns to the single line, with its `(Shift)` hint
 
 ### Requirement: Stock block while Shift is held
-While Shift is held and any character in scope holds the item, the details SHALL end with a grey `Stock` heading and one neutral line per holder (`This character: 20`, `Bankmule: 30`): the current character first, then by count, highest first, then by name. At most 5 lines SHALL show, then `+N more`.
+While Shift is held the details SHALL start with stock, including a total or explicit uncertainty, with a grey `Stock` heading and one neutral line per holder (`This character: 20`, `Bankmule: 30`): the current character first, then by count, highest first, then by name. At most 5 lines SHALL show, then `+N more`.
 
 #### Scenario: Stock across characters
 - **WHEN** the player holds Shift over Runecloth, with 20 on this character, 30 on Bankmule and 5 on Hunter

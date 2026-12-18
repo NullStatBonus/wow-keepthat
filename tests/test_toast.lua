@@ -108,6 +108,8 @@ Toast.Tick(4.1)
 eq(visible(), 0, "nothing shows after toasts are turned off")
 eq(#Toast.queue, 0, "and the queue is dropped")
 ns.defaults.profile.toast = true
+loot(msg(14, 1))
+eq(visible(), 1, "dropped when disabled can show later")
 
 -- An item turned off while it waited is dropped; the others still show.
 Toast.Tick(10)
@@ -117,6 +119,12 @@ marked[24] = nil
 Toast.Tick(4.1)
 eq(visible(), 0, "the unmarked queued item is dropped")
 eq(#Toast.queue, 0, "queue empty")
+marked[24] = true
+loot(msg(24, 1))
+eq(visible(), 1, "dropped before display can show once")
+Toast.Tick(10)
+loot(msg(24, 1))
+eq(visible(), 0, "displayed item remains suppressed")
 
 -- start wires the event
 local registered

@@ -20,7 +20,11 @@ Releases are built by [BigWigsMods/packager](https://github.com/BigWigsMods/pack
 
 1. Archive the change and bump `## Version:` in both TOC files (see `CLAUDE.md`), and add a `## X.Y.Z` section to `CHANGELOG.md`.
 2. Commit, then tag the commit `vX.Y.Z` (the version without the `v` must equal the TOC version) and push the tag.
-3. The workflow runs `make test` and `make check`, checks the tag against both TOC versions with `sh tools/check-version.sh "$GITHUB_REF_NAME"`, then packages and uploads to CurseForge and Wago, then creates the GitHub release with the zip attached.
+3. The workflow runs `make test` and `make check`, checks the tag against both TOC versions with `sh tools/check-version.sh "$GITHUB_REF_NAME"`, then validates the BigWigs ZIP before uploading it to CurseForge and Wago, then creates the GitHub release with the zip attached.
+
+## Check the release candidate
+
+Use Bash 4.3 or newer. Check out BigWigsMods/packager at the workflow pin outside the project. Run `make check` and `bash tools/package.sh /path/to/packager/release.sh`. The default skips uploads. The wrapper inserts a mandatory check at the pinned upload boundary and refuses an unexpected script layout. It compares every packaged file with the checkout, including client TOCs, data, licenses and libraries. CI retains the checked ZIP as KeepThat-candidate. On a release tag the same process publishes that archive without rebuilding it.
 
 ## How the package is laid out
 

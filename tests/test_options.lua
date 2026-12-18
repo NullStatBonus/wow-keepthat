@@ -242,6 +242,9 @@ rec.complete = true
 eq(plainName(linen.args.stock), "None on any of your characters.", "none anywhere")
 rec.complete = false
 eq(plainName(linen.args.stock), "None counted yet.", "none counted while incomplete")
+rec.total = 7
+eq(plainName(linen.args.stock), "At least 7 owned. Stock is incomplete.", "partial stock")
+rec.total = 0
 rec.complete = true
 eq(linen.args.stockRows.hidden(), true, "no rows when nobody holds it")
 -- incomplete range clamp: Still to get 0-15 style
@@ -478,7 +481,10 @@ end
 local era = fresh({ client = "era" })
 local ip = era.Options.Integrations(3)
 eq(plainName(ip.args.era), "Integrations are not yet available on Classic Era.", "Classic Era line")
-eq(ip.args.use_baganator.disabled(), true, "toggles are disabled on Classic Era")
+eq(ip.args.use_baganator, nil, "no unavailable toggles on Era")
+eq(ip.args.options_auctionator, nil, "no unusable price settings")
+era.Adapter.RecipeRecordable = function() return false end
+eq(era.Options.Home(1).args.recipeOrder.hidden(), true, "no learned sort when unsupported")
 eq(ip.args.status_baganator, nil, "the message shows once, not under every addon")
 
 -- Fallback profile switch without AceDBOptions.
@@ -660,8 +666,13 @@ do
     -- A saved pack that is gone shows the default without overwriting the saved choice.
     ns.addon.db.profile.toastSound = "lsm:Air Horn"
     eq(s.get(), "lsm:Air Horn", "present pack shown")
+    ns.addon.db.profile.toast = false
+    eq(a.playSound.func(),false,"live alerts disabled")
+    eq(#plays,1,"no sound while off")
+    ns.addon.db.profile.toast = true
     packs = nil
     eq(s.get(), "auction", "missing pack shows Auction open")
+    eq(a.playSound.func(),false,"missing pack does not play a different sound")
     eq(ns.addon.db.profile.toastSound, "lsm:Air Horn", "saved choice kept")
 
     -- Channel.
@@ -688,6 +699,11 @@ do
     local groups=source.groups()
     local group=groups[2]
     eq(group.id,"tailoring","group order")
+    eq(group.expanded,true,"expand learned tailoring")
+    eq(groups[1].expanded,false,"only one initial expansion")
+    local unknown=fresh({skills={}})
+    unknown.addon.db.profile.leveling=true
+    eq(unknown.Options.CollectionSource().groups()[1].expanded,true,"stable first group without ranks")
     local function row() return source.children(group)[1] end
     eq(row().owned,"?","unknown stock")
     eq(row().shortage,nil,"unknown shortage")

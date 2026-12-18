@@ -6,17 +6,18 @@
 
 ---
 
-Know at a glance which crafting materials to **hoard** for level 60 endgame crafting or 1–300 profession leveling, how many you already own across your alts, and what is **safe to sell**. For **WoW Forever** and **Classic Era**.
+Find crafting materials for level 60 endgame recipes and 1–300 profession leveling. Hold **Shift** to check stock across characters in **WoW Forever** and **Classic Era**.
 
 ## Hoard vs. sell at a glance
 
-![KeepThat — Hoard vs. Sell at a Glance](docs/images/guide-hoard-vs-sell.jpg)
 
 | What you see | What it means |
 | --- | --- |
-| **Purple (`Endgame`)** | Used for level 60 raid consumables, BiS crafted gear, or their raw inputs (like Thorium Ore for Arcanite Bar). **Hoard it—or sell it on the AH, not to a vendor.** |
-| **Green (`Leveling`)** | Needed by 1–300 profession guides from your current skill. **Hoard until your `owned` count across alts hits the range, then sell the surplus.** |
-| **No KeepThat tag** | Not on any active endgame or leveling list. **Safe to vendor or sell.** |
+| **Purple (`Endgame`)** | Used in a selected endgame recipe or to make one of its ingredients. |
+| **Green (`Leveling`)** | A leveling guide uses this material from your current skill onward. Counts are estimates. |
+| **No KeepThat tag** | No visible match. Check your settings and other uses before selling. |
+
+Leveling starts off. Turn on **Leveling materials** on Home to see those marks. A useful item such as Arcanite Bar can also lose its mark when you disable it. Several professions can use the same stock.
 
 **Who it's for:** levelers with full bags, gatherers and AH sellers, profession levelers estimating what they still need, and altaholics tracking shared stock across bags, bank, and mailbox.
 
@@ -36,7 +37,7 @@ Install **KeepThat** from CurseForge or Wago using your addon manager (CurseForg
 </details>
 
 1. **Hover any material.** Endgame materials show a line such as `KeepThat: Endgame: Blacksmithing (Shift)`. Hold **Shift** to see which recipes use it, how many you need, and how many you own across your characters.
-2. **Type `/kt` to open the standalone settings window.** Turn on **Leveling materials** for 1–300 guide tracking, **Icon mask** to tint keepers directly in your bags, bank, and merchant buyback tab, or **Loot toast** for pop-ups on loot.
+2. **Type `/kt` to open the standalone settings window.** Turn on **Leveling materials** for 1–300 guide tracking, **Icon tint** to tint keepers directly in your bags, bank, and merchant buyback tab, or **Loot toast** for pop-ups on loot.
 3. **Open Materials** to browse by profession in Tree, sort shortages in Ledger or inspect items in Gallery.
 4. **Type `/kt demo`** anytime to preview sample toasts, tooltips, and bag tints without changing your settings.
 
@@ -47,7 +48,7 @@ Install **KeepThat** from CurseForge or Wago using your addon manager (CurseForg
 ![Spot Keepers Instantly — Bags, Tooltips & Alt Stock](docs/images/showcase-bag-and-tooltip.jpg)
 
 - **Tooltip tags & Shift details:** Adds one clean line everywhere tooltips appear (bags, bank, merchant, AH, loot, mail, trade, chat links). Hold **Shift** for recipes, learned/skill-color status (WoW Forever), needed leveling ranges, and a per-character stock breakdown.
-- **Icon mask (optional):** Lightly tints marked materials in Blizzard's bags, bank, and merchant buyback tab—plus Baganator, Bagnon, and EllesmereUI Bags on WoW Forever.
+- **Icon tint (optional):** Lightly tints marked materials in Blizzard's bags, bank, and merchant buyback tab—plus Baganator, Bagnon, and EllesmereUI Bags on WoW Forever.
 - **Loot toast (optional):** Non-interactive fade-in pop-up with customizable sound, opacity, scale, and position when you loot a marked material.
 - **Cross-character stock:** Tracks bags, bank, and mailbox across characters on the same realm and faction with zero setup—log in and open each alt's bank and mailbox once.
 - **Optional integrations (WoW Forever):** Export missing materials straight to **Auctionator** shopping lists with optional gold cost estimates, and include **DFL Profession Journal** routes alongside built-in leveling guides. KeepThat works standalone; integrations only add to it.

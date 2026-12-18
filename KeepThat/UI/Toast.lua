@@ -16,7 +16,7 @@ local Toast = {
     sampleFree = {},
     free = {},        -- idle frames
     SOUND_COOLDOWN = 2, -- seconds after a real-loot sound during which new toasts stay silent
-    seq = 0, -- toasts accepted this session
+    seq = 0, -- toasts admitted to the display this session
     skipLogged = {}, -- itemID -> true once its skip line is written
     lastSound = nil,  -- time of the last real-loot sound
 }
@@ -446,6 +446,11 @@ local function startNext()
                 table.insert(Toast.queue, 1, entry)
                 return
             end
+            local itemID = entry.itemID
+            Toast.seen[itemID] = true
+            Toast.seq = Toast.seq + 1
+            record(("shown %d"):format(itemID))
+            if ns.CheckThat then ns.CheckThat.Report("toast.seq", Toast.seq) end
             entry.frame, entry.age = frame, 0
             frame:Set(content(entry))
             frame:SetAlpha(Toast.Alpha(0))
@@ -480,10 +485,6 @@ function Toast.Handle(itemID, count, name)
         return false
     end
     if not ns.Wording.Line(ns.Context.Classify(itemID)) then return false end
-    Toast.seen[itemID] = true
-    Toast.seq = Toast.seq + 1
-    record(("shown %d"):format(itemID))
-    if ns.CheckThat then ns.CheckThat.Report("toast.seq", Toast.seq) end
     Toast.queue[#Toast.queue + 1] = { itemID = itemID, count = count, name = name }
     Toast.Chime()
     startNext()

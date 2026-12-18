@@ -18,7 +18,7 @@ When Auctionator is loaded, the player SHALL be able to export the enabled mater
 - **THEN** the list has one search per enabled Blacksmithing endgame material
 
 ### Requirement: Only what is still needed
-For leveling materials with a known count, the list SHALL include only those where the count still needed is more than the realm-and-faction total, and SHALL set the quantity to the difference when Auctionator accepts a quantity. The total SHALL be used as counted, even when it is incomplete.
+For direct leveling purchases with a known count and complete stock, the list SHALL include only those where the count still needed is more than the realm-and-faction total, and SHALL set the quantity to the difference when Auctionator accepts a quantity. Expanded inputs SHALL NOT duplicate purchases. Incomplete stock SHALL suppress quantities and prices. A lower bound covering demand SHALL omit the search.
 
 #### Scenario: Already carrying enough
 - **WHEN** the route needs 40 Bolt of Runecloth from the player's skill and the player carries 40

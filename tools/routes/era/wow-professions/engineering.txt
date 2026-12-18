@@ -11,7 +11,8 @@
 100-105 | Silver Contact | 5
 105-125 | Bronze Tube | 25
 125-135 | Standard Scope | 10
-135-150 | Heavy Blasting Powder | 30
+# Preparation for Explosive Sheep. Whirring Bronze Gizmo covers the skill range.
+135-150 | prep: Heavy Blasting Powder | 30
 135-150 | Whirring Bronze Gizmo | 15
 150-160 | Bronze Framework | 15
 160-175 | Explosive Sheep | 15

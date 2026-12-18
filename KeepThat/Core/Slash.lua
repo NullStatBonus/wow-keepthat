@@ -45,6 +45,11 @@ function Slash.Run(args, deps)
     elseif cmd == "settings" then
         local page = rest:lower(); if page == "" then page = "home" end
         local pages = ns.Presentation and ns.Presentation.pages or { home = true, materials = true, integrations = true, appearance = true, profiles = true, advanced = true, about = true }
+        if not pages[page] and page:match("^integrations/") then
+            for _, provider in ipairs(ns.Options and ns.Options.INTEGRATIONS or {}) do
+                if page == "integrations/" .. provider.key then page = "integrations"; break end
+            end
+        end
         if not pages[page] then return { L["Pages: home, materials, integrations, appearance, profiles, advanced, about."] } end
         deps.open(page); return {}
     elseif cmd == "get" or cmd == "set" then
@@ -66,7 +71,7 @@ function Slash.Run(args, deps)
             return { L["Topics: appearance, diagnostics, domain, stock."] }
         end
         if cmd == "status" and topic == "stock" then return Slash.StockStatus() end
-        if cmd == "status" then return ns.Presentation and ns.Presentation.Status() or { L["Settings are unavailable."] } end
+        if cmd == "status" then return ns.Presentation and ns.Presentation.Status(topic) or { L["Settings are unavailable."] } end
         if topic == "appearance" then return {
             L["Keys: toast, tooltip, appearance.toast.background-opacity (0-100), appearance.toast.text-opacity (0-100), appearance.toast.icon-opacity (0-100), appearance.toast.scale (50-200), appearance.toast.locked (on|off), stock.reminder (on|off)."],
             L["Example: /kt set appearance.toast.text-opacity 80. Use /kt preview toast, tooltip, tint or copy; /kt demo shows all samples."] }
@@ -166,7 +171,7 @@ function Slash.Run(args, deps)
         end
         return {}
     end
-    return { L["Commands: /kt, /kt find <name>, /kt demo, /kt test <toast|tooltip|copy>, /kt debug on|off, /kt log, /kt probe, /kt probe hover, /kt probe path <name>"] }
+    return { L["Use /kt help for commands or /kt settings to open KeepThat."] }
 end
 
 -- /kt demo: sample toasts, a sample tooltip and the tint sample. Logs what was shown, then "ended" once

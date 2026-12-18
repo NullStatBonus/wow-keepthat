@@ -38,7 +38,7 @@ end
 -- A source with counts whose steps are all passed takes part in the range as 0: the guides disagree
 -- about whether more is needed, and the range shows it. via comes from the source that gives high, each
 -- share rounded down, so the shares never add up to more than high.
-function Leveling.Need(routes, profession, itemID, skill, extra)
+function Leveling.Need(routes, profession, itemID, skill, extra, shopping)
     local order, bySource = {}, {}
     local from, to
     local function add(name, low, high, f, t, v)
@@ -53,11 +53,19 @@ function Leveling.Need(routes, profession, itemID, skill, extra)
             if high > 0 then e.passed = true end
             return
         end
+        if shopping and v == -1 then
+            e.produced = (e.produced or 0) + high * share
+            return
+        end
         e.active = true
         if high > 0 then
             e.counted = true
-            e.low = e.low + low * share
-            e.high = e.high + high * share
+            local lo, hi = low * share, high * share
+            if e.produced then
+                lo, hi = math.max(0, lo - e.produced), math.max(0, hi - e.produced)
+                e.produced = math.max(0, e.produced - high * share)
+            end
+            e.low, e.high = e.low + lo, e.high + hi
             if v and v ~= 0 then e.via[v] = (e.via[v] or 0) + high * share end
         end
         local start = skill and math.max(f, skill) or f
@@ -67,6 +75,9 @@ function Leveling.Need(routes, profession, itemID, skill, extra)
 
     local list = routes and routes.materials and routes.materials[profession]
     local segs = list and list[itemID]
+    -- An empty override is a craft-only input. Journal steps remain independent.
+    local overrides = shopping and routes and routes.purchases and routes.purchases[profession]
+    if overrides then segs = overrides[itemID] or segs end
     if segs then
         local guides = routes.guides or {}
         for i = 1, #segs, SEG do

@@ -24,7 +24,7 @@ eq(shown[3], "KeepThat probe:path DFLProfessionJournalNS.API", "probe path keeps
 ns.Slash.Run("probe path", deps)
 eq(shown[4], "KeepThat probe:full", "probe path without a name shows the full report")
 
-local usage = "Commands: /kt, /kt find <name>, /kt demo, /kt test <toast|tooltip|copy>, /kt debug on|off, /kt log, /kt probe, /kt probe hover, /kt probe path <name>"
+local usage = "Use /kt help for commands or /kt settings to open KeepThat."
 eq(#ns.Slash.Run("", deps), 0, "plain /kt prints nothing")
 eq(opened, 1, "plain /kt opens the settings")
 ns.Slash.Run("   ", deps)

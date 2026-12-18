@@ -174,6 +174,10 @@ function Options.Home(order)
     profileToggle(g, "tooltip", L["Tooltip line"], L["Add a short line to the tooltip of a material worth keeping."])
     -- Recipe order (spec settings "Recipe order setting"; design D8): under the line it orders, disabled with it.
     add(g, "recipeOrder", { type = "select", width = 1.5, name = L["Recipe order"],
+        hidden = function()
+            local can = ns.Adapter.RecipeRecordable
+            return can and not (can("tailoring") or can("enchanting")) or false
+        end,
         desc = L["Choose which recipes appear first when you hold Shift over an endgame material."],
         disabled = function() return not profile().tooltip end,
         values = { learned = L["Learned first"], unlearned = L["Not learned first"], skill = L["Highest skill first"] },
@@ -262,7 +266,8 @@ function Options.Appearance(order)
         func=function()
             local key = profile().toastSound
             if ns.Adapter.SoundMuted and ns.Adapter.SoundMuted(channel()) then return false end
-            if profile().toast and S.Resolve(key, packs()) then return S.Play(key, channel(), ns.Adapter) end
+            if not profile().toast or key == S.none or not S.Resolve(key, packs()) then return false end
+            return S.Play(key, channel(), ns.Adapter)
         end })
     add(g, "toastSoundChannel", { type = "select", name = L["Sound channel"],
         desc = L["Master plays even when game sound effects are off."],
@@ -482,6 +487,7 @@ local function stockLine(id)
         return L["Your stock is not known yet."]
     end
     if total == 0 then return complete and L["None on any of your characters."] or L["None counted yet."] end
+    if not complete then return L["At least %d owned. Stock is incomplete."]:format(total) end
     local here = 0
     for _, row in ipairs(rows) do if row.self then here = here + (row.count or 0) end end
     if here == total then return L["%d owned, all on this character"]:format(total) end
@@ -743,7 +749,13 @@ local function professionNode(profession, items, catalog, order)
     -- setting on and something to price. A blank line after it keeps it apart from the section header.
     local function estimateLines()
         local A = ns.AuctionatorExport
-        return A and A.EstimateLines and A.EstimateLines(profession) or nil
+        local lines = A and A.EstimateLines and A.EstimateLines(profession)
+        if lines then return lines end
+        if A and A.Materials and A.Available() then
+            for _, row in ipairs(A.Materials(profession, "leveling")) do
+                if row.uncertain then return { L["Stock is incomplete. Searches with uncertain stock have no quantity or cost."] } end
+            end
+        end
     end
     local function noEstimate() return count.leveling == 0 or estimateLines() == nil end
     g.args.exportEstimate = { type = "description", fontSize = "small", width = "full", order = 0.42,
@@ -919,9 +931,11 @@ function Options.CollectionSource()
             end
         end
         table.sort(groups, function(a,b) return a.title < b.title end)
+        local first = groups[1]
         for _, group in ipairs(groups) do
-            group.expanded = group.id == "blacksmithing"
+            if group.skill and group.skill > 0 then first = group; break end
         end
+        for _, group in ipairs(groups) do group.expanded = group == first end
         return groups
     end
     function source.children(group)
@@ -1222,10 +1236,11 @@ local integrationPurpose = {
 
 function Options.Integrations(order)
     local g = page(L["Integrations"], order)
-    introduction(g, L["Connect your other addons"], L["Select optional addon support. Each row shows its function and status."])
     if ns.client == "era" then
         text(g, "era", L["Integrations are not yet available on Classic Era."])
+        return g
     end
+    introduction(g, L["Connect your other addons"], L["Select optional addon support. Each row shows its function and status."])
     for i, row in ipairs(Options.INTEGRATIONS) do
         local key = row.key
         if i == 1 then add(g, "bags", { type = "header", name = L["Bags and bank"] })
@@ -1234,7 +1249,6 @@ function Options.Integrations(order)
             type = "toggle", width = "full", name = row.name, descStyle = "inline",
             desc = function()
                 local purpose = grey(integrationPurpose[key])
-                if ns.client == "era" then return purpose end
                 return L["%s  ·  %s"]:format(purpose, Options.StatusLine(key))
             end,
             disabled = function() return ns.client == "era" end,
@@ -1498,6 +1512,7 @@ end
 
 function Options.Open(pageName)
     local id = pageName or "home"
+    if id:match("^integrations/") and not ns.Presentation.pages[id] then id = "integrations" end
     if Options.window and Options.window.id == "appearance" and id ~= "appearance" and ns.Toast then ns.Toast.CancelMove() end
     closeOriginal()
     -- The controller dispatches its own fallback on render errors.
@@ -1506,6 +1521,7 @@ function Options.Open(pageName)
 end
 
 local function providerPages(pages)
+    if ns.client == "era" then return end
     local lib = ns.Libraries
     if not lib.Has or not lib.Has("IntegrationPages","NewFeaturePage") then return end
     local list = {}
@@ -1592,6 +1608,7 @@ local function browserTree(root)
     local tree = { type = root.type, name = root.name, childGroups = root.childGroups, args = {} }
     for key, group in pairs(root.args) do tree.args[key] = group end
     tree.args.materials = browser
+    if ns.client == "era" then return tree end
     local integrations = root.args.integrations
     local sub = page(integrations.name, integrations.order)
     for key, option in pairs(integrations.args) do sub.args[key] = option end

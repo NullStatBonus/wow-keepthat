@@ -61,7 +61,7 @@ eq(nativeCalls, 1, "native item tooltip populated")
 eq(tip.lines[1].g, 1, "native quality ink retained")
 eq(tip.lines[2].text, "Native item description", "native item content retained")
 eq(tip.lines[3].text:find("Shift", 1, true) ~= nil, true, "same collapsed Shift hint as live")
-eq(tip.lines[3].text:find("55 owned", 1, true) ~= nil, true, "sample total shown")
+eq(tip.lines[3].text:find("55 owned", 1, true) == nil, true, "collapsed sample omits total")
 eq(tip.lines[4].text, "Preview — sample profession skills and bag counts", "sample data clearly labeled")
 p.tooltip = true
 ns.Tooltip.Preview()
@@ -71,13 +71,14 @@ local previewRows = {}
 for i = 3, #tip.lines - 1 do previewRows[#previewRows + 1] = tip.lines[i] end
 local text = {}; for _, row in ipairs(previewRows) do text[#text + 1] = row.text end
 local all = table.concat(text, "\n")
+eq(previewRows[2].text:find("55 owned", 1, true) ~= nil, true, "sample stock first on Shift")
 eq(all:find("Real Recipe - 5 per craft", 1, true) ~= nil, true, "real recipe rendered")
 eq(all:find("Real Recipe - 5 per craft (Learned · |cffffff00Yellow|r)", 1, true) ~= nil, true, "sample recipe status: learned, yellow")
 eq(all:find("Open ", 1, true), nil, "the sample shows no hint")
 eq(sample.recipes.status("blacksmithing", 11).learned, false, "the sample mixes in not-learned recipes so the order setting shows")
 eq(all:find("40-45 needed, 12 in bags", 1, true) ~= nil, true, "dummy bag count and real route need rendered")
 eq(all:find("Real guide", 1, true) ~= nil, true, "real guide rendered")
-eq(all:find("  Stock|r\n    This character: 20\n    Bankmule: 30\n    Hunter: 5", 1, true) ~= nil, true, "sample stock rows rendered")
+eq(all:find("  Stock: 55 owned|r\n    This character: 20\n    Bankmule: 30\n    Hunter: 5", 1, true) ~= nil, true, "sample stock rows rendered")
 -- Exact live/preview row and color parity, apart from native item content and explicit sample label.
 local live = { lines = {} }; live.AddLine = tip.AddLine
 ns.Adapter.env.GetItemCount = function() return 12 end

@@ -19,7 +19,7 @@ This page lists every `/kt` slash command and every public setting key supported
 | `/kt find <name>` | Finds materials by client or English name; one match opens its page, several open Materials filtered to the name. |
 | `/kt demo` | Previews three sample loot toasts, a sample tooltip and a tint sample even with features off. Repeating replaces samples; real loot state stays separate. |
 | `/kt preview [kind]` | Lists preview kinds, or shows one sample toast, tooltip, tint or copy box. |
-| `/kt status [topic]` | Reports whether settings are shared or per-character, current setting values, and integration status; accepts the same topics as help. |
+| `/kt status [topic]` | With no topic, show settings and integration status. Use `appearance` for toast controls, `diagnostics` for debug recording and log size, `domain` for category marks or `stock` for counts. |
 | `/kt status stock` | Lists the characters counted in your stock and which banks or mailboxes are not counted yet. |
 | `/kt help [topic]` | Lists commands or targeted appearance, diagnostics or domain help. |
 | `/kt help stock` | Explains the stock commands and settings. |
@@ -45,13 +45,13 @@ See [Reporting a problem](faq.md#reporting-a-problem) for step-by-step bug-repor
 | `/kt test tooltip` | Shows a random real material tooltip with sample profession skills and bag counts; hold Shift for details. |
 | `/kt test copy` | Shows the copy-link box. |
 | `/kt testsettings` | Says whether test settings are on. |
-| `/kt testsettings on` | Puts your settings aside and uses test settings: defaults with the icon mask and leveling marks on. See [Test settings](settings.md#test-settings-for-testers). |
+| `/kt testsettings on` | Puts your settings aside and uses test settings: defaults with the icon tint and leveling marks on. See [Test settings](settings.md#test-settings-for-testers). |
 | `/kt testsettings off` | Gives your own settings back and drops changes made with test settings. |
 | `/kt probe` | Opens a window with a report on the game's API (for bug reports). |
 | `/kt probe hover` | The same for the item under the mouse. |
 | `/kt probe path <name>` | Describes one global table, e.g. `DFLProfessionJournalNS.API`. |
 
-Open a provider directly with `/kt settings integrations/auctionator`. Replace `auctionator` with `baganator`, `bagnon`, `ellesmereui` or `professionjournal` as needed.
+Use `/kt settings integrations/auctionator`. Other IDs are `baganator`, `bagnon`, `ellesmereui` and `professionjournal`. In Classic Era or the Ace fallback, a valid provider opens the Integrations overview.
 
 ## Settings keys (`/kt get` & `/kt set`)
 
