@@ -154,6 +154,8 @@ local function node(kind)
     function n:SetScript(k, fn) self.scripts[k] = fn end
     function n:SetPoint(point, parent, relative, x, y) self.point, self.x, self.y = point, x, y end
     function n:GetPoint() return self.point, nil, self.point, self.x, self.y end
+    function n:SetShown(value) self.shown=value end
+    function n:SetFontObject() end
     function n:Show() self.shown = true end
     function n:Hide() self.shown = false end
     function n:IsShown() return self.shown end
@@ -165,23 +167,28 @@ local function node(kind)
     end
     return n
 end
+H.load("Libs/LibStub/LibStub.lua", ns)
+H.load("Libs/LibThatThat-1.0/LibThatThat-1.0.lua", ns)
+H.load("Core/Libraries.lua", ns)
 ns.Adapter.env = { CreateFrame = function(kind) return node(kind) end, UIParent = {} }
+CreateFrame = ns.Adapter.env.CreateFrame
 H.load("UI/Toast.lua", ns); T = ns.Toast
 p.toastBackgroundOpacity, p.toastTextOpacity, p.toastScale = 0, 0.8, 1.5
 local f = T.factory()
 f:Set(nil, string.rep("Long localized title ", 8), string.rep("Endgame recommendation ", 10), p.colors.endgame)
 eq(made[1].height > 40, true, "long copy grows frame")
-eq(made[2].alpha, 0, "zero background alpha")
-eq(made[3].alpha, 0, "zero accent alpha")
-eq(made[4].alpha, 0.2, "changing text leaves icon opacity alone")
-eq(made[4].texture, 134400, "missing icon fallback")
-eq(made[5].alpha, 0.8, "new title follows independent ink")
+eq(made[3].shown, false, "zero background alpha")
+eq(made[4].shown, false, "zero accent alpha")
+eq(made[5].alpha, 0.2, "changing text leaves icon opacity alone")
+eq(made[5].texture, 134400, "missing icon fallback")
+eq(made[6].alpha, 0.8, "new title follows independent ink")
 eq(made[1].scale, 1.5, "scale applies to frame")
 p.toastBackgroundOpacity = 1; p.toastTextOpacity = 0.25
+f:Set(nil, "Item", "Reason", p.colors.endgame)
 f:SetAlpha(0.5)
 eq(made[1].alpha, 0.5, "lifetime fade is separate")
-eq(made[2].alpha, 1, "background refresh applies")
-eq(made[5].alpha, 0.25, "existing text refresh applies")
+eq(made[3].alpha, 1, "background refresh applies")
+eq(made[6].alpha, 0.25, "existing text refresh applies")
 local anchor = p.toastPosition
 T.ShowMover()
 local mover
@@ -196,21 +203,19 @@ mover.scripts.OnDragStop(mover)
 eq(p.toastPosition, anchor, "real drag-stop does not save")
 T.DoneMove(); eq(p.toastPosition.y, -70, "Done commits measured frame point")
 -- Repeat with the actual helper. A later provider must not bypass the profile guard.
-H.load("Libs/LibStub/LibStub.lua", ns)
-H.load("Libs/LibThatThat-1.0/LibThatThat-1.0.lua", ns)
-H.load("Core/Libraries.lua", ns)
 local panel = #made
 local shared = T.factory()
 p.toastBackgroundOpacity = 0
 shared:Set(1, "Item", "Reason", p.colors.endgame)
-eq(made[panel + 2].shown, false, "zero hides shared fill")
-eq(made[panel + 3].shown, false, "zero hides shared stripe")
-eq(made[panel + 4].width, 28, "compact icon")
-eq(made[panel + 4].alpha, 0.2, "shared layer preserves icon opacity")
+eq(made[panel + 3].shown, false, "zero hides shared fill")
+eq(made[panel + 4].shown, false, "zero hides shared stripe")
+eq(made[panel + 5].width, 28, "compact icon")
+eq(made[panel + 5].alpha, 0.2, "shared layer preserves icon opacity")
 p.toastBackgroundOpacity = 0.8
+shared:Set(1,"Item","Reason",p.colors.endgame)
 shared:SetAlpha(1)
-eq(made[panel + 2].shown, true, "restored fill")
-eq(made[panel + 2].alpha, 0.8, "independent background")
+eq(made[panel + 3].shown, true, "restored fill")
+eq(made[panel + 3].alpha, 0.8, "independent background")
 T.ShowMover()
 mover.scripts.OnKeyDown(mover, "ESCAPE")
 eq(T.move, nil, "shared move cancelled")

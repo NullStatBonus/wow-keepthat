@@ -10,6 +10,7 @@ local function get(major)
 end
 
 function B.Has(...)
+    if ns.LTTProvider then return ns.LTTProvider(11,...) ~= nil end
     local lib, minor = get("LibThatThat-1.0")
     if not lib or minor < 6 then return false end
     for i = 1, select("#", ...) do
@@ -19,11 +20,13 @@ function B.Has(...)
 end
 
 function B.Call(method, ...)
-    local lib, minor = get("LibThatThat-1.0")
-    local minimum = (method == "NewSettingsWindow" or method == "NewPanel") and 5 or 4
-    if lib and minor >= minimum and type(lib[method]) == "function" then
+    local lib, minor
+    if ns.LTTProvider then lib,minor = ns.LTTProvider(11,method)
+    else lib,minor = get("LibThatThat-1.0") end
+    if lib and minor >= 4 and type(lib[method])=="function" then
         local ok, value, extra = pcall(lib[method], ...)
         if ok then return value, extra end
+        return nil, value
     end
 end
 

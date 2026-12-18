@@ -42,7 +42,12 @@ function addon:OnEnable()
     for _, event in ipairs({ "LEARNED_SPELL_IN_TAB", "LEARNED_SPELL_IN_SKILL_LINE" }) do
         ns.Listen(self, event, invalidate)
     end
+    if ns.Tooltip and ns.Tooltip.Attach then ns.Tooltip.Attach() end
     ns.Context.ready = true
+end
+
+function addon:OnDisable()
+    if ns.Tooltip and ns.Tooltip.Detach then ns.Tooltip.Detach() end
 end
 
 -- Feature files call ns.Start(fn) at load; fn(addon) runs once saved settings are ready.

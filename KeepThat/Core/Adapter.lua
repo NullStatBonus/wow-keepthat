@@ -197,104 +197,8 @@ function A.ProfessionDisplayNames()
 end
 
 
--- A small dialog with the text selected in an edit box, ready for Ctrl+C (the game's StaticPopup with
--- an edit box, the standard pattern for copying a link). Escape or Enter closes it.
-local COPY = "KEEPTHAT_COPY_LINK"
-local function copyEditBox(dialog)
-    return dialog and (dialog.editBox or dialog.EditBox or (dialog.GetEditBox and dialog:GetEditBox()))
-end
-
--- title: the popup's first line; a grey "Press Ctrl+C to copy." line is added under it.
 function A.ShowCopyBox(title, text)
-    local dialogs = A.Resolve("StaticPopupDialogs")
-    local show = A.Resolve("StaticPopup_Show")
-    if type(dialogs) ~= "table" or type(show) ~= "function" then return false end
-    if not dialogs[COPY] then
-        dialogs[COPY] = {
-            text = "%s", button1 = A.Resolve("CLOSE") or "Close",
-            hasEditBox = true, editBoxWidth = 350,
-            timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-            OnShow = function(dialog, data)
-                local box = copyEditBox(dialog)
-                if box then
-                    box:SetText(data or "")
-                    box:SetFocus()
-                    box:HighlightText()
-                end
-            end,
-            OnHide = function(dialog)
-                local box = copyEditBox(dialog)
-                if box then box:ClearFocus() end
-            end,
-            EditBoxOnEnterPressed = function(box) box:GetParent():Hide() end,
-            EditBoxOnEscapePressed = function(box) box:GetParent():Hide() end,
-            -- An accidental edit would change the link: put it back, selected again. Our own SetText
-            -- leaves the text equal, so this only acts on a real edit. (StaticPopup passes the dialog's
-            -- data as the second argument, not a user-input flag.)
-            EditBoxOnTextChanged = function(box)
-                local dialog = box:GetParent()
-                local want = dialog and dialog.data
-                if want and box:GetText() ~= want then box:SetText(want); box:HighlightText() end
-            end,
-        }
-    end
-    local hint = ns.L and ns.L["Press Ctrl+C to copy."] or "Press Ctrl+C to copy."
-    return (pcall(show, COPY, ("%s\n|cffaaaaaa%s|r"):format(title, hint), nil, text))
-end
-
--- A button in an AceGUI Frame's footer, left of its Close button (same Blizzard template and size),
--- shown only while wanted. The status bar beside it is narrowed while it shows. AceGUI pools its
--- windows across addons, so one cleanup runs on the window's OnRelease callback (which AceGUI fires
--- whenever it releases a window, including Close and Escape), on a change of window, and when no
--- window is open: the button never stays in another addon's window.
-local footer = {}
-
-local function footerCleanup()
-    local b = footer.button
-    if b then
-        b:Hide()
-        b:SetScript("OnClick", nil)
-    end
-    if footer.statusbg then footer.statusbg:SetPoint("BOTTOMRIGHT", -132, 15) end
-    footer.widget, footer.statusbg = nil, nil
-end
-A.FooterCleanup = footerCleanup
-
-function A.FooterButton(widget, text, onClick, show)
-    local frame = type(widget) == "table" and widget.frame
-    if type(frame) ~= "table" then
-        footerCleanup()
-        return false
-    end
-    local create = A.Resolve("CreateFrame")
-    if type(create) ~= "function" then return false end
-    if footer.widget and footer.widget ~= widget then footerCleanup() end
-    if not footer.button then
-        footer.button = create("Button", nil, frame, "UIPanelButtonTemplate")
-        footer.button:SetSize(100, 20)
-    end
-    local b = footer.button
-    if footer.widget ~= widget then
-        footer.widget = widget
-        b:SetParent(frame)
-        b:ClearAllPoints()
-        b:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -131, 17)
-        if type(widget.SetCallback) == "function" then
-            widget:SetCallback("OnRelease", function() footerCleanup() end)
-        end
-    end
-    local statusbg = widget.statustext and widget.statustext.GetParent and widget.statustext:GetParent()
-    footer.statusbg = statusbg
-    b:SetText(text)
-    b:SetScript("OnClick", onClick)
-    if show then
-        b:Show()
-        if statusbg then statusbg:SetPoint("BOTTOMRIGHT", -236, 15) end
-    else
-        b:Hide()
-        if statusbg then statusbg:SetPoint("BOTTOMRIGHT", -132, 15) end
-    end
-    return true
+    return ns.Export.Show(title,text,"quick")
 end
 
 -- Whether the client has an event: true or false from C_EventUtils.IsEventValid, nil when unknown.
@@ -363,8 +267,9 @@ end
 local tintSample, tintLayers
 local function paintSample(tint, p)
     local alpha = p.maskOpacity or 0.15
-    if alpha == 0 then tint:Hide(); return end
     local c = p.colors.endgame
+    if rawget(tint,"Update") then return tint.Update({color={c.r,c.g,c.b},opacity=alpha,blend="ADD"}) end
+    if alpha == 0 then tint:Hide(); return end
     tint:SetColorTexture(c.r, c.g, c.b, alpha)
     tint:Show()
 end
@@ -379,8 +284,13 @@ function A.ShowTintSample(p, onEnd)
             tintSample:SetSize(180, 64); tintSample:SetPoint("CENTER")
             local icon = tintSample:CreateTexture(nil, "ARTWORK")
             icon:SetSize(28, 28); icon:SetPoint("LEFT", 8, 0); icon:SetTexture(134400)
-            tintSample.tint = tintSample:CreateTexture(nil, "OVERLAY")
-            tintSample.tint:SetAllPoints(icon); tintSample.tint:SetBlendMode("ADD")
+            local lib = ns.LTTProvider and ns.LTTProvider(11,"NewIconOverlay")
+            if lib then
+                tintSample.tint = assert(lib.NewIconOverlay(icon,{parent=tintSample}))
+            else
+                tintSample.tint = tintSample:CreateTexture(nil, "OVERLAY")
+                tintSample.tint:SetAllPoints(icon); tintSample.tint:SetBlendMode("ADD")
+            end
             local text = tintSample:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
             text:SetPoint("LEFT", 44, 0); text:SetWidth(128); text:SetTextColor(0.667, 0.667, 0.667); text:SetText(ns.L["Sample — Endgame tint"])
             tintSample:SetScript("OnUpdate", function(self, dt)
@@ -405,118 +315,4 @@ function A.ShowTintSample(p, onEnd)
     if not (ok and tintSample) then return false end
     local okShown, shown = pcall(tintSample.IsShown, tintSample)
     return okShown and shown == true
-end
-
--- Font objects are client-owned. Prefer the requested role, then the game's normal font.
-function A.FontName(preferred)
-    for _, name in ipairs({ preferred, "GameFontHighlightSmall", "GameFontNormal" }) do
-        if A.Resolve(name) then return name end
-    end
-    return nil
-end
-
--- AceGUI pools standalone windows. Restore the old backdrop before another addon borrows it.
-function A.StyleSettings(widget)
-    if not widget or widget.keepThatStyle or not widget.OnRelease then return end
-    local f, release = widget.frame, widget.OnRelease
-    if not f or not (f.GetBackdrop and f.SetBackdrop and f.GetBackdropColor and f.GetBackdropBorderColor) then return end
-    local backdrop, fill, border = f:GetBackdrop(), { f:GetBackdropColor() }, { f:GetBackdropBorderColor() }
-    widget.keepThatStyle = true
-    function widget:OnRelease()
-        self.keepThatStyle, self.OnRelease = nil, release
-        f:SetBackdrop(backdrop)
-        f:SetBackdropColor(unpack(fill))
-        f:SetBackdropBorderColor(unpack(border))
-        release(self)
-    end
-    local pixel = "Interface\\Buttons\\WHITE8X8"
-    f:SetBackdrop({ bgFile = pixel, edgeFile = pixel, edgeSize = 1 })
-    f:SetBackdropColor(0, 0, 0, 0.8)
-    f:SetBackdropBorderColor(0.32, 0.32, 0.34, 1)
-end
-
--- LibThatThat 1.0.5 puts a text label in a 30px action. Replace only that
--- window's close control until the library supplies its native button (#7).
-function A.SettingsCloseButton(view)
-    if view.close then return end
-    pcall(function()
-        for _, child in ipairs({ view.frame:GetChildren() }) do
-            if child:GetWidth() == 30 and child.title and child.title.GetText and child.title:GetText() == "X" then
-                local close = A.Call("CreateFrame", "Button", nil, view.frame, "UIPanelCloseButton")
-                if not close then return end
-                close:SetPoint("TOPRIGHT", view.frame, "TOPRIGHT", -11, -11)
-                close:SetScript("OnClick", function() view.Close() end)
-                child:Hide()
-                view.close = close
-                return
-            end
-        end
-    end)
-end
-
--- Let the same Ace widget handle both generations of Blizzard's color picker.
-local picker
-function A.PickColor(rgb, apply)
-    local ok = pcall(function()
-        local gui = LibStub("AceGUI-3.0")
-        picker = picker or gui:Create("ColorPicker")
-        picker.frame:Hide()
-        picker:SetColor(rgb[1],rgb[2],rgb[3],1)
-        local function update(_,_,r,g,b) apply({r,g,b}) end
-        picker:SetCallback("OnValueChanged",update)
-        picker:SetCallback("OnValueConfirmed",update)
-        picker.frame:Click()
-    end)
-    return ok
-end
-
--- Use the amount slot already allocated by the shared range row. Preserve
--- the slider, keyboard access and the host's validation in a single field.
-function A.EditPercent(row, field)
-    local box = A.Call("CreateFrame","EditBox",nil,row.frame,"InputBoxTemplate")
-    if not box then return end
-    box:SetAutoFocus(false)
-    box:SetSize(34,24)
-    box:SetMaxLetters(5)
-    box:SetPoint("LEFT",row.amount,"LEFT",4,0)
-    local suffix = row.frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
-    suffix:SetPoint("LEFT",box,"RIGHT",1,0)
-    suffix:SetText("%")
-    local owner, problem
-    local function report(text)
-        if problem == text then return end
-        problem = text
-        row.error:SetText(text or "")
-        ns.Options.NotifyChange()
-    end
-    local function restore()
-        owner = nil
-        box:ClearFocus()
-        report(nil)
-        box:SetText(tostring(field.get()))
-    end
-    box:SetScript("OnEditFocusGained",function() owner=field.scope(); box:HighlightText() end)
-    box:SetScript("OnEscapePressed",restore)
-    box:SetScript("OnHide",restore)
-    box:SetScript("OnEnterPressed",function()
-        if owner ~= field.scope() or field.disabled() then restore(); return end
-        local n = tonumber(box:GetText():match("^%d+$") or "")
-        if not n or n < field.min or n > field.max or n % field.step ~= 0 then
-            report(ns.L["Enter a value from %d to %d in steps of %d."]:format(field.min,field.max,field.step))
-            return
-        end
-        if field.get() ~= n then field.set(n) end
-        restore()
-    end)
-    local refresh = row.Refresh
-    row.Refresh = function(discard)
-        refresh(discard)
-        row.amount:Hide()
-        local disabled = field.disabled()
-        box:EnableMouse(not disabled)
-        box:SetAlpha(disabled and 0.48 or 1)
-        if discard or disabled or owner ~= field.scope() or not box:HasFocus() then restore()
-        elseif problem then row.error:SetText(problem) end
-    end
-    row.input = box
 end

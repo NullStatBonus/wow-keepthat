@@ -14,7 +14,7 @@ end
 
 function Blizzard.Start(ctx)
     local paint = ctx.guard(function(button, bag, slot)
-        ns.Overlay.Apply(button, A.ContainerItemID(bag, slot), A.BagLocation(bag), nil, Blizzard.KEY)
+        ns.Overlay.Apply(button, A.ContainerItemID(bag, slot), A.BagLocation(bag), nil, Blizzard.KEY, bag, slot)
     end)
     local paths = A.HookBlizzardBags(paint)
     if #paths == 0 then return false, "no default bag update function to hook" end

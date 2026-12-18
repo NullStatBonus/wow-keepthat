@@ -6,6 +6,7 @@
 - Changed: Hold Shift to see stock first and recipe details below it.
 - Changed: Materials opens a profession you know when possible.
 - Changed: Classic Era shows one notice for unavailable integrations.
+- Fixed: **Appearance** could open a second settings window. You can now retry a page in the same window.
 - Fixed: Shopping lists previously included both crafted materials and the ingredients to make them.
 - Fixed: Incomplete stock counts could show a purchase quantity and cost that were too high.
 - Fixed: Some leveling guides counted recipes that could no longer increase your skill.

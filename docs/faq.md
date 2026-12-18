@@ -58,6 +58,10 @@ Exit the game and back up `WTF` before updating. Replace the addon folder only. 
 - **What happens to my settings during a test run?** When a CheckThat test run of a KeepThat plan starts, KeepThat puts your settings aside and uses test settings (defaults, with the icon tint and leveling marks on). When the run ends, your settings come back exactly as they were, and changes made during the run are dropped. This also happens at your next login if the run ended while KeepThat was off, or if you removed CheckThat. Your stock, recipe records and debug log are never swapped. See [Test settings](settings.md#test-settings-for-testers).
 - **My settings look like defaults and I am not testing.** Type `/kt testsettings`. If test settings are on, `/kt testsettings off` gives your settings back.
 
+## Settings recovery
+
+If a page fails, select **Retry**. You can still open other pages. If the problem continues, use `/kt log` to copy the report. If the settings window cannot open, check that the full KeepThat folder is installed and reload.
+
 ## Reporting a problem
 
 1. Type `/kt debug on` in chat.

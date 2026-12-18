@@ -4,7 +4,7 @@ if type(stub) ~= "table" or type(stub.minor) ~= "number" or not (stub.minor >= 2
     or type(stub.libs) ~= "table" or type(stub.minors) ~= "table" then
     return nil, "LibStub 2 required"
 end
-local lib = stub:NewLibrary("LibThatThat-1.0", 6)
+local lib = stub:NewLibrary("LibThatThat-1.0", 11)
 if not lib then return end
 
 local roles = { "fill", "edge", "accent", "text", "icon" }
@@ -387,6 +387,17 @@ function lib.NewSettings(parent, width, pages)
 end
 
 -- Allocate one stack per host anchor. Render snapshots, never schedule expiry here.
+local function rgb(c)
+    return type(c)=="table" and level(c[1]) and level(c[2]) and level(c[3])
+end
+
+local function toastItem(item)
+    return type(item)=="table" and validText(item.text or item.title)
+        and (item.subtitle==nil or validText(item.subtitle))
+        and (item.icon==nil or validText(item.icon) or atLeast(item.icon,1))
+        and (item.accent==nil or rgb(item.accent))
+end
+
 function lib.NewToastStack(parent, width, capacity)
     if not parent or not atLeast(width, 120) or not atLeast(capacity, 1)
         or capacity%1 ~= 0 then return nil, "stack" end
@@ -412,44 +423,81 @@ function lib.NewToastStack(parent, width, capacity)
         for _,row in ipairs(stack.rows) do row:SetWidth(w) end
         return true
     end
-    function stack.Render(items, background, text, icon)
+    function stack.Render(items, background, text, icon, style)
+        local scale=1
+        local tint
+        if style~=nil then
+            if type(style)~="table" then return nil,"style" end
+            scale,tint=style.scale or 1,style.color
+            if (style.titleColor and not rgb(style.titleColor)) or (style.subtitleColor and not rgb(style.subtitleColor))
+                or (style.accent and not rgb(style.accent)) then return nil,"style" end
+            if not atLeast(scale,.001) or width/scale<60 or (tint~=nil and
+                (type(tint)~="table" or not level(tint[1]) or not level(tint[2]) or not level(tint[3]))) then
+                return nil,"style"
+            end
+        end
         if type(items) ~= "table" or #items > capacity or not (level(background) and level(text)
             and level(icon)) then return nil, "stack" end
         for i = 1, #items do
             local item = items[i]
-            if type(item) ~= "table" or not validText(item.text)
-                or (item.icon ~= nil and not validText(item.icon) and not atLeast(item.icon, 1))
-                or (item.accent ~= nil and (type(item.accent) ~= "table"
-                    or not level(item.accent[1]) or not level(item.accent[2])
-                    or not level(item.accent[3]))) then return nil, "item" end
+            if not toastItem(item) then return nil,"item" end
         end
         local height = 0
         for i, item in ipairs(items) do
             local row = stack.rows[i] or create(i)
+            if style or row.styled then
+                row:SetScale(scale)
+                row:SetWidth(width/scale)
+                if tint then row.fill:SetColorTexture(tint[1],tint[2],tint[3],1)
+                else row.fill:SetColorTexture(0,0,0,1) end
+                row.styled=style~=nil
+            end
             row.icon:SetTexture(item.icon)
             row.icon:SetShown(item.icon ~= nil)
             row.accent:Hide()
             row.targets.accent = nil
-            if item.accent then
-                row.accent:SetColorTexture(item.accent[1], item.accent[2], item.accent[3], 1)
+            local accent=item.accent or (style and style.accent)
+            if accent then
+                row.accent:SetColorTexture(accent[1],accent[2],accent[3],1)
                 row.targets.accent = row.accent
             end
             local x = item.icon and 44 or 8
             row.message:ClearAllPoints()
             row.message:SetPoint("TOPLEFT", row, "TOPLEFT", x, -8)
-            row.message:SetWidth(width-x-8)
-            row.message:SetText(item.text)
-            local h = math.max(item.icon and 44 or 32, row.message:GetStringHeight()+16)
+            row.message:SetWidth(width/scale-x-8)
+            local opts=style or {}
+            if item.subtitle or opts.titleFont or opts.titleColor or row.subtitle then
+                row.subtitle=row.subtitle or label(row,"GameFontHighlightSmall","",0,0,100)
+                row.message:SetFontObject(opts.titleFont or "GameFontHighlight")
+                row.message:SetTextColor(unpack(opts.titleColor or {1,1,1}))
+                row.subtitle:Hide()
+            end
+            row.message:SetText(item.text or item.title)
+            local lines=row.message:GetStringHeight()
+            if item.subtitle then
+                local sub=row.subtitle
+                sub:SetFontObject(opts.subtitleFont or "GameFontHighlightSmall")
+                sub:SetTextColor(unpack(opts.subtitleColor or {.8,.8,.8}))
+                sub:SetAlpha(text)
+                sub:ClearAllPoints()
+                sub:SetPoint("TOPLEFT",x,-11-lines)
+                sub:SetWidth(width/scale-x-8)
+                sub:SetText(item.subtitle)
+                sub:Show()
+                lines=lines+3+sub:GetStringHeight()
+            end
+            local h = math.max(item.icon and 44 or 32, lines+16)
             row:SetHeight(h)
             local ok, reason = lib.ApplySurface(row.targets, background, text, icon)
             if not ok then return nil, reason end
             row:Show()
-            height = height+h+(i > 1 and 8 or 0)
+            height = height+(h+(i > 1 and 8 or 0))*scale
         end
         for i = #items+1, #stack.rows do
             local row = stack.rows[i]
             row:Hide()
             row.message:SetText("")
+            if row.subtitle then row.subtitle:SetText(""); row.subtitle:Hide() end
             row.icon:SetTexture(nil)
         end
         stack.height = height
@@ -473,13 +521,28 @@ function lib.LibraryVersions(pins)
             or (pin.sha256 ~= nil and (type(pin.sha256) ~= "string" or #pin.sha256 ~= 64
                 or not pin.sha256:match("^%x+$"))) then return nil, "pin" end
         seen[pin.major] = true
-        local _, active = stub:GetLibrary(pin.major, true)
+        local ok, provider, active = pcall(stub.GetLibrary, stub, pin.major, true)
+        if not ok or type(provider)~="table" or not atLeast(active,0) then provider,active=nil,nil end
         local status = "missing"
         if type(active) == "number" then
             status = active == pin.minor and "matching" or active > pin.minor and "newer" or "older"
         end
+        local features={}
+        if pin.features~=nil then
+            if type(pin.features)~="table" then return nil,"features" end
+            local ids={}
+            for j,feature in ipairs(pin.features) do
+                if type(feature)~="table" or not validText(feature.id) or ids[feature.id]
+                    or not feature.id:match("^[%w_-]+$") or not validText(feature.method)
+                    or not atLeast(feature.minimum or 0,0) then return nil,"feature" end
+                ids[feature.id]=true
+                features[j]={id=feature.id,title=feature.title or feature.id,
+                    available=active~=nil and active>=(feature.minimum or 0)
+                        and type(provider[feature.method])=="function"}
+            end
+        end
         rows[i] = {major=pin.major, embedded=pin.minor, active=active, status=status,
-            revision=pin.revision, sha256=pin.sha256}
+            revision=pin.revision, sha256=pin.sha256,features=features}
     end
     return rows
 end
@@ -492,6 +555,10 @@ function lib.VersionReport(pins)
         lines[i] = ("%s embedded=%d active=%s status=%s source=%s sha256=%s"):format(
             row.major, row.embedded, row.active or "-", row.status,
             row.revision or "unknown", row.sha256 or "unknown")
+        lines[i]=lines[i].." activeSource=unknown"
+        for _,feature in ipairs(row.features) do
+            lines[i]=lines[i].." "..feature.id.."="..tostring(feature.available)
+        end
     end
     return table.concat(lines, "\n")
 end
@@ -519,7 +586,13 @@ function lib.NewAbout(parent, width, pins, strings)
                 .."  "..strings.active.." "..(row.active or "—").."  "..strings[row.status]
             if i == 1 then title:SetText(value)
             else lines[#lines+1] = value end
-            if row.revision then lines[#lines+1] = row.major.." @ "..row.revision:sub(1, 12) end
+            if row.revision then
+                lines[#lines+1] = row.major.." "..strings.embedded.." @ "..row.revision:sub(1, 12)
+            end
+            for _,feature in ipairs(row.features) do
+                lines[#lines+1]=feature.title.." · "..(feature.available and
+                    (strings.available or "Available") or (strings.unavailable or "Unavailable"))
+            end
         end
         local y = title:GetStringHeight()+8
         toggle:ClearAllPoints()
@@ -1347,14 +1420,32 @@ local function registerPane(gui)
     end,1)
 end
 
+local function scrollWheel(s,delta)
+    local offset=s:GetVerticalScroll()
+    local target=math.max(0,math.min(s:GetVerticalScrollRange(),offset-delta*32))
+    if target~=offset then
+        s:SetVerticalScroll(target)
+        return
+    end
+    -- Only chain shared viewports. Drawers and host wheel handlers are boundaries.
+    local parent=s:GetParent()
+    while parent do
+        local handler=parent:GetScript("OnMouseWheel")
+        if handler then
+            if handler==scrollWheel then scrollWheel(parent,delta) end
+            return
+        end
+        parent=parent:GetParent()
+    end
+end
+
 local function viewport(parent)
     local scroll = CreateFrame("ScrollFrame",nil,parent,"UIPanelScrollFrameTemplate")
     local body = CreateFrame("Frame",nil,scroll)
+    scroll.scrollBarHideable=true
     scroll:SetScrollChild(body)
     scroll:EnableMouseWheel(true)
-    scroll:SetScript("OnMouseWheel",function(s,delta)
-        s:SetVerticalScroll(math.max(0,math.min(s:GetVerticalScrollRange(),s:GetVerticalScroll()-delta*32)))
-    end)
+    scroll:SetScript("OnMouseWheel",scrollWheel)
     return scroll,body
 end
 
@@ -1450,7 +1541,24 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
     end
     local pane,picker,current,watching,pending
     local bodies = {}
+    local recovery,failedPage
+    local disposers={}
+    function view.OnLeave(fn,key)
+        assert(type(fn)=="function")
+        disposers[key or fn]=fn
+    end
+    function view.Guard(fn)
+        local token=disposers
+        return function(...)
+            if token==disposers and f:IsShown() and not failedPage then return fn(...) end
+        end
+    end
     local function release()
+        local oldCallbacks=disposers
+        disposers={}
+        for _,fn in pairs(oldCallbacks) do pcall(fn) end
+        failedPage=nil
+        if recovery then recovery.frame:Hide(); view.status=nil end
         if pane then
             local old = pane
             pane,view.pane = nil,nil
@@ -1596,7 +1704,47 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         if host.fallback then host.fallback(id,reason) end
         return nil,reason
     end
-    local function selectPage(id,page)
+    local function showFailure(page)
+        local w=layout(page)
+        recovery=recovery or assert(lib.NewStatus(area))
+        recovery.frame:Hide()
+        recovery.frame:SetPoint("TOPLEFT")
+        local opts=host.recovery
+        local text=opts.message and opts.message(page.id,page.title) or
+            "Could not load "..page.title..". Try again or select another page."
+        assert(recovery.Render(w,"error",host.title,text,opts.retry or "Retry",view.Retry))
+        recovery.frame:Show()
+        view.status=recovery
+    end
+    local function diagnose(page,phase,reason)
+        if host.recovery.report then pcall(host.recovery.report,page.id,phase,reason) end
+    end
+    local function present(page,phase)
+        if failedPage then
+            if phase=="refresh" then return true end
+            if phase~="resize" then release() end
+        end
+        local ok,reason
+        if failedPage then ok,reason=pcall(showFailure,page)
+        else ok,reason=pcall(render,page,phase=="resize") end
+        if ok then return true end
+        if not host.recovery then error(reason,0) end
+        pending=nil
+        local recovering=failedPage
+        pcall(release)
+        failedPage=page
+        diagnose(page,phase,reason)
+        if not recovering then
+            ok,reason=pcall(showFailure,page)
+            if ok then return true end
+            diagnose(page,"recovery",reason)
+        end
+        return nil,reason
+    end
+    function view.Retry()
+        if failedPage and f:IsShown() then return present(failedPage,"retry") end
+    end
+    local function selectPage(id,page,phase)
         pending = nil
         if id~=view.id then release() end
         if not InCombatLockdown() then f:SetPropagateKeyboardInput(true) end
@@ -1604,30 +1752,36 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         f:Show()
         if not watching then
             registry.RegisterCallback(view,"ConfigTableChange",function(_,app)
-                if app~=host.app or pending then return end
+                if app~=host.app or pending or failedPage then return end
                 local token = {}
                 pending = token
                 C_Timer.After(0,function() if pending==token then view.Refresh() end end)
             end)
             watching=true
         end
-        render(page)
+        return present(page,phase)
     end
-    function view.Select(id)
+    function view.Select(id,phase)
         local page = pages[id]
         if not page or page.legacy then return failed(id,"legacy page") end
-        local ok,reason = pcall(selectPage,id,page)
-        if not ok then return failed(id,reason) end
-        return true
+        local ok,result,reason = pcall(selectPage,id,page,phase or (f:IsShown() and "select" or "open"))
+        if not ok then
+            if host.recovery then diagnose(page,"shell",result); return nil,result end
+            return failed(id,result)
+        end
+        return result,reason
     end
     function view.Open(id) return view.Select(id or view.id or order[1]) end
     function view.Refresh()
-        if f:IsShown() then return view.Select(view.id) end
+        if f:IsShown() then return view.Select(view.id,"refresh") end
     end
     f:SetScript("OnSizeChanged",function()
         if f:IsShown() and view.id then
-            local ok,reason = pcall(render,pages[view.id],true)
-            if not ok then failed(view.id,reason) end
+            local ok,reason=pcall(present,pages[view.id],"resize")
+            if not ok then
+                if host.recovery then diagnose(pages[view.id],"resize",reason)
+                else failed(view.id,reason) end
+            end
         end
     end)
 end
@@ -1645,6 +1799,11 @@ function lib.NewSettingsWindow(host)
         local a = host[key]
         if a and (type(a)~="table" or not validText(a.title) or type(a.run)~="function"
             or (a.enabled and type(a.enabled)~="function")) then return nil,key end
+    end
+    local r=host.recovery
+    if r and (type(r)~="table" or (r.message and type(r.message)~="function")
+        or (r.retry and not validText(r.retry)) or (r.report and type(r.report)~="function")) then
+        return nil,"recovery"
     end
     if host.fallback and type(host.fallback)~="function" then return nil,"fallback" end
     local gui = stub:GetLibrary("AceGUI-3.0",true)
@@ -1726,7 +1885,10 @@ local function collectionRow(parent)
 end
 
 local function setOffset(scroll,offset,extent)
-    scroll:SetVerticalScroll(math.max(0,math.min(offset,extent-scroll:GetHeight())))
+    local overflow=extent-scroll:GetHeight()
+    scroll:SetVerticalScroll(math.max(0,math.min(offset,overflow)))
+    local bar=scroll.ScrollBar
+    if bar then bar:SetShown(overflow>0) end
 end
 
 local function newDetail(parent,owner,source)
@@ -2407,8 +2569,18 @@ function lib.MoneyCopper(goldAmount,silver,copper)
     return amount
 end
 
-local function inputBox(parent)
-    local box=CreateFrame("EditBox",nil,parent,"InputBoxTemplate")
+local function inputBox(parent,framed)
+    local box=CreateFrame("EditBox",nil,parent,not framed and "InputBoxTemplate" or nil)
+    if framed then
+        local edge=color(box,.34,.44,.52,1)
+        local fill=box:CreateTexture(nil,"BORDER")
+        fill:SetColorTexture(.067,.114,.161,1)
+        fill:SetPoint("TOPLEFT",1,-1)
+        fill:SetPoint("BOTTOMRIGHT",-1,1)
+        box:SetTextInsets(5,4,0,0)
+        box:SetScript("OnEditFocusGained",function() edge:SetColorTexture(1,.81,.42,1) end)
+        box:SetScript("OnEditFocusLost",function() edge:SetColorTexture(.34,.44,.52,1) end)
+    end
     box:SetAutoFocus(false)
     box:SetFontObject("GameFontHighlight")
     return box
@@ -2426,11 +2598,14 @@ end
 -- Menus use host IDs, never display text, for dispatch.
 function lib.NewActionMenu(parent)
     if not parent then return nil,"parent" end
-    local f=lib.NewPanel(parent)
+    -- Keep popups outside nested scroll clips. Dismiss with the owning control.
+    local f=lib.NewPanel(UIParent)
+    if parent~=UIParent then parent:HookScript("OnHide",function() f:Hide() end) end
     f:SetFrameStrata("FULLSCREEN_DIALOG")
     f:Hide()
     f:EnableMouse(true)
-    local view={frame=f,buttons={}}
+    local scroll,body=viewport(f)
+    local view={frame=f,buttons={},scroll=scroll}
     local current,items,choose
     function view.Close() f:Hide() end
     f:SetScript("OnHide",function()
@@ -2446,6 +2621,12 @@ function lib.NewActionMenu(parent)
     end
     local function focus(i)
         current=(i-1)%#items+1
+        local b=view.buttons[current]
+        local offset=scroll:GetVerticalScroll()
+        if b.top<offset then scroll:SetVerticalScroll(b.top)
+        elseif b.bottom>offset+scroll:GetHeight() then
+            scroll:SetVerticalScroll(b.bottom-scroll:GetHeight())
+        end
         for j,b in ipairs(view.buttons) do
             if items[j] then b:Update(j==current,items[j].disabledReason~=nil) end
         end
@@ -2461,26 +2642,32 @@ function lib.NewActionMenu(parent)
         elseif key=="DOWN" then focus(current+1) end
     end)
     function view.Open(anchor,entries,callback,width)
-        if not anchor or not anchor:IsVisible() or not entriesValid(entries) or type(callback)~="function" then return nil,"menu" end
-        width=math.max(160,width or 220)
+        if not anchor or not anchor:IsVisible() or not entriesValid(entries) or type(callback)~="function"
+            or (width and not atLeast(width,1)) then return nil,"menu" end
+        width=math.min(UIParent:GetWidth()-12,math.max(160,width or 220))
         items,choose=entries,callback
         f:ClearAllPoints()
         f:SetPoint("TOPRIGHT",anchor,"BOTTOMRIGHT",0,-2)
         f:SetClampedToScreen(true)
-        local y=5
+        local y=0
         for i,item in ipairs(entries) do
-            local b=view.buttons[i] or collectionRow(f)
+            local b=view.buttons[i] or collectionRow(body)
             view.buttons[i]=b
             b:Bind(item.title,function() selectItem(i) end,false,item.disabledReason)
             b.title:SetPoint("LEFT",10,0)
-            b.title:SetWidth(width-32)
+            b.title:SetWidth(width-56)
             b.title:SetMaxLines(0)
             local h=math.max(28,b.title:GetStringHeight()+10)
-            place(b,f,5,y,width-10,h)
+            b.top,b.bottom=y,y+h
+            place(b,body,0,y,width-36,h)
             y=y+h+2
         end
         for i=#items+1,#view.buttons do view.buttons[i]:Hide() end
-        f:SetSize(width,y+3)
+        local height=math.min(y,UIParent:GetHeight()-42,360)
+        body:SetSize(width-36,y)
+        place(scroll,f,5,5,width-36,height)
+        f:SetSize(width,height+10)
+        setOffset(scroll,0,y)
         focus(1)
         if not InCombatLockdown() then f:SetPropagateKeyboardInput(true) end
         f:Show()
@@ -2490,9 +2677,81 @@ function lib.NewActionMenu(parent)
     return view
 end
 
+local function coinArrow(parent,up,run)
+    local b=CreateFrame("Button",nil,parent)
+    b:SetSize(24,16)
+    color(b,.10,.18,.24,1)
+    b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+    for i=0,4 do
+        local line=b:CreateTexture(nil,"ARTWORK")
+        line:SetColorTexture(1,.81,.42,1)
+        line:SetSize(2*i+1,1)
+        line:SetPoint("CENTER",0,(2-i)*(up and 1 or -1))
+    end
+    b:SetScript("OnClick",run)
+    return b
+end
+
 -- Native rows for custom screens. Existing AceConfig pages retain their own dispatch.
-function lib.NewFieldRow(parent,o)
-    if not widgetHost(parent,o) or not validText(o.title) then return nil,"field" end
+-- Both Classic clients hide before dispatching the final swatch/cancel.
+-- Defer a bare Hide by one frame so it cannot be mistaken for OK.
+function lib.PickColor(original,accept,preview)
+    local p=_G.ColorPickerFrame
+    if not rgb(original) or type(accept)~="function" or not p or not p.GetColorRGB
+        or not (p.SetupColorPickerAndShow or p.SetColorRGB) then return false,"picker" end
+    if lib.cancelColor then lib.cancelColor() end
+    if p:IsShown() then return false,"busy" end
+    local before={original[1],original[2],original[3]}
+    local focus=_G.GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
+    if focus then focus:ClearFocus() end
+    local ready,change,cancel
+    local function owns() return p.swatchFunc==change or p.func==change end
+    local function finish(value)
+        if lib.cancelColor~=cancel then return end
+        lib.cancelColor=nil
+        if owns() then
+            if p.swatchFunc==change then p.swatchFunc=nil end
+            if p.func==change then p.func=nil end
+            if p.cancelFunc==cancel then p.cancelFunc=nil end
+            if p:IsShown() then p:Hide() end
+        end
+        if focus and focus:IsVisible() then focus:SetFocus() end
+        if preview then preview(value or before,true) end
+        if value then accept(value) end
+    end
+    cancel=function() finish(nil) end
+    change=function()
+        if not ready or lib.cancelColor~=cancel or not owns() then return end
+        local value={p:GetColorRGB()}
+        if not rgb(value) then return end
+        if not p:IsShown() then finish(value)
+        elseif preview then preview(value,false) end
+    end
+    lib.cancelColor=cancel
+    local ok,why=pcall(function()
+        if lib.colorHook~=p then
+            p:HookScript("OnHide",function()
+                local stop=lib.cancelColor
+                if stop then C_Timer.After(0,function() if lib.cancelColor==stop then stop() end end) end
+            end)
+            lib.colorHook=p
+        end
+        if p.SetupColorPickerAndShow then
+            p:SetupColorPickerAndShow({r=before[1],g=before[2],b=before[3],
+                hasOpacity=false,swatchFunc=change,cancelFunc=cancel})
+        else
+            p.func,p.cancelFunc,p.hasOpacity=change,cancel,false
+            p:SetColorRGB(unpack(before))
+            p:Show()
+        end
+        ready=true
+    end)
+    if not ok then cancel(); return false,why end
+    return true,cancel
+end
+
+local function field(parent,o,inline)
+    if not widgetHost(parent,o) or (not inline and not validText(o.title)) then return nil,"field" end
     local kind=o.kind or "text"
     local money=kind=="money"
     local editable=money or kind=="number" or kind=="text"
@@ -2502,7 +2761,7 @@ function lib.NewFieldRow(parent,o)
     if not editable and kind~="range" and kind~="check" and kind~="choice" and kind~="color" then
         return nil,"kind"
     end
-    if kind=="color" and type(o.pick)~="function" then return nil,"picker" end
+    if kind=="color" and o.pick~=true and type(o.pick)~="function" then return nil,"picker" end
     local f=CreateFrame("Frame",nil,parent)
     local view={frame=f,inputs={}}
     local controls=CreateFrame("Frame",nil,f)
@@ -2512,9 +2771,26 @@ function lib.NewFieldRow(parent,o)
     err:SetTextColor(1,.58,.48)
     help:SetTextColor(.76,.74,.7)
     view.error=err
-    local width,dirty,scope,rendering,busy
+    if inline then title:Hide(); help:Hide() end
+    local width,dirty,scope,rendering,busy,picker
+    local function stopPicker()
+        local old=picker
+        picker=nil
+        if old and old.cancel then old.cancel() end
+    end
     local tr=function(k,default) return collectionText(o,k,default) end
+    local function rangeValue(value)
+        view.slider:SetValue(value)
+        view.amount:SetText(tostring(value)..(o.unit or ""))
+        if view.inputs.value and not dirty then view.inputs.value:SetText(tostring(value)) end
+    end
     local function fail(why)
+        if view.slider then
+            dirty=nil
+            rendering=true
+            rangeValue(o.get())
+            rendering=false
+        end
         err:SetText(why or tr("invalid","Invalid value"))
         if width then view.Layout(width) end
         if o.reflow then o.reflow() end
@@ -2524,7 +2800,7 @@ function lib.NewFieldRow(parent,o)
         return o.scope and scope~=o.scope()
     end
     local function write(value,reset)
-        if busy or rendering then return false end
+        if busy or rendering or (o.visible and not o.visible()) then return false end
         if disabled(o) or stale() then view.Refresh(true); return false end
         if not reset then
             if kind=="choice" then
@@ -2554,8 +2830,16 @@ function lib.NewFieldRow(parent,o)
         if hadError and o.reflow then o.reflow() end
         return true
     end
-    function view.Commit()
-        if not editable or not dirty then return false end
+    if inline then view.Submit=write end
+    local function commit(coin,delta)
+        if not dirty and not coin then return false end
+        if view.slider then
+            local n=tonumber(view.inputs.value:GetText())
+            if not n then return fail(o.invalid) end
+            local steps=(n-o.min)/(o.step or 1)
+            if n~=o.max and math.abs(steps-math.floor(steps+.5))>1e-7 then return fail(o.invalid) end
+            return write(n)
+        end
         local value,why
         if money then
             local function part(key)
@@ -2563,6 +2847,12 @@ function lib.NewFieldRow(parent,o)
                 if text:match("^%d+$") then return tonumber(text) end
             end
             value,why=lib.MoneyCopper(part("gold"),part("silver"),part("copper"))
+            if value and coin then
+                local n=part(coin)+delta
+                if n<0 or (coin~="gold" and n>99) then return false end
+                value=value+delta*({gold=10000,silver=100,copper=1})[coin]
+                if not whole(value) then return fail(o.invalid) end
+            end
             if not value then
                 return fail(why=="gold" and tr("invalidGold","Enter a whole, nonnegative gold amount.")
                     or tr("invalidCoins","Silver and copper must each be 0–99."))
@@ -2576,14 +2866,39 @@ function lib.NewFieldRow(parent,o)
         end
         return write(value)
     end
+    function view.Commit()return commit()end
+    if money and o.arrows then view.arrows={} end
     local keys=money and {"gold","silver","copper"} or {"value"}
     local captions={}
-    if editable then
+    if editable or (kind=="range" and o.exact) then
+        function view.Focus(key)
+            local box=view.inputs[key or keys[1]]
+            if not box or disabled(o) or not box:IsVisible() or stale() then return nil,"focus" end
+            box:SetFocus()
+            box:HighlightText()
+            return true
+        end
         for i,key in ipairs(keys) do
-            local box=inputBox(controls)
+            local box=inputBox(controls,view.arrows)
             view.inputs[key]=box
+            if view.arrows then
+                local function step(delta)
+                    if box:IsVisible() and not disabled(o) and not stale() then commit(key,delta) end
+                end
+                local up=coinArrow(controls,true,function()step(1)end)
+                local down=coinArrow(controls,false,function()step(-1)end)
+                up:SetPoint("TOPLEFT",box,"TOPRIGHT",0,0)
+                down:SetPoint("BOTTOMLEFT",box,"BOTTOMRIGHT",0,0)
+                view.arrows[key]={up=up,down=down}
+                box:SetScript("OnArrowPressed",function(_,keyName)
+                    if keyName=="UP" then step(1) elseif keyName=="DOWN" then step(-1) end
+                end)
+            end
             if money then
-                captions[i]=label(controls,"GameFontHighlightSmall",tr(key,({"Gold","Silver","Copper"})[i]),0,0,70)
+                local coin=({"Gold","Silver","Copper"})[i]
+                local icon="|TInterface\\MoneyFrame\\UI-"..coin.."Icon:12:12|t "
+                captions[i]=label(controls,"GameFontHighlightSmall",icon..tr(key,coin),0,0,70)
+                captions[i]:SetMaxLines(1)
                 captions[i]:SetTextColor(unpack(({{1,.8,.35},{.85,.9,1},{1,.65,.45}})[i]))
             end
             box:SetScript("OnTextChanged",function() if not rendering then dirty=true end end)
@@ -2598,11 +2913,13 @@ function lib.NewFieldRow(parent,o)
                 local nextIndex=i+(IsShiftKeyDown() and -1 or 1)
                 self:ClearFocus()
                 local nextBox=view.inputs[keys[nextIndex]]
-                if nextBox then nextBox:SetFocus(); nextBox:HighlightText() end
+                if nextBox then nextBox:SetFocus(); nextBox:HighlightText()
+                elseif o.nextField then o.nextField(IsShiftKeyDown() and -1 or 1) end
             end)
         end
         if o.unit then view.unit=label(controls,"GameFontHighlightSmall",o.unit,0,0,48) end
-    elseif kind=="check" then
+    end
+    if kind=="check" then
         local function toggle()
             if not write(not o.get()) then view.control:SetChecked(not not o.get()) end
         end
@@ -2620,20 +2937,54 @@ function lib.NewFieldRow(parent,o)
         slider:GetThumbTexture():SetSize(22,22)
         local track=rule(slider,0,10,100,3)
         slider:SetScript("OnValueChanged",function(_,v)
-            if not rendering and not busy then write(v) end
+            if rendering or busy then return end
+            local step=o.step or 1
+            local n=o.min+math.floor((v-o.min)/step+.5)*step
+            write(math.max(o.min,math.min(o.max,n)))
         end)
         view.slider,view.track=slider,track
         view.amount=label(controls,"GameFontHighlight","",0,0,56)
-    else
+        if o.exact then view.amount:Hide() end
+    elseif not editable then
         if kind=="choice" then view.menu=lib.NewActionMenu(f) end
         view.control=action(controls,"",function()
             if disabled(o) then return end
-            if kind=="choice" then view.menu.Open(view.control,o.choices,function(id) write(id) end)
+            if kind=="choice" then
+                if view.menu.frame:IsShown() then return view.menu.Close() end
+                view.menu.Open(view.control,o.choices,function(id) write(id) end)
             else
-                local owner=scope
-                o.pick(o.get(),function(rgb)
-                    if owner==scope and f:IsVisible() then write(rgb) end
+                stopPicker()
+                local token={}
+                picker=token
+                if o.pick==true then
+                    local ok,stop=lib.PickColor(o.get(),function(value)
+                        if token~=picker or stale() or disabled(o) or not f:IsVisible() then return end
+                        picker=nil
+                        local old=o.get()
+                        if old[1]~=value[1] or old[2]~=value[2] or old[3]~=value[3] then write(value) end
+                    end,function(value,done)
+                        if stale() then return end
+                        view.swatch:SetColorTexture(value[1],value[2],value[3],1)
+                        if o.previewColor then o.previewColor(value,done) end
+                    end)
+                    if ok then token.cancel=stop
+                    else picker=nil; fail(tr("unavailable","Color picker unavailable")) end
+                    return
+                end
+                -- Blizzard echoes the initial swatch during setup, before the
+                -- host can return true to identify a live picker.
+                local live=o.pick(o.get(),function(rgb)
+                    if picker~=token or type(rgb)~="table" or not level(rgb[1]) or not level(rgb[2]) or not level(rgb[3]) then return end
+                    if stale() or disabled(o) or not f:IsVisible() then picker=nil;return end
+                    if not token.live then
+                        if token.answered then return end
+                        token.answered=true
+                    end
+                    local old=o.get()
+                    if old[1]~=rgb[1] or old[2]~=rgb[2] or old[3]~=rgb[3] then write(rgb) end
                 end)
+                token.live=live==true
+                if picker==token and (live==false or (not token.live and token.answered)) then picker=nil end
             end
         end)
         if kind=="color" then view.swatch=color(view.control,0,0,0,1) end
@@ -2655,6 +3006,10 @@ function lib.NewFieldRow(parent,o)
             x=stacked and 0 or right-inner
             tw=stacked and w or x-14
         end
+        if inline then
+            stacked,tw,x=true,w,0
+            inner=w-((o.unit or view.slider) and unitSlot or 0)
+        end
         title:SetWidth(tw)
         local y=title:GetStringHeight()+9
         help:ClearAllPoints()
@@ -2662,7 +3017,8 @@ function lib.NewFieldRow(parent,o)
         help:SetWidth(tw)
         y=y+(validText(help:GetText()) and help:GetStringHeight()+5 or 0)
         local cy=stacked and y+4 or 5
-        local h=money and 48 or 30
+        if inline then cy,y=0,0 end
+        local h=view.arrows and 52 or money and 48 or 30
         place(controls,f,x,cy,w-x,h)
         if view.reset then place(view.reset,controls,w-x-54,h-29,54,28) end
         if editable then
@@ -2671,19 +3027,29 @@ function lib.NewFieldRow(parent,o)
             for i,key in ipairs(keys) do
                 local x=(i-1)*step+6
                 if money then place(captions[i],controls,x,0,step-6,18) end
-                place(view.inputs[key],controls,x,h-28,step-(i==#keys and 6 or 10),26)
+                if view.arrows then
+                    place(view.inputs[key],controls,x,20,step-34,32)
+                else
+                    place(view.inputs[key],controls,x,h-28,step-(i==#keys and 6 or 10),26)
+                end
             end
         elseif view.slider then
-            place(view.slider,controls,0,4,inner,22)
-            view.track:SetWidth(inner)
-            place(view.amount,controls,inner+6,0,48,28)
+            local length=inner
+            if o.exact then
+                local unit=view.unit and math.min(48,view.unit:GetStringWidth()+4) or 0
+                length=math.max(14,inner-unit-8)
+                place(view.inputs.value,controls,length+10,0,46,26)
+                if view.unit then place(view.unit,controls,length+60,0,unit,28) end
+            else place(view.amount,controls,inner+6,0,48,28) end
+            place(view.slider,controls,0,4,length,22)
+            view.track:SetWidth(length)
         elseif kind=="check" then
             place(view.control,controls,stacked and 0 or inner-28,0,28,28)
-            place(view.labelButton,f,0,0,tw,y)
+            if inline then view.labelButton:Hide() else place(view.labelButton,f,0,0,tw,y) end
         elseif kind=="color" then
             place(view.control,controls,stacked and 0 or inner-36,0,36,28)
         else place(view.control,controls,0,0,inner,28) end
-        local bottom=math.max(y,cy+h)+5
+        local bottom=math.max(y,cy+h)+(inline and 0 or 5)
         err:ClearAllPoints()
         err:SetPoint("TOPLEFT",0,-bottom)
         err:SetWidth(w)
@@ -2692,8 +3058,9 @@ function lib.NewFieldRow(parent,o)
         return bottom
     end
     function view.Refresh(discard)
-        local reason=disabled(o)
-        if discard or stale() or reason then
+        local reason,changed=disabled(o),stale()
+        if changed or reason or (discard and o.pick==true) then stopPicker() end
+        if discard or changed or reason then
             dirty=nil
             if view.menu then view.menu.Close() end
         end
@@ -2701,17 +3068,23 @@ function lib.NewFieldRow(parent,o)
         local value=o.get()
         rendering=true
         help:SetText(type(reason)=="string" and reason or o.help or "")
-        if not dirty then err:SetText("") end
+        if not dirty and (not view.slider or discard or changed or reason) then err:SetText("") end
         if view.reset then view.reset:Update(false,reason) end
         if editable then
             local parts=money and {lib.MoneyParts(value)} or {value}
             if money and not parts[1] then parts={} end
             for i,key in ipairs(keys) do
                 local box=view.inputs[key]
+                if view.arrows then
+                    local pair=view.arrows[key]
+                    pair.up:SetEnabled(not reason)
+                    pair.down:SetEnabled(not reason)
+                end
                 box:EnableMouse(not reason)
                 if reason then box:ClearFocus() end
                 box:SetAlpha(reason and .48 or 1)
-                if not dirty then box:SetText(tostring(parts[i] or "")) end
+                local text=tostring(parts[i] or "")
+                if not dirty and box:GetText()~=text then box:SetText(text) end
             end
         elseif kind=="check" then
             view.control:SetChecked(not not value)
@@ -2720,8 +3093,11 @@ function lib.NewFieldRow(parent,o)
             title:SetAlpha(reason and .5 or 1)
         elseif view.slider then
             view.slider:SetEnabled(not reason)
-            view.slider:SetValue(value)
-            view.amount:SetText(tostring(value)..(o.unit or ""))
+            if o.exact then
+                view.inputs.value:EnableMouse(not reason)
+                if reason then view.inputs.value:ClearFocus() end
+            end
+            rangeValue(value)
         else
             local text=""
             if kind=="choice" then
@@ -2737,6 +3113,7 @@ function lib.NewFieldRow(parent,o)
         if width then return view.Layout(width) end
     end
     f:SetScript("OnHide",function()
+        stopPicker()
         if dirty then view.Refresh(true) end
         for _,box in pairs(view.inputs) do box:ClearFocus() end
         if view.menu then view.menu.Close() end
@@ -2744,6 +3121,8 @@ function lib.NewFieldRow(parent,o)
     view.Refresh()
     return view
 end
+
+function lib.NewFieldRow(parent,o) return field(parent,o,false) end
 
 -- One list produces the overview and exactly the same child IDs in every layout.
 function lib.IntegrationPages(title,providers)
@@ -2883,13 +3262,18 @@ function lib.NewConfirmation(parent)
     f:SetPoint("CENTER")
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
-    local title=label(f,"GameFontNormalLarge","",16,16,100)
-    local detail=label(f,"GameFontHighlight","",0,0,100)
-    local status=lib.NewStatus(f)
-    local view={frame=f,status=status}
+    local scroll,body=viewport(f)
+    local title=label(body,"GameFontNormalLarge","",0,0,100)
+    local detail=label(body,"GameFontHighlight","",0,0,100)
+    local status=lib.NewStatus(body)
+    local view={frame=f,status=status,scroll=scroll}
     local pending
     function view.Close() f:Hide() end
     escapeFrame(f,view.Close)
+    parent:HookScript("OnHide",view.Close)
+    f:RegisterEvent("DISPLAY_SIZE_CHANGED")
+    f:RegisterEvent("UI_SCALE_CHANGED")
+    f:SetScript("OnEvent",function() if pending then view.Refresh() end end)
     f:SetScript("OnHide",function()
         local request=pending
         pending=nil
@@ -2904,17 +3288,29 @@ function lib.NewConfirmation(parent)
         if r.canConfirm then ready,why=r.canConfirm() end
         if pending~=r then return end
         if ready then why=nil end
-        local w=math.min(420,UIParent:GetWidth()-56)
-        title:SetWidth(w)
-        title:SetText(r.title)
-        local y=title:GetStringHeight()+28
-        detail:ClearAllPoints()
-        detail:SetPoint("TOPLEFT",16,-y)
-        detail:SetWidth(w)
-        detail:SetText(r.summary)
-        y=y+detail:GetStringHeight()+12
-        status.frame:SetPoint("TOPLEFT",16,-y)
-        y=y+status.Render(w,ready and "warning" or "error",r.label,why or r.reason)+14
+        local w=math.max(1,math.min(420,UIParent:GetWidth()-56))
+        local available=math.max(1,UIParent:GetHeight()-102)
+        local function measure(width)
+            body:SetWidth(width)
+            title:SetWidth(width)
+            title:SetText(r.title)
+            local y=title:GetStringHeight()+12
+            detail:ClearAllPoints()
+            detail:SetPoint("TOPLEFT",0,-y)
+            detail:SetWidth(width)
+            detail:SetText(r.summary)
+            y=y+detail:GetStringHeight()+12
+            status.frame:ClearAllPoints()
+            status.frame:SetPoint("TOPLEFT",0,-y)
+            return y+status.Render(width,ready and "warning" or "error",r.label,why or r.reason)
+        end
+        local extent=measure(w)
+        if extent>available then extent=measure(math.max(1,w-28)) end
+        body:SetHeight(extent)
+        local h=math.min(available,extent)
+        place(scroll,f,16,16,body:GetWidth(),h)
+        setOffset(scroll,scroll:GetVerticalScroll(),extent)
+        local y=h+30
         view.cancel.title:SetText(r.cancelTitle or CANCEL)
         view.confirm.title:SetText(r.confirmTitle)
         view.confirm:Update(false,not ready)
@@ -2938,6 +3334,7 @@ function lib.NewConfirmation(parent)
             if not validText(r[k]) then return nil,k end
         end
         pending=r
+        scroll:SetVerticalScroll(0)
         f:Show()
         view.Refresh()
         f:Raise()
@@ -2953,13 +3350,50 @@ function lib.NewTracker(parent,o)
     local scroll,body=viewport(f)
     local empty=label(body,"GameFontHighlight","",8,10,100)
     local view={frame=f,scroll=scroll,rows={},query="",filtered={}}
-    local height=46
+    local compact=o.rowHeight~=nil
+    local height=o.rowHeight or 46
+    if not atLeast(height,16) or (o.secondary and type(o.secondary)~="function") then return nil,"row" end
+    local measure=label(body,"GameFontHighlightSmall","",0,0,100)
+    measure:Hide()
+    local tops,focus={}
+    local function blur()
+        if focus then focus:UnlockHighlight();focus=nil;f:EnableKeyboard(false) end
+    end
+    function view.Focus(index,secondary)
+        local b=view.rows[index]
+        if secondary and b then b=b.secondary end
+        if not b or not b:IsVisible() or b.reason or InCombatLockdown() then return nil,"focus" end
+        blur()
+        focus=b
+        b:LockHighlight()
+        f:EnableKeyboard(true)
+        f:SetPropagateKeyboardInput(true)
+        return true
+    end
+    f:SetScript("OnHide",blur)
+    f:SetScript("OnKeyDown",function(_,key)
+        if not focus or InCombatLockdown() then return end
+        local enter=key=="ENTER" or key=="SPACE"
+        f:SetPropagateKeyboardInput(not enter and key~="ESCAPE")
+        if enter then
+            local b=focus
+            blur()
+            if b.run and not b.reason then b.run() end
+        elseif key=="ESCAPE" then blur() end
+    end)
     local function paint()
+        blur()
         local w=body:GetWidth()
-        local start=math.floor(scroll:GetVerticalScroll()/height)
+        local offset=scroll:GetVerticalScroll()
+        local start=math.floor(offset/height)
+        if compact then
+            start=0
+            while tops[start+2] and tops[start+2]<=offset do start=start+1 end
+        end
         local count=math.min(#view.filtered-start,math.ceil(scroll:GetHeight()/height)+1)
         for i=1,count do
-            local item=view.filtered[start+i]
+            local index=start+i
+            local item=view.filtered[index]
             local b=view.rows[i] or collectionRow(body)
             view.rows[i]=b
             b:Bind(item.title,function()
@@ -2968,9 +3402,23 @@ function lib.NewTracker(parent,o)
                 paint()
                 if o.select then o.select(item.id) end
             end,item.id==view.selected,item.disabledReason)
-            place(b,body,0,(start+i-1)*height,w,height-2)
+            local top=compact and tops[index] or (index-1)*height
+            local rh=compact and tops[index+1]-top or height-2
+            local extra=o.secondary and item.secondary
+            local main=w-(extra and 22 or 0)
+            place(b,body,0,top,main,rh)
+            if extra then
+                local button=b.secondary or collectionRow(body)
+                b.secondary=button
+                button:Bind(extra.title,function()o.secondary(item.id)end,false,extra.disabledReason)
+                button.title:SetPoint("CENTER")
+                button.title:SetWidth(20)
+                button.title:SetJustifyH("CENTER")
+                button.tip=extra.tip or extra.title
+                place(button,body,main+1,top,21,rh)
+            elseif b.secondary then b.secondary.run=nil;b.secondary:Hide() end
             b.tip=item.tip or item.title..(item.detail and ("\n"..item.detail) or "")
-            local tw=w-20
+            local tw=main-(compact and 8 or 20)
             if item.trailing then
                 b.info:SetText(item.trailing)
                 b.info:ClearAllPoints()
@@ -2980,17 +3428,27 @@ function lib.NewTracker(parent,o)
                 b.info:Show()
                 tw=tw-w*.3
             end
-            b.title:SetPoint("TOPLEFT",10,-6)
-            b.title:SetWidth(tw)
-            b.title:SetMaxLines(item.detail and 1 or 2)
-            if not b.detail then b.detail=label(b,"GameFontHighlightSmall","",10,24,100) end
-            b.detail:SetWidth(tw)
-            b.detail:SetMaxLines(1)
-            b.detail:SetText(item.detail or "")
+            if compact then
+                b.title:SetFontObject("GameFontHighlightSmall")
+                b.title:SetPoint("LEFT",4,0)
+                b.title:SetMaxLines(0)
+                b.title:SetText(item.title..(item.detail and ("\n"..item.detail) or ""))
+                b.title:SetWidth(tw)
+            else
+                b.title:SetPoint("TOPLEFT",10,-6)
+                b.title:SetWidth(tw)
+                b.title:SetMaxLines(item.detail and 1 or 2)
+                if not b.detail then b.detail=label(b,"GameFontHighlightSmall","",10,24,100) end
+                b.detail:SetWidth(tw)
+                b.detail:SetMaxLines(1)
+                b.detail:SetText(item.detail or "")
+            end
         end
         for i=math.max(count,0)+1,#view.rows do
-            view.rows[i].run=nil
-            view.rows[i]:Hide()
+            local b=view.rows[i]
+            b.run=nil
+            b:Hide()
+            if b.secondary then b.secondary.run=nil;b.secondary:Hide() end
         end
         if view.action then
             view.action:Update(false,not view.current or view.current.disabledReason)
@@ -3013,6 +3471,17 @@ function lib.NewTracker(parent,o)
         empty:SetShown(#matches==0)
         empty:SetText(o.empty or "No matches")
         local extent=math.max(1,#matches)*height
+        if compact then
+            tops={0}
+            local w=body:GetWidth()
+            for i,item in ipairs(matches) do
+                local tw=w-8-(o.secondary and item.secondary and 22 or 0)-(item.trailing and w*.3 or 0)
+                measure:SetWidth(tw)
+                measure:SetText(item.title..(item.detail and ("\n"..item.detail) or ""))
+                tops[i+1]=tops[i]+math.max(height,measure:GetStringHeight()+2)
+            end
+            extent=math.max(height,tops[#matches+1])
+        end
         body:SetHeight(extent)
         setOffset(scroll,offset,extent)
         paint()
@@ -3034,10 +3503,16 @@ function lib.NewTracker(parent,o)
     function view.Refresh(w,h)
         local items=o.items()
         if type(items)~="table" or (#items>0 and not entriesValid(items)) then return nil,"items" end
+        for _,item in ipairs(items) do
+            if item.secondary and (type(item.secondary)~="table" or not validText(item.secondary.title)) then
+                return nil,"secondary"
+            end
+        end
         view.items=items
         if o.selected then view.selected=o.selected() end
         w,h=w or f:GetWidth(),h or f:GetHeight()
-        if w<160 or h<120 then return nil,"size" end
+        local minimum=height+(view.search and 32 or 0)+(view.action and 34 or 0)
+        if w<(compact and 130 or 160) or h<(compact and minimum or 120) then return nil,"size" end
         f:SetSize(w,h)
         local top,bottom=0,h
         if view.search then place(view.search,f,6,0,w-12,26); top=32 end
@@ -3116,7 +3591,7 @@ end
 local function form(parent,o)
     local f=CreateFrame("Frame",nil,parent)
     local view={frame=f,rows={}}
-    local order={}
+    local order,bindings={},{}
     local function add(key,title,kind,options)
         local row=options or {}
         row.title,row.kind,row.strings=collectionText(o,key,title),kind,o.strings
@@ -3128,15 +3603,31 @@ local function form(parent,o)
             if ok~=false then view.Refresh() end
             return ok,why
         end
-        view.rows[key]=assert(lib.NewFieldRow(f,row))
+        if row.exact then
+            row.reflow=function()
+                view.Refresh()
+                if o.reflow then o.reflow() end
+            end
+        end
+        bindings[key]=row
+        if not row.visible then view.rows[key]=assert(lib.NewFieldRow(f,row)) end
         order[#order+1]=key
     end
     local function layout(w,y)
         for _,key in ipairs(order) do
-            local row=view.rows[key]
-            row.Refresh()
-            row.frame:SetPoint("TOPLEFT",0,-y)
-            y=y+row.Layout(w)+3
+            local row,options=view.rows[key],bindings[key]
+            if options.visible and not options.visible() then
+                if row then row.frame:Hide() end
+            else
+                if not row then
+                    row=assert(lib.NewFieldRow(f,options))
+                    view.rows[key]=row
+                end
+                row.frame:Show()
+                row.Refresh()
+                row.frame:SetPoint("TOPLEFT",0,-y)
+                y=y+row.Layout(w)+3
+            end
         end
         return y
     end
@@ -3144,20 +3635,51 @@ local function form(parent,o)
 end
 
 function lib.NewAppearanceEditor(parent,o)
-    if not widgetHost(parent,o) or type(o.pick)~="function" or type(o.preview)~="function"
-        or type(o.resetPosition)~="function" then return nil,"appearance" end
-    local move,why=lib.NewMove(o.move)
-    if not move then return nil,why end
+    if not widgetHost(parent,o) or (o.fields~=nil and type(o.fields)~="table")
+        or (o.preview~=nil and type(o.preview)~="function") then return nil,"appearance" end
+    local fields=o.fields or {}
+    local move,why
+    if o.move~=false then
+        move,why=lib.NewMove(o.move)
+        if not move then return nil,why end
+    end
+    if (fields.color~=false and o.pick~=true and type(o.pick)~="function")
+        or (o.resetPosition~=false and type(o.resetPosition)~="function") then return nil,"appearance" end
+    local entries={{"color","Background color","color"},{"background","Background","range"},
+        {"text","Text","range"},{"icon","Icon","range"},{"scale","Scale","range"},{"locked","Lock position","check"}}
+    -- Validate every descriptor before calling a host getter.
+    for _,entry in ipairs(entries) do
+        local key,kind=entry[1],entry[3]
+        local cfg=fields[key]
+        if cfg~=false and (key~="locked" or move or cfg~=nil) then
+            if cfg==nil then cfg={} end
+            if type(cfg)~="table" then return nil,key end
+            for _,name in ipairs({"min","max","step"}) do
+                if cfg[name]~=nil and type(cfg[name])~="number" then return nil,key end
+            end
+            for _,name in ipairs({"visible","disabled","get","set","validate"}) do
+                if cfg[name]~=nil and type(cfg[name])~="function" then return nil,key end
+            end
+            local row={visible=cfg.visible,disabled=cfg.disabled,get=cfg.get,set=cfg.set,validate=cfg.validate}
+            if kind=="range" then
+                row.min=cfg.min or (key=="scale" and 75 or 0)
+                row.max=cfg.max or (key=="scale" and 125 or 100)
+                row.exact=cfg.exact
+                row.step=cfg.step or 1
+                row.unit=cfg.unit or "%"
+                if type(row.min)~="number" or type(row.max)~="number" or not (row.min<row.max)
+                    or row.min==-math.huge or row.max==math.huge or not atLeast(row.step,.000001)
+                    or type(row.unit)~="string" then return nil,key end
+            elseif key=="color" then row.pick,row.previewColor=o.pick,o.previewColor
+            elseif move then row.get=row.get or o.move.locked end
+            entry[4]=row
+        end
+    end
     local view,add,layout=form(parent,o)
     local f=view.frame
     local session,owner,width
-    local function locked() return o.move.locked()~=false or not o.move.owner() end
-    add("color","Background color","color",{pick=o.pick})
-    for _,entry in ipairs({{"background","Background"},{"text","Text"},{"icon","Icon"},{"scale","Scale"}}) do
-        local scale=entry[1]=="scale"
-        add(entry[1],entry[2],"range",{min=scale and 75 or 0,max=scale and 125 or 100,unit="%"})
-    end
-    add("locked","Lock position","check",{get=o.move.locked})
+    local function locked() return move and (o.move.locked()~=false or not o.move.owner()) end
+    for _,entry in ipairs(entries) do if entry[4] then add(unpack(entry)) end end
     local function finish(confirm)
         if not session then return end
         local token=session
@@ -3167,40 +3689,54 @@ function lib.NewAppearanceEditor(parent,o)
         if not ok and o.onError then o.onError(reason) end
         view.Refresh()
     end
-    view.move=action(f,collectionText(o,"move","Move preview"),function()
-        if not session and not locked() then
-            owner=o.move.owner()
-            local reason
-            session,reason=move.Begin()
-            if not session and o.onError then o.onError(reason) end
-            if session and not f:IsVisible() then finish(false) end
-            view.Refresh()
-        end
-    end)
-    view.reset=action(f,collectionText(o,"resetPosition","Reset position"),function()
-        if not session and not locked() then o.resetPosition(); view.Refresh() end
-    end)
-    view.done=action(f,collectionText(o,"done","Done"),function() finish(true) end)
-    view.cancel=action(f,collectionText(o,"cancel","Cancel"),function() finish(false) end)
+    if move then
+        view.move=action(f,collectionText(o,"move","Move preview"),function()
+            if not session and not locked() then
+                owner=o.move.owner()
+                local reason
+                session,reason=move.Begin()
+                if not session and o.onError then o.onError(reason) end
+                if session and not f:IsVisible() then finish(false) end
+                view.Refresh()
+            end
+        end)
+        view.done=action(f,collectionText(o,"done","Done"),function() finish(true) end)
+        view.cancel=action(f,collectionText(o,"cancel","Cancel"),function() finish(false) end)
+    end
+    if o.resetPosition then
+        view.reset=action(f,collectionText(o,"resetPosition","Reset position"),function()
+            if not session and not locked() then o.resetPosition(); view.Refresh() end
+        end)
+    end
     f:SetScript("OnHide",function() finish(false) end)
     function view.Refresh(w)
         width=w or width or 320
         if session and (locked() or owner~=o.move.owner()) then finish(false); return f:GetHeight() end
-        local y=layout(width,o.preview(f,width)+6)
-        for i,b in ipairs({view.reset,view.move,view.cancel,view.done}) do
-            b:SetShown((i>2)==(session~=nil))
-            b:Update(false,i<=2 and locked())
-            place(b,f,(i-1)%2*width/2,y,width/2-4,30)
+        local y=layout(width,o.preview and o.preview(f,width)+6 or 0)
+        local function button(b,right,editing)
+            if not b then return end
+            b:SetShown(editing==(session~=nil))
+            b:Update(false,not editing and locked())
+            place(b,f,right and width/2 or 0,y,width/2-4,30)
         end
-        f:SetSize(width,y+32)
-        return y+32
+        button(view.reset,false,false)
+        button(view.move,view.reset~=nil,false)
+        button(view.cancel,false,true)
+        button(view.done,true,true)
+        if view.move or view.reset then y=y+32 end
+        f:SetSize(width,y)
+        return y
     end
     return view
 end
 
 function lib.NewNotificationPreview(parent,o)
-    if not widgetHost(parent,o) or not entriesValid(o.samples,"text") or not entriesValid(o.sounds)
+    if not widgetHost(parent,o) or not entriesValid(o.samples)
+        or (type(o.sounds)~="function" and (type(o.sounds)~="table" or (#o.sounds>0 and not entriesValid(o.sounds))))
+        or (o.channels and not entriesValid(o.channels))
+        or (o.appearance~=nil and type(o.appearance)~="function")
         or type(o.play)~="function" or type(o.preview)~="function" then return nil,"notifications" end
+    for _,sample in ipairs(o.samples) do if not toastItem(sample) then return nil,"notifications" end end
     local view,add,layout=form(parent,o)
     local f=view.frame
     local sample,width=o.samples[1]
@@ -3210,29 +3746,1415 @@ function lib.NewNotificationPreview(parent,o)
     add("sample","Example","choice",{choices=o.samples,get=function() return sample.id end,
         set=function(id) for _,s in ipairs(o.samples) do if s.id==id then sample=s end end end})
     add("enabled","Play a sound","check")
-    add("sound","Sound cue","choice",{choices=o.sounds,disabled=muted})
-    local function playable()
-        if muted() then return end
-        for _,s in ipairs(o.sounds) do
-            if s.id==o.get("sound") and not s.disabledReason and not s.silent then return s.id end
-        end
-    end
-    view.play=action(f,collectionText(o,"play","Play"),function()
-        local id=playable()
-        if id then o.play(id) end
-    end)
+    view.audio=assert(lib.NewSoundPicker(f,{sounds=o.sounds,channels=o.channels,channel=o.channel,
+        muted=o.muted,play=o.play,get=o.get,set=o.set,scope=o.scope,strings=o.strings,disabled=muted}))
+    view.play,view.rows.sound=view.audio.play,view.audio.sound
     view.preview=action(f,collectionText(o,"preview","Preview toast"),function() o.preview(sample) end)
     view.stack=lib.NewToastStack(f,240,1)
     function view.Refresh(w)
         width=w or width or 320
-        view.stack.SetWidth(width)
-        assert(view.stack.Render({sample},1,1,1))
+        local style=o.appearance and o.appearance(sample) or {}
+        if type(style)~="table" then return nil,"style" end
+        if not view.stack.SetWidth(width) then return nil,"width" end
+        local ok,why=view.stack.Render({sample},style.background or 1,style.text or 1,style.icon or 1,style)
+        if not ok then return nil,why end
         local y=layout(width,view.stack.height+6)
-        view.play:Update(false,not playable())
-        place(view.play,f,0,y,width/2-4,30)
-        place(view.preview,f,width/2,y,width/2,30)
+        local h=view.audio.Refresh(width)
+        place(view.audio.frame,f,0,y,width,h)
+        y=y+h+6
+        place(view.preview,f,0,y,width,30)
         f:SetSize(width,y+32)
         return y+32
     end
     return view
+end
+
+-- Standalone controls. A host can drive several views from the same getter.
+local function hint(frame,read)
+    frame:HookScript("OnEnter",function(self)
+        local text=read()
+        if validText(text) then
+            GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+            GameTooltip:SetText(text,1,.95,.8,1,true)
+            GameTooltip:Show()
+        end
+    end)
+    local function leave(self)
+        if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+    end
+    frame:HookScript("OnLeave",leave)
+    frame:HookScript("OnHide",leave)
+end
+
+local function entryControl(parent,o)
+    local kind=o.kind
+    local stepper=kind=="stepper"
+    local search=kind=="search"
+    local args={}
+    for k,v in pairs(o) do args[k]=v end
+    args.reset=nil
+    args.kind=stepper and "number" or search and "text" or kind
+    if stepper and not atLeast(o.step or 1,.000001) then return nil,"step" end
+    local v,why=field(parent,args,true)
+    if not v then return nil,why end
+    local box=v.inputs.value
+    local width
+    local layout,refresh=v.Layout,v.Refresh
+    local submit=v.Submit
+    v.Submit=nil
+    if stepper or search then
+        v.plus=action(v.frame,search and "×" or "+",function()
+            if search then submit("") else submit(o.get()+(o.step or 1)) end
+        end)
+        if stepper then v.minus=action(v.frame,"−",function() submit(o.get()-(o.step or 1)) end) end
+        for _,b in ipairs({v.plus,v.minus}) do
+            b.title:ClearAllPoints()
+            b.title:SetPoint("CENTER")
+        end
+        if search then
+            local changed=box:GetScript("OnTextChanged")
+            box:SetScript("OnTextChanged",function(self,user)
+                changed(self,user)
+                if user and o.live~=false then v.Commit() end
+            end)
+        end
+    end
+    local function tip() return disabled(o) or o.tip end
+    for _,b in pairs(v.inputs) do hint(b,tip) end
+    if v.slider or v.control then hint(v.slider or v.control,tip) end
+    function v.Layout(w)
+        width=w
+        local h=layout(w)
+        if v.plus then
+            local left=stepper and 36 or 6
+            place(box,box:GetParent(),left,2,w-left-32-(o.unit and unitSlot or 0),26)
+            place(v.plus,v.frame,w-28,1,28,28)
+            if v.minus then
+                place(v.minus,v.frame,0,1,28,28)
+                v.minus:Update(false,disabled(o) or (o.min and o.get()-(o.step or 1)<o.min))
+            end
+            v.plus:Update(false,disabled(o) or (stepper and o.max and o.get()+(o.step or 1)>o.max))
+            if v.unit then place(v.unit,v.frame,w-82,0,48,28) end
+        end
+        return h
+    end
+    function v.Refresh(w)
+        if type(w)=="boolean" then return refresh(w) end
+        w=w or width or o.width or (kind=="money" and 228 or 160)
+        local minimum=kind=="money" and 156 or stepper and 104 or search and 76
+            or (v.slider and 96 or kind=="color" and 36 or 28)
+        if not atLeast(w,minimum+(o.unit and not v.slider and unitSlot or 0)) then return nil,"width" end
+        local h=refresh(false)
+        if w==width then return h end
+        return v.Layout(w)
+    end
+    function v.Discard() refresh(true) end
+    return v
+end
+
+local function selectionControl(parent,o)
+    local kind=o.kind
+    local grouped=kind=="radio" or kind=="segments" or kind=="tabs"
+    local menu=kind=="dropdown" or kind=="multi"
+    local command=kind=="button" or kind=="icon" or kind=="row"
+    if not (grouped or menu or command or kind=="toggle" or kind=="disclosure") then return nil,"kind" end
+    if (grouped or menu) and not entriesValid(o.choices) then return nil,"choices" end
+    if o.minWidth and not atLeast(o.minWidth,24) then return nil,"minWidth" end
+    if command and type(o.run)~="function" then return nil,"run" end
+    if not command and not widgetHost(parent,o) then return nil,"binding" end
+    if kind=="icon" and not o.icon then return nil,"icon" end
+    local f=CreateFrame("Frame",nil,parent)
+    local v={frame=f,buttons={}}
+    local width,scope,focused,caption,buttonHeight,blocked
+    if kind=="button" then
+        function v.SetText(text)
+            if not validText(text) then return nil,"title" end
+            caption=text
+            return v.Refresh()
+        end
+        function v.GetText() return caption or o.title end
+        function v.Resize(w,h)
+            if not atLeast(w,24) or not atLeast(h,16) then return nil,"size" end
+            buttonHeight=h
+            return v.Refresh(w)
+        end
+        function v.SetDisabled(reason)
+            blocked=reason
+            return v.Refresh()
+        end
+    end
+    if menu then v.menu=lib.NewActionMenu(f) end
+    local function activate(id)
+        if blocked or disabled(o) or (o.scope and o.scope()~=scope) then return end
+        if command then return o.run(o.id) end
+        if id then
+            local found
+            for _,item in ipairs(o.choices) do
+                if item.id==id then found=not item.disabledReason end
+            end
+            if not found then return end
+            if kind=="multi" then o.set(id,not o.get(id))
+            elseif id~=o.get() then o.set(id) end
+        elseif menu then
+            if v.menu.frame:IsShown() then return v.menu.Close() end
+            local entries={}
+            for i,item in ipairs(o.choices) do
+                local on=kind=="multi" and o.get(item.id) or (kind~="multi" and o.get()==item.id)
+                entries[i]={id=item.id,title=(on and "[x] " or "[ ] ")..item.title,disabledReason=item.disabledReason}
+            end
+            return v.menu.Open(v.buttons[1],entries,activate,width)
+        else o.set(not o.get()) end
+        v.Refresh()
+    end
+    -- Keyboard capture is explicit. A toolbar never intercepts gameplay on mount.
+    function v.Blur()
+        if not focused then return end
+        v.buttons[focused]:UnlockHighlight()
+        focused=nil
+        f:EnableKeyboard(false)
+    end
+    function v.Focus(index)
+        local count=grouped and #o.choices or 1
+        index=index or 1
+        if not whole(index) or index<1 or index>count or not f:IsVisible() or InCombatLockdown()
+            or blocked or disabled(o) or v.buttons[index].reason then
+            return nil,"focus"
+        end
+        v.Blur()
+        focused=index
+        v.buttons[index]:LockHighlight()
+        f:EnableKeyboard(true)
+        f:SetPropagateKeyboardInput(true)
+        return true
+    end
+    f:SetScript("OnHide",v.Blur)
+    f:SetScript("OnKeyDown",function(_,key)
+        if not focused or InCombatLockdown() then return end
+        local count=grouped and #o.choices or 1
+        local delta=({LEFT=-1,RIGHT=1,UP=-1,DOWN=1})[key]
+        if delta then v.Focus((focused-1+delta)%count+1) end
+        local submit=key=="ENTER" or key=="SPACE"
+        f:SetPropagateKeyboardInput(not delta and not submit and key~="ESCAPE")
+        if submit then
+            local b=v.buttons[focused]
+            v.Blur()
+            if b.run and not b.reason then b.run() end
+        elseif key=="ESCAPE" then v.Blur() end
+    end)
+    f:EnableKeyboard(false)
+    function v.Refresh(w)
+        w=w or width or o.width or 160
+        if not atLeast(w,24) then return nil,"width" end
+        width=w
+        if (menu or grouped) and not entriesValid(o.choices) then return nil,"choices" end
+        scope=o.scope and o.scope()
+        if menu then v.menu.Close() end
+        local count=grouped and #o.choices or 1
+        if focused and focused>count then v.Blur() end
+        local cols=math.max(1,math.min(count,math.floor((width+4)/(o.minWidth or 94))))
+        local bw=(width+4)/cols-4
+        local h=28
+        for i=1,count do
+            local b=v.buttons[i]
+            if not b then
+                b=collectionRow(f)
+                b:SetPushedTexture("Interface\\Buttons\\UI-Listbox-Highlight2")
+                v.buttons[i]=b
+            end
+            local item=grouped and o.choices[i] or o
+            local reason=blocked or disabled(o) or item.disabledReason or nil
+            if reason and focused==i then v.Blur() end
+            local text,on=caption or item.title or "",false
+            if grouped then
+                on=o.get()==item.id
+                if kind=="radio" then text=(on and "(•) " or "( ) ")..text end
+            elseif menu then
+                local labels={}
+                for _,c in ipairs(o.choices) do
+                    if (kind=="multi" and o.get(c.id)) or (kind~="multi" and o.get()==c.id) then
+                        labels[#labels+1]=c.title
+                    end
+                end
+                text=o.format and o.format(labels) or (#labels>0 and table.concat(labels,", ") or text)
+                if not b.indicator then
+                    local arrow=CreateFrame("Frame",nil,b)
+                    arrow:SetSize(12,6)
+                    arrow:SetPoint("CENTER",b,"RIGHT",-14,0)
+                    for j=0,5 do
+                        local line=arrow:CreateTexture(nil,"OVERLAY")
+                        line:SetColorTexture(1,.81,.42,1)
+                        line:SetSize(12-2*j,1)
+                        line:SetPoint("CENTER",0,3-j)
+                    end
+                    b.indicator=arrow
+                    -- A legacy host may supply its own indicator after construction.
+                    b:HookScript("OnShow",function() arrow:SetShown(b.indicator==arrow) end)
+                    v.arrow=arrow
+                end
+                v.arrow:SetShown(b.indicator==v.arrow)
+                b.title:SetMaxLines(1)
+                b.title:SetWordWrap(false)
+            elseif command then on=o.selected and o.selected() or false
+            else
+                on=not not o.get()
+                text=(kind=="toggle" and (on and "[x] " or "[ ] ") or (on and "− " or "+ "))..text
+            end
+            local key=grouped and item.id or nil
+            b:Bind(text,function() activate(key) end,on,reason)
+            b.tip=item.tip or text
+            local x=8
+            if item.icon then
+                b.icon:SetTexture(item.icon)
+                place(b.icon,b,kind=="icon" and (bw-20)/2 or 6,4,20,20)
+                b.icon:Show()
+                x=32
+            end
+            b.title:SetShown(kind~="icon")
+            b.title:SetPoint("LEFT",x,0)
+            b.title:SetWidth(math.max(1,bw-x-(menu and 26 or 6)))
+            if buttonHeight then
+                b.title:SetJustifyH("CENTER")
+                b.title:SetMaxLines(1)
+                h=buttonHeight
+            elseif kind~="icon" then h=math.max(h,b.title:GetStringHeight()+10) end
+        end
+        for i,b in ipairs(v.buttons) do
+            if i>count then b.run=nil; b:Hide()
+            else place(b,f,((i-1)%cols)*(bw+4),math.floor((i-1)/cols)*(h+4),bw,h) end
+        end
+        local height=math.ceil(count/cols)*(h+4)-4
+        f:SetSize(width,height)
+        return height
+    end
+    return v
+end
+
+function lib.NewControl(parent,o)
+    if not parent or type(o)~="table" then return nil,"control" end
+    local fields={text=true,number=true,money=true,check=true,range=true,color=true,stepper=true,search=true}
+    local build=fields[o.kind] and entryControl or selectionControl
+    local v,why=build(parent,o)
+    if not v then return nil,why end
+    local height,err=v.Refresh(o.width)
+    if not height then v.frame:Hide(); return nil,err end
+    function v.Clear()
+        if v.menu then v.menu.Close() end
+        v.frame:Hide()
+        v.frame:ClearAllPoints()
+    end
+    return v
+end
+
+function lib.NewScrollArea(parent)
+    if not parent then return nil,"parent" end
+    local scroll,body=viewport(parent)
+    local v={frame=scroll,body=body}
+    function v.Refresh(w,h,extent,offset)
+        if not atLeast(w,48) or not atLeast(h,48) or not atLeast(extent,0)
+            or (offset and not atLeast(offset,0)) then return nil,"size" end
+        scroll:SetSize(w-28,h)
+        body:SetSize(w-28,math.max(1,extent))
+        setOffset(scroll,offset or scroll:GetVerticalScroll(),extent)
+        return true
+    end
+    return v
+end
+
+function lib.NewScrollbar(parent,o)
+    if not widgetHost(parent,o) then return nil,"binding" end
+    local s=CreateFrame("Slider",nil,parent)
+    s:SetOrientation("VERTICAL")
+    s:SetThumbTexture("Interface\\Buttons\\UI-ScrollBar-Knob")
+    s:GetThumbTexture():SetSize(16,22)
+    color(s,.1,.1,.1,1)
+    local v={frame=s}
+    local rendering,limit
+    function v.Refresh(h,extent)
+        if not atLeast(h,32) or not atLeast(extent,0) then return nil,"size" end
+        limit=math.max(0,extent-h)
+        rendering=true
+        s:SetSize(16,h)
+        s:SetMinMaxValues(0,math.max(limit,1))
+        s:SetValue(math.min(limit,math.max(0,o.get())))
+        s:SetEnabled(limit>0 and not disabled(o))
+        rendering=false
+        return true
+    end
+    s:SetScript("OnValueChanged",function(_,value)
+        if not rendering and limit and limit>0 and not disabled(o) and value~=o.get() then o.set(value) end
+    end)
+    return v
+end
+
+local function finite(n)
+    return type(n)=="number" and n==n and math.abs(n)<math.huge
+end
+
+local function chartRows(rows,series)
+    if type(rows)~="table" or not entriesValid(series) then return false end
+    local seen={}
+    for _,r in ipairs(rows) do
+        if type(r)~="table" or not (finite(r.id) or validText(r.id)) or seen[r.id]
+            or type(r.values)~="table" or (r.time~=nil and not finite(r.time)) then return false end
+        seen[r.id]=true
+        for _,s in ipairs(series) do
+            local value=r.values[s.id]
+            if value~=nil and not finite(value) then return false end
+        end
+    end
+    return true
+end
+
+local function joins(row,key)
+    if type(row.joined)=="table" then return row.joined[key]~=false end
+    return row.joined~=false
+end
+
+-- Sample one history, never summed series. Keep exact observations and propagate breaks.
+function lib.SampleSeries(rows,key,limit)
+    if not whole(limit) or limit<4 or not chartRows(rows,{{id=key,title="sample"}}) then return nil,"series" end
+    local points,breaks={},0
+    local timed=rows[1] and rows[1].time~=nil
+    for i,r in ipairs(rows) do
+        if timed~=(r.time~=nil) or (timed and i>1 and r.time<=rows[i-1].time) then return nil,"time" end
+        local value=r.values[key]
+        if value==nil or not joins(r,key) then breaks=breaks+1 end
+        if value~=nil then points[#points+1]={row=r,time=r.time or i,breaks=breaks,value=value} end
+    end
+    local out,prev={}
+    local function take(i)
+        local p=points[i]
+        if not p or p==prev then return end
+        out[#out+1]={id=p.row.id,time=p.time,values={[key]=p.value},original=p.row,
+            joined=prev~=nil and prev.breaks==p.breaks}
+        prev=p
+    end
+    if #points<=limit then
+        for i=1,#points do take(i) end
+    else
+        take(1)
+        local buckets=math.floor((limit-2)/2)
+        for b=1,buckets do
+            local a=2+math.floor((b-1)*(#points-2)/buckets)
+            local z=1+math.floor(b*(#points-2)/buckets)
+            local lo,hi=a,a
+            for j=a+1,z do
+                if points[j].value<points[lo].value then lo=j end
+                if points[j].value>points[hi].value then hi=j end
+            end
+            take(math.min(lo,hi)); take(math.max(lo,hi))
+        end
+        take(#points)
+    end
+    return out
+end
+
+-- Coordinates are measured from bottom left. nil is missing, zero is an observation.
+function lib.ChartLayout(rows,series,w,h,zero,guides)
+    if not atLeast(w,1) or not atLeast(h,1) or not chartRows(rows,series) then return nil,"chart" end
+    local lo,hi,points=nil,nil,{}
+    local timed=rows[1] and rows[1].time~=nil
+    for i,r in ipairs(rows) do
+        if timed~=(r.time~=nil) or (timed and i>1 and r.time<=rows[i-1].time) then return nil,"time" end
+        for _,s in ipairs(series) do
+            local n=r.values[s.id]
+            if n~=nil then lo=math.min(lo or n,n); hi=math.max(hi or n,n) end
+        end
+    end
+    local size=math.max(1,#rows)
+    local step=w/size
+    local layout={points=points,step=step,empty=lo==nil}
+    if lo==nil then return layout end
+    if guides then
+        if type(guides)~="table" then return nil,"guides" end
+        for _,key in ipairs({"reference","zone"}) do
+            local n=guides[key]
+            if n~=nil then
+                if not finite(n) then return nil,key end
+                lo=math.min(lo,n)
+                hi=math.max(hi,n)
+            end
+        end
+    end
+    if zero then lo=math.min(0,lo); hi=math.max(0,hi) end
+    if not finite(hi-lo) then return nil,"range" end
+    local function y(n) return hi==lo and h/2 or (n-lo)/(hi-lo)*h end
+    layout.low,layout.high=lo,hi
+    if zero then layout.zero=y(0) end
+    if guides and guides.reference then layout.reference=y(guides.reference) end
+    if guides and guides.zone then layout.zone=y(guides.zone) end
+    for i,r in ipairs(rows) do
+        local x=(i-.5)*step
+        if timed and size>1 then
+            x=step/2+(r.time-rows[1].time)/(rows[size].time-rows[1].time)*(w-step)
+            if not finite(x) then return nil,"time" end
+        end
+        local p={}
+        points[i]=p
+        layout[i]=x
+        for _,s in ipairs(series) do
+            local key=s.id
+            if r.values[key]~=nil then
+                p[key]={x=x,y=y(r.values[key]),joined=i>1 and points[i-1][key]~=nil and joins(r,key)}
+            end
+        end
+    end
+    return layout
+end
+
+local mint,violet={.42,.86,.75},{.74,.67,1}
+function lib.NewChart(parent,o)
+    if not parent or type(o)~="table" or not entriesValid(o.series) then return nil,"chart" end
+    local bars,spark=o.kind=="bars",o.kind=="spark"
+    if not bars and not spark and o.kind~="line" then return nil,"kind" end
+    local colors={}
+    for i,s in ipairs(o.series) do
+        if s.color and not rgb(s.color) then return nil,"color" end
+        colors[s.id]=s.color or (i==1 and mint or violet)
+    end
+    local f=CreateFrame("Frame",nil,parent)
+    f:EnableMouse(false)
+    local v={frame=f,marks={},lines={},hits={},labels={}}
+    local nm,nl,nh,nt
+    local function mark(x,y,w,h,c,a)
+        nm=nm+1
+        local m=v.marks[nm] or f:CreateTexture(nil,"ARTWORK")
+        v.marks[nm]=m
+        m:ClearAllPoints()
+        m:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",x,y)
+        m:SetSize(w,h)
+        m:SetColorTexture(c[1],c[2],c[3],a)
+        m:Show()
+    end
+    local function segment(p,q,c,a)
+        if not f.CreateLine then
+            local count=math.ceil(math.max(q.x-p.x,math.abs(q.y-p.y))/2)
+            for i=0,count-1 do
+                mark(p.x+(q.x-p.x)*i/count-1,p.y+(q.y-p.y)*i/count-1,2,2,c,a)
+            end
+            return
+        end
+        nl=nl+1
+        local line=v.lines[nl] or f:CreateLine(nil,"ARTWORK")
+        v.lines[nl]=line
+        line:SetThickness(spark and 1 or 2)
+        line:SetColorTexture(c[1],c[2],c[3],a)
+        line:SetStartPoint("BOTTOMLEFT",f,p.x,p.y)
+        line:SetEndPoint("BOTTOMLEFT",f,q.x,q.y)
+        line:Show()
+    end
+    local function caption(text,x,y,w,c,a)
+        nt=nt+1
+        local t=v.labels[nt] or label(f,"GameFontHighlightSmall","",0,0,80)
+        v.labels[nt]=t
+        t:SetText(text)
+        t:SetJustifyH("CENTER")
+        t:SetMaxLines(1)
+        t:SetTextColor(c[1],c[2],c[3],a)
+        place(t,f,x,y,w,16)
+        t:Show()
+    end
+    local function hit(row,x,w,h,gap)
+        nh=nh+1
+        local b=v.hits[nh]
+        if not b then
+            b=CreateFrame("Button",nil,f)
+            v.hits[nh]=b
+            b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+            hint(b,function()
+                if not b.row then return end
+                local tip=b.gap and o.gapTip or o.tip
+                if tip then return tip(b.row.id,b.row) end
+            end)
+            b:SetScript("OnClick",function()
+                if b.row and not b.gap and o.select and not disabled(o) then o.select(b.row.id,b.row) end
+            end)
+        end
+        b.row,b.gap=row,gap
+        place(b,f,x,0,w,h)
+        b:Show()
+    end
+    function v.Clear()
+        for _,pool in ipairs({v.marks,v.lines,v.labels,v.hits}) do
+            for _,region in ipairs(pool) do region:Hide() end
+        end
+        for _,b in ipairs(v.hits) do b.row=nil end
+        nm,nl,nt,nh=0,0,0,0
+    end
+    function v.Render(rows,w,h,opacity,guides)
+        local a=opacity==nil and 1 or opacity
+        if not level(a) or not atLeast(w,6) or not atLeast(h,6) then v.Clear(); return nil,"size" end
+        local active={}
+        for _,s in ipairs(o.series) do
+            if not o.visible or o.visible(s.id) then active[#active+1]=s end
+        end
+        local bottom=not spark and o.tick and h>=46 and 18 or 2
+        local top=not spark and o.legend and h>=64 and 18 or 2
+        local ph=h-bottom-top
+        local inset=not spark and o.amount and w>=180 and 58 or 0
+        if #active==0 then v.Clear(); f:SetSize(w,h); return true end
+        local layout,why=lib.ChartLayout(rows,active,w-inset,ph,bars or o.zero,guides)
+        if not layout then v.Clear(); return nil,why end
+        v.Clear()
+        f:SetSize(w,h)
+        if a==0 then return true end
+        if layout.empty then
+            if validText(o.empty) and not spark then caption(o.empty,0,math.max(0,h/2-8),w,cream,a) end
+            return true
+        end
+        if top>2 then
+            local sw=w/#active
+            for i,s in ipairs(active) do caption(s.title,(i-1)*sw,0,sw,colors[s.id],a) end
+        end
+        if inset>0 then
+            caption(o.amount(layout.high),0,top,inset-4,cream,a)
+            if layout.low~=layout.high then caption(o.amount(layout.low),0,h-bottom-16,inset-4,cream,a) end
+            if layout.zero and layout.zero>22 and layout.zero<ph-22 then
+                caption(o.amount(0),0,h-bottom-layout.zero-8,inset-4,cream,a)
+            end
+        end
+        if layout.zone then
+            local tint=rgb(guides.color) and guides.color or mint
+            if layout.zone>0 then mark(inset,bottom,w-inset,layout.zone,tint,.16*a) end
+            mark(inset,bottom+layout.zone,w-inset,1,tint,.55*a)
+        end
+        if layout.reference then mark(inset,bottom+layout.reference,w-inset,1,gold,.85*a) end
+        if layout.zero and not spark then mark(inset,bottom+layout.zero,w-inset,1,cream,.5*a) end
+        local lastTick=-math.huge
+        local canHit=not spark and not o.passive and not disabled(o)
+        for i,row in ipairs(rows) do
+            local x=inset+layout[i]
+            local left=i==1 and inset or (inset+layout[i-1]+x)/2
+            local right=i==#rows and w or (inset+layout[i+1]+x)/2
+            local gap=not next(layout.points[i])
+            if gap and not spark then mark(left,bottom,right-left,ph,cream,.08*a) end
+            if bottom>2 then
+                local tw=math.min(w,62)
+                local tx=math.max(0,math.min(w-tw,x-tw/2))
+                if tx>=lastTick+64 then
+                    caption(o.tick(row.id,row),tx,h-17,tw,cream,a)
+                    lastTick=tx
+                end
+            end
+            for j,s in ipairs(active) do
+                local p=layout.points[i][s.id]
+                if p then
+                    local c=colors[s.id]
+                    if bars then
+                        local bw=math.min(22,(right-left)*.8/#active)
+                        if p.y~=layout.zero then
+                            mark(left+(right-left-bw*#active)/2+(j-1)*bw,bottom+math.min(p.y,layout.zero),
+                                bw*.9,math.abs(p.y-layout.zero),c,a)
+                        end
+                    else
+                        local q={x=x,y=p.y+bottom}
+                        if p.joined then
+                            local prev=layout.points[i-1][s.id]
+                            segment({x=inset+prev.x,y=prev.y+bottom},q,c,a)
+                        end
+                        local size=spark and 2 or 3
+                        if not spark or not p.joined or i==#rows then
+                            mark(math.max(0,math.min(w-size,x-size/2)),q.y-size/2,size,size,c,a)
+                        end
+                    end
+                end
+            end
+            if canHit and ((gap and o.gapTip) or (not gap and (o.select or o.tip))) then
+                hit(row,left,right-left,h,gap)
+            end
+        end
+        return true
+    end
+    return v
+end
+
+function lib.NewSummaryCard(parent,o)
+    if not parent or type(o)~="table" or type(o.select)~="function" then return nil,"card" end
+    local b=collectionRow(parent)
+    local amount=label(b,"GameFontNormalLarge","",12,30,120)
+    local v={frame=b}
+    v.spark=lib.NewChart(b,{kind="spark",series={{id=o.id,title=o.title,color=o.color}}})
+    if not v.spark then b:Hide(); return nil,"series" end
+    function v.Render(w,text,detail,rows,opacity)
+        if not atLeast(w,120) or not validText(text) then return nil,"summary" end
+        local selected=o.selected and o.selected()==o.id
+        b:Bind((selected and "[x] " or "")..o.title,function()
+            if disabled(o) then return end
+            if o.selected and o.selected()==o.id then o.select(nil) else o.select(o.id) end
+        end,selected,disabled(o))
+        b.tip=o.tip or (o.title.." · "..text)
+        if o.icon then
+            b.icon:SetTexture(o.icon)
+            place(b.icon,b,10,7,20,20)
+            b.icon:Show()
+        end
+        local x=o.icon and 36 or 12
+        b.title:SetPoint("TOPLEFT",x,-9)
+        b.title:SetWidth(w-x-8)
+        local y=math.max(32,b.title:GetStringHeight()+14)
+        local narrow=w<240
+        amount:SetWidth(w-(narrow and 24 or 92))
+        amount:SetText(text)
+        amount:ClearAllPoints()
+        amount:SetPoint("TOPLEFT",12,-y)
+        local h=math.max(24,amount:GetStringHeight()+4)
+        place(v.spark.frame,b,narrow and 12 or w-72,narrow and y+h or y,60,22)
+        local ok,why=v.spark.Render(rows or {},60,22,opacity)
+        if not ok then return nil,why end
+        y=y+h+(narrow and 26 or 0)
+        b.info:ClearAllPoints()
+        b.info:SetPoint("TOPLEFT",12,-y)
+        b.info:SetWidth(w-24)
+        b.info:SetText(detail or "")
+        b.info:Show()
+        y=y+b.info:GetStringHeight()+10
+        b:SetSize(w,y)
+        return y
+    end
+    return v
+end
+
+-- The host supplies formatted cells and owns sort order. Only visible rows have buttons.
+function lib.NewDataTable(parent,o)
+    if not parent or type(o)~="table" or not entriesValid(o.columns) then return nil,"columns" end
+    local rh=o.rowHeight or 28
+    if not atLeast(rh,18) then return nil,"height" end
+    local weight=0
+    for _,col in ipairs(o.columns) do
+        if not atLeast(col.weight or 1,.01) then return nil,"weight" end
+        weight=weight+(col.weight or 1)
+    end
+    local f=CreateFrame("Frame",nil,parent)
+    local scroll,body=viewport(f)
+    local empty=label(f,"GameFontHighlight","",8,40,140)
+    local v={frame=f,scroll=scroll,headers={},totals={},buttons={}}
+    local rows,width={},0
+    local function columns(host,cells,row,y,header)
+        local x=0
+        for j,col in ipairs(o.columns) do
+            local cw=width*(col.weight or 1)/weight
+            local t=cells[j]
+            if not t then
+                t=label(host,header and "GameFontNormalSmall" or "GameFontHighlightSmall","",0,0,40)
+                cells[j]=t
+                t:SetJustifyH(col.numeric and "RIGHT" or "LEFT")
+                t:SetMaxLines(1)
+            end
+            local value=header and col.title or row[col.id]
+            t:SetText(value==nil and "" or tostring(value))
+            place(t,host,x+5,y,math.max(1,cw-10),rh)
+            x=x+cw
+        end
+    end
+    local function paint()
+        if width==0 then return end
+        local start=math.floor(scroll:GetVerticalScroll()/rh)
+        local count=math.max(0,math.min(#rows-start,math.ceil(scroll:GetHeight()/rh)+1))
+        for i=1,count do
+            local row=rows[start+i]
+            local b=v.buttons[i]
+            if not b then
+                b=collectionRow(body)
+                b.cells={}
+                b.title:Hide()
+                v.buttons[i]=b
+            end
+            local reason=row.disabledReason or disabled(o) or nil
+            b:Bind("",function()
+                if o.select and not disabled(o) and not row.disabledReason then o.select(row.id,row) end
+            end,o.selected and o.selected()==row.id or false,reason)
+            b.tip=row.tip
+            place(b,body,0,(start+i-1)*rh,width,rh-1)
+            columns(b,b.cells,row,0)
+            if o.bind then o.bind(b,row,width,rh) end
+        end
+        for i=count+1,#v.buttons do
+            local b=v.buttons[i]
+            b.run,b.tip=nil,nil
+            b:Hide()
+        end
+    end
+    scroll:HookScript("OnVerticalScroll",paint)
+    function v.Render(data,w,h,total,offset)
+        if type(data)~="table" or (total and type(total)~="table") then return nil,"data" end
+        if not atLeast(w,100) or not atLeast(h,2*rh+48) or (offset and not atLeast(offset,0)) then return nil,"size" end
+        local seen={}
+        for _,row in ipairs(data) do
+            if type(row)~="table" or not (finite(row.id) or validText(row.id)) or seen[row.id] then return nil,"id" end
+            seen[row.id]=true
+        end
+        rows,width=data,w-28
+        f:SetSize(w,h)
+        columns(f,v.headers,nil,0,true)
+        if total then columns(f,v.totals,total,h-rh) end
+        for _,t in ipairs(v.totals) do t:SetShown(not not total) end
+        place(scroll,f,0,rh,width,h-rh-(total and rh or 0))
+        local extent=math.max(1,#rows*rh)
+        body:SetSize(width,extent)
+        empty:SetWidth(width-12)
+        empty:SetText(o.empty or "")
+        empty:SetShown(#rows==0)
+        setOffset(scroll,offset or scroll:GetVerticalScroll(),extent)
+        paint()
+        return true
+    end
+    return v
+end
+
+-- Overlay the host's content. The underlying filters and scroll child stay mounted.
+function lib.NewDrawer(parent,o)
+    if not parent or type(o)~="table" or not validText(o.back) or type(o.render)~="function" then
+        return nil,"drawer"
+    end
+    local f=lib.NewPanel(parent)
+    f:Hide()
+    f:SetAllPoints(parent)
+    f:SetFrameLevel(parent:GetFrameLevel()+20)
+    f:EnableMouse(true)
+    f:EnableMouseWheel(true)
+    f:SetScript("OnMouseWheel",function() end)
+    local scroll,body=viewport(f)
+    local title=label(f,"GameFontNormalLarge","",100,12,120)
+    local v={frame=f,scroll=scroll,body=body}
+    local key,restore
+    function v.Close() f:Hide() end
+    v.back=action(f,o.back,v.Close)
+    escapeFrame(f,v.Close)
+    function v.Refresh()
+        if key==nil then return end
+        local w,h=parent:GetWidth(),parent:GetHeight()
+        local bw=math.min(w*.4,math.max(72,v.back.title:GetStringWidth()+26))
+        place(v.back,f,8,6,bw,28)
+        title:ClearAllPoints()
+        title:SetPoint("TOPLEFT",bw+16,-12)
+        title:SetWidth(math.max(1,w-bw-28))
+        title:SetMaxLines(2)
+        local top=math.max(42,title:GetStringHeight()+22)
+        local width=math.max(1,w-46)
+        place(scroll,f,10,top,width,math.max(1,h-top-10))
+        body:SetWidth(width)
+        local extent=o.render(body,width,key,v)
+        if not atLeast(extent,0) then return nil,"height" end
+        body:SetHeight(math.max(1,extent))
+        setOffset(scroll,scroll:GetVerticalScroll(),extent)
+        return true
+    end
+    function v.Open(id,text,restoreFocus)
+        if key~=nil then return nil,"busy" end
+        if not validText(text) or id==nil or not parent:IsVisible() then return nil,"drawer" end
+        key,restore=id,restoreFocus
+        title:SetText(text)
+        scroll:SetVerticalScroll(0)
+        local ran,ok,why=pcall(v.Refresh)
+        if not ran or not ok then
+            key,restore=nil,nil
+            if not ran then error(ok,0) end
+            return nil,why
+        end
+        f:Show()
+        return true
+    end
+    f:SetScript("OnSizeChanged",function() if f:IsVisible() then v.Refresh() end end)
+    f:SetScript("OnHide",function()
+        local focus,old=restore,key
+        key,restore=nil,nil
+        f:Hide()
+        if parent:IsVisible() and focus then focus() end
+        if o.closed and old~=nil then o.closed(old) end
+    end)
+    return v
+end
+
+-- Ordered, persistent rows. A widget factory returns {frame, Refresh(width)}.
+function lib.NewForm(parent,items,changed)
+    if not parent or type(items)~="table" then return nil,"form" end
+    local f=CreateFrame("Frame",nil,parent)
+    local view={frame=f,rows={}}
+    local width,busy
+    local function reflow()
+        if not busy and width then
+            local h=view.Refresh()
+            if changed then changed(h) end
+        end
+    end
+    local function reveal(row)
+        local scroll=parent
+        while scroll and not scroll.GetVerticalScroll do scroll=scroll:GetParent() end
+        if not scroll or not row.frame:GetTop() or not scroll:GetTop() then return end
+        local offset=scroll:GetVerticalScroll()
+        local delta=math.min(0,scroll:GetTop()-row.frame:GetTop())
+        if delta==0 then delta=math.max(0,scroll:GetBottom()-row.frame:GetBottom()) end
+        if delta~=0 then scroll:SetVerticalScroll(math.max(0,offset+delta)) end
+    end
+    local function advance(i,step)
+        for n=i+step,step>0 and #items or 1,step do
+            local row=view.rows[n]
+            if row.Focus and row.Focus(step<0 and items[n].kind=="money" and "copper" or nil) then reveal(row); return end
+        end
+    end
+    for i,item in ipairs(items) do
+        local row
+        if item.heading then
+            local title=label(f,"GameFontNormalLarge","",0,0,100)
+            row={frame=title,Refresh=function(w)
+                title:SetWidth(w)
+                title:SetText(item.heading)
+                return title:GetStringHeight()+4
+            end}
+        elseif item.actions then
+            local group=CreateFrame("Frame",nil,f)
+            row={frame=group,buttons={}}
+            for j,a in ipairs(item.actions) do
+                row.buttons[j]=action(group,a.title,function()
+                    if not disabled(item) and not disabled(a) then a.run() end
+                end)
+                hint(row.buttons[j],function() return disabled(item) or disabled(a) end)
+            end
+            function row.Refresh(w)
+                local count=#row.buttons
+                if count==0 then return 0 end
+                local cell=(w+6)/count-6
+                for j,b in ipairs(row.buttons) do
+                    b.title:SetText(item.actions[j].title)
+                    b:Update(false,disabled(item) or disabled(item.actions[j]))
+                    if b.title:GetStringWidth()+28>cell or cell<90 then cell=w end
+                end
+                local h=30
+                for _,b in ipairs(row.buttons) do
+                    b:SetWidth(cell)
+                    h=math.max(h,b.title:GetStringHeight()+12)
+                end
+                for j,b in ipairs(row.buttons) do
+                    place(b,group,cell==w and 0 or (j-1)*(cell+6),cell==w and (j-1)*(h+6) or 0,cell,h)
+                end
+                return cell==w and count*(h+6)-6 or h
+            end
+        elseif item.create then
+            row=item.create(f,reflow)
+        else
+            local opts={}
+            for k,v in pairs(item) do opts[k]=v end
+            opts.nextField=function(step) advance(i,step) end
+            opts.reflow=function() if item.reflow then item.reflow() end; reflow() end
+            row=assert(lib.NewFieldRow(f,opts))
+            row.measure=function(w)
+                local height=row.Refresh()
+                if row.frame:GetWidth()==w and height then return height end
+                return row.Layout(w)
+            end
+        end
+        view.rows[i]=row
+    end
+    local function layout()
+        local y=0
+        for i,row in ipairs(view.rows) do
+            local item=items[i]
+            if item.visible and not item.visible() then row.frame:Hide()
+            else
+                row.frame:Show()
+                local h=assert((row.measure or row.Refresh)(width,disabled(item)))
+                assert(atLeast(h,0),"row height")
+                if h>0 then
+                    if y>0 then y=y+8 end
+                    place(row.frame,f,0,y,width,h)
+                    y=y+h
+                else row.frame:Hide() end
+            end
+        end
+        view.height=y
+        f:SetSize(width,math.max(1,y))
+        return y
+    end
+    function view.Refresh(w)
+        if busy then return view.height or 0 end
+        width=w or width or f:GetWidth()
+        if not atLeast(width,120) then return nil,"width" end
+        busy=true
+        local ok,result=pcall(layout)
+        busy=nil
+        if not ok then error(result,0) end
+        return result
+    end
+    f:SetScript("OnSizeChanged",function(_,w) if w>=120 and w~=width then view.Refresh(w) end end)
+    return view
+end
+
+function lib.NewSoundPicker(parent,o)
+    if not widgetHost(parent,o) or type(o.play)~="function" or
+        (o.channels and not entriesValid(o.channels)) then return nil,"sound" end
+    local f=CreateFrame("Frame",nil,parent)
+    local v={frame=f}
+    local width,scope,failure
+    local function tr(key,text) return collectionText(o,key,text) end
+    local function sounds()
+        local list=o.sounds
+        if type(list)=="function" then
+            local ok,result=pcall(list)
+            list=ok and result
+        end
+        return entriesValid(list) and list or {}
+    end
+    local function find(list,id)
+        for _,item in ipairs(list) do if item.id==id then return item end end
+    end
+    local function state(list)
+        local id=o.get("sound")
+        local channel=o.channels and o.get("channel") or o.channel
+        local cue=find(list,id)
+        local route=o.channels and find(o.channels,channel)
+        local why=disabled(o) or (#list==0 and tr("empty","No sounds available"))
+            or (not cue and tr("missing","Sound unavailable")) or cue.disabledReason
+            or (cue.silent and tr("silent","Silent"))
+            or (o.channels and (not route and tr("missingChannel","Channel unavailable") or route.disabledReason))
+            or (o.muted and o.muted(channel))
+        return why,id,channel
+    end
+    local function selector(key,choices)
+        local opts={kind="dropdown",choices=choices,scope=o.scope,disabled=o.disabled,
+            get=function() return o.get(key) end,
+            set=function(id)
+                local entry=find(key=="sound" and sounds() or o.channels,id)
+                if entry and not entry.disabledReason then o.set(key,id) end
+                v.Refresh()
+            end}
+        local row=assert(lib.NewControl(f,opts))
+        row.control=row.buttons[1]
+        row.options=opts
+        return row
+    end
+    v.sound=selector("sound",{{id="empty",title="—"}})
+    if o.channels then v.channel=selector("channel",o.channels) end
+    local function play()
+        local why,id,channel=state(sounds())
+        if not why and (not o.scope or scope==o.scope()) then
+            local ok,result,reason=pcall(o.play,id,channel)
+            if not ok or result==false then failure=ok and validText(reason) and reason or tr("failed","Playback failed") end
+        end
+        v.Refresh()
+    end
+    v.button=lib.NewControl(f,{kind="button",title=tr("play","Play"),run=play})
+    v.play=v.button.buttons[1]
+    local title=label(f,"GameFontHighlight",tr("sound","Sound cue"),0,0,100)
+    local reason=label(f,"GameFontHighlightSmall","",0,0,100)
+    function v.Refresh(w)
+        width=w or width or 320
+        scope=o.scope and o.scope()
+        local list=sounds()
+        local why,id=state(list)
+        local opts=v.sound.options
+        opts.title=tostring(id or "—")
+        opts.choices=#list>0 and list or {{id="empty",title=opts.title}}
+        opts.disabledReason=#list==0 and tr("empty","No sounds available") or nil
+        title:SetWidth(width)
+        local y=title:GetStringHeight()+5
+        local bw=math.min(width*.4,math.max(68,v.play.title:GetStringWidth()+30))
+        local sw=width-bw-6
+        local h=v.sound.Refresh(sw)
+        place(v.sound.frame,f,0,y,sw,h)
+        v.button.SetDisabled(why)
+        local bh=v.button.Refresh(bw)
+        place(v.button.frame,f,sw+6,y,bw,bh)
+        y=y+math.max(h,bh)
+        if v.channel then
+            local ch=v.channel.Refresh(width)
+            place(v.channel.frame,f,0,y+5,width,ch)
+            y=y+5+ch
+        end
+        v.reason=why or failure
+        if v.reason and type(v.reason)~="string" then v.reason=tr("disabled","Playback disabled") end
+        failure=nil
+        reason:SetText(v.reason or "")
+        reason:SetWidth(width)
+        reason:ClearAllPoints()
+        reason:SetPoint("TOPLEFT",0,-y-5)
+        if v.reason then y=y+reason:GetStringHeight()+6 end
+        f:SetSize(width,y)
+        return y
+    end
+    v.Refresh()
+    return v
+end
+
+-- The caller owns placement. Use a separate stack for the movement sample.
+function lib.NewToastQueue(parent,width,capacity,o)
+    local stack=lib.NewToastStack(parent,width,capacity)
+    if not stack or type(o)~="table" or not atLeast(o.duration,.01)
+        or not atLeast(o.limit or 0,0) or (o.limit or 0)%1~=0
+        or not atLeast(o.fade or 0,0) or not atLeast(o.glide or 0,0) then return nil,"queue" end
+    local clock=CreateFrame("Frame",nil,parent)
+    local live,waiting={},{}
+    local scope=o.scope and o.scope()
+    local v={stack=stack,clock=clock}
+    local function emit(e,event)
+        if o.notify then pcall(o.notify,e.item,event) end
+    end
+    local function animate()
+        for i,e in ipairs(live) do
+            local row=stack.rows[i]
+            local remaining=o.duration-e.age
+            row:SetAlpha(remaining<(o.fade or 0) and remaining/o.fade or 1)
+            if (o.glide or 0)>0 then
+                local x=12*math.max(0,1-e.age/o.glide)
+                row:ClearAllPoints()
+                row:SetPoint("TOPLEFT",parent,"TOPLEFT",x,-e.top/row:GetScale())
+            end
+        end
+    end
+    local function tick(_,dt)
+        if o.scope and scope~=o.scope() then v.Cancel(); return end
+        local expired={}
+        for i=#live,1,-1 do
+            local e=live[i]
+            e.age=e.age+dt
+            if e.age>=o.duration then expired[#expired+1]=table.remove(live,i) end
+        end
+        if #expired>0 then v.Refresh() else animate() end
+        for _,e in ipairs(expired) do emit(e,"expire") end
+    end
+    function v.Refresh(w)
+        if o.scope and scope~=o.scope() then v.Cancel() end
+        if w then assert(stack.SetWidth(w)) end
+        local items,shown={},{}
+        while #live<capacity and #waiting>0 do
+            local e=table.remove(waiting,1)
+            live[#live+1]=e
+            shown[#shown+1]=e
+        end
+        for i,e in ipairs(live) do items[i]=e.item end
+        local style=o.appearance and o.appearance() or {}
+        assert(stack.Render(items,style.background or 1,style.text or 1,style.icon or 1,style))
+        local top=0
+        for i,e in ipairs(live) do
+            e.top=top
+            local row=stack.rows[i]
+            top=top+(row:GetHeight()+8)*row:GetScale()
+        end
+        animate()
+        clock:SetScript("OnUpdate",#live>0 and tick or nil)
+        for _,e in ipairs(shown) do emit(e,"show") end
+        return stack.height
+    end
+    function v.Push(item)
+        if o.scope and scope~=o.scope() then v.Cancel() end
+        if not toastItem(item) then return nil,"item" end
+        local e={item=item,age=0}
+        if #live>=capacity and #waiting>=(o.limit or 0) then emit(e,"discard"); return false end
+        waiting[#waiting+1]=e
+        if #live==capacity then emit(e,"queue") else v.Refresh() end
+        return true
+    end
+    function v.Cancel()
+        scope=o.scope and o.scope()
+        local active,pending=live,waiting
+        live,waiting={},{}
+        clock:SetScript("OnUpdate",nil)
+        stack.Render({},0,0,0)
+        for _,e in ipairs(active) do emit(e,"cancel") end
+        for _,e in ipairs(pending) do emit(e,"cancel") end
+    end
+    clock:SetScript("OnHide",v.Cancel)
+    return v
+end
+
+-- Only regions created here are modified. One pool per drawing parent.
+function lib.NewIconOverlay(target,options)
+    if type(target)~="table" or not target.GetParent then return nil,"target" end
+    if options~=nil and type(options)~="table" then return nil,"options" end
+    local o=options or {}
+    local layer,depth=o.tintLayer,o.tintSublevel
+    if layer==nil then layer="OVERLAY" end
+    if depth==nil then depth=1 end
+    if layer~="BACKGROUND" and layer~="BORDER" and layer~="ARTWORK" and layer~="OVERLAY"
+        or type(depth)~="number" or depth%1~=0 or depth< -8 or depth>7 then return nil,"layer" end
+    local parent=o.parent
+    if parent==nil then parent=target.CreateTexture and target or target:GetParent() end
+    if type(parent)~="table" or not parent.CreateTexture or not parent.CreateFontString or not parent.HookScript then
+        return nil,"target"
+    end
+    local function protected()
+        return InCombatLockdown() and ((parent.IsProtected and parent:IsProtected())
+            or (target.IsProtected and target:IsProtected()))
+    end
+    if protected() then return nil,"combat" end
+    lib.overlayPools=lib.overlayPools or {}
+    local pool=lib.overlayPools[parent]
+    if not pool then
+        pool={}
+        lib.overlayPools[parent]=pool
+        parent:HookScript("OnHide",function()
+            for _,slot in ipairs(pool) do if slot.owner then slot.owner.Clear() end end
+        end)
+    end
+    local slot
+    for _,candidate in ipairs(pool) do if not candidate.owner then slot=candidate; break end end
+    if not slot then
+        slot={badge=parent:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")}
+        for i=1,6 do slot[i]=parent:CreateTexture(nil,"OVERLAY",nil,1) end
+        pool[#pool+1]=slot
+    end
+    -- A minor 10 slot may already exist. Only its first region is the tint.
+    slot[1]:SetDrawLayer(layer,depth)
+    local v={}
+    slot.owner=v
+    function v.Clear()
+        if slot.owner~=v then return end
+        for _,t in ipairs(slot) do t:Hide() end
+        slot.badge:Hide()
+        slot.badge:SetText("")
+        v.description=nil
+    end
+    function v.Release()
+        v.Clear()
+        if slot.owner==v then slot.owner=nil end
+    end
+    function v.Update(o)
+        if slot.owner~=v then return nil,"released" end
+        v.Clear()
+        if protected() then return nil,"combat" end
+        if type(o)~="table" or not rgb(o.color) or not level(o.opacity)
+            or (o.blend and o.blend~="ADD" and o.blend~="BLEND" and o.blend~="MOD")
+            or (o.badge and not validText(o.badge)) then return nil,"decoration" end
+        if o.opacity==0 or not target:IsShown() or (target.GetTexture and not target:GetTexture()) then return true end
+        local function draw(i,point,other,w,h)
+            local t=slot[i]
+            t:ClearAllPoints()
+            if i==1 then
+                -- Seed the region with the current icon size, then track both
+                -- edges as the host resizes or reuses the slot.
+                t:SetSize(target:GetWidth(),target:GetHeight())
+                t:SetAllPoints(target)
+            else
+                t:SetPoint(point,target,point)
+                if other then t:SetPoint(other,target,other) end
+            end
+            if w then t:SetWidth(w) end
+            if h then t:SetHeight(h) end
+            t:SetColorTexture(o.color[1],o.color[2],o.color[3],1)
+            t:SetBlendMode(o.blend or "BLEND")
+            t:SetAlpha(o.opacity)
+            t:Show()
+        end
+        if o.tint~=false then draw(1,"TOPLEFT","BOTTOMRIGHT") end
+        if o.border then
+            draw(2,"TOPLEFT","TOPRIGHT",nil,2)
+            draw(3,"BOTTOMLEFT","BOTTOMRIGHT",nil,2)
+            draw(4,"TOPLEFT","BOTTOMLEFT",2)
+            draw(5,"TOPRIGHT","BOTTOMRIGHT",2)
+        end
+        if o.corner then draw(6,"TOPLEFT",nil,7,7) end
+        if o.badge then
+            slot.badge:ClearAllPoints()
+            slot.badge:SetPoint("TOPRIGHT",target,"TOPRIGHT",-2,-2)
+            slot.badge:SetWidth(math.max(1,target:GetWidth()-4))
+            slot.badge:SetMaxLines(1)
+            slot.badge:SetText(o.badge)
+            slot.badge:SetAlpha(o.opacity)
+            slot.badge:Show()
+        end
+        v.description=o.description or o.badge
+        return true
+    end
+    v.Clear()
+    return v
+end
+
+-- A renderer may also write into a host preview implementing these two methods.
+function lib.NewTooltipSections()
+    local providers,frames={},{}
+    local v={}
+    function v.Register(owner,id,priority,provide)
+        if not validText(owner) or not validText(id) or type(provide)~="function"
+            or type(priority)~="number" or not (math.abs(priority)<math.huge) then return nil,"provider" end
+        local key=#owner..":"..owner..id
+        local entry={owner=owner,id=id,priority=priority,provide=provide}
+        providers[key]=entry
+        return function() if providers[key]==entry then providers[key]=nil end end
+    end
+    local function append(tip,section,shift)
+        if type(section)~="table" then return end
+        local lines={}
+        local function line(left,right)
+            assert(validText(left) and (not right or validText(right)))
+            lines[#lines+1]={left,right}
+        end
+        if section.heading then
+            local icon=section.icon and ("|T"..section.icon..":14|t ") or ""
+            line(icon..section.heading)
+        end
+        for _,r in ipairs(section.rows or {}) do
+            if shift or not r.shift then line(r.label,r.value) end
+        end
+        if section.status then line(section.status) end
+        if #lines==0 then return end
+        if section.separator then tip:AddLine(" ") end
+        for _,r in ipairs(lines) do
+            if r[2] then tip:AddDoubleLine(r[1],r[2],1,1,1,1,.82,.4)
+            else tip:AddLine(r[1],1,.82,.4,true) end
+        end
+        return true
+    end
+    function v.Clear(tip) frames[tip]=nil end
+    function v.Render(tip,item,shift,redraw)
+        if not tip or not item or (tip.IsForbidden and tip:IsForbidden()) then return end
+        local ordered={}
+        local state={item=item}
+        frames[tip]=state
+        for key,p in pairs(providers) do
+            ordered[#ordered+1]={key=key,p=p}
+        end
+        table.sort(ordered,function(a,b)
+            if a.p.priority~=b.p.priority then return a.p.priority<b.p.priority end
+            if a.p.owner~=b.p.owner then return a.p.owner<b.p.owner end
+            return a.p.id<b.p.id
+        end)
+        local function draw()
+            if frames[tip]~=state then return end
+            for _,entry in ipairs(ordered) do
+                if providers[entry.key]==entry.p then
+                    local ok,written=pcall(append,tip,entry.section,shift)
+                    if ok and written then state.written=true end
+                end
+            end
+        end
+        for _,entry in ipairs(ordered) do
+            local function reply(section)
+                if frames[tip]~=state or providers[entry.key]~=entry.p or entry.done then return end
+                entry.section,entry.done=section,true
+                if state.ready then
+                    if redraw then redraw(draw)
+                    elseif not state.written then draw() end
+                end
+            end
+            local ok,section=pcall(entry.p.provide,item,shift,reply)
+            if ok and section then reply(section) end
+        end
+        state.ready=true
+        draw()
+        return state.written
+    end
+    function v.Attach(tip)
+        if not tip or not tip.HookScript then return nil,"tooltip" end
+        local enabled=true
+        lib.tooltipHooks=lib.tooltipHooks or {}
+        local hook=lib.tooltipHooks[tip]
+        if not hook then
+            hook={listeners={}}
+            lib.tooltipHooks[tip]=hook
+            local function clear()
+                hook.item=nil
+                for listener in pairs(hook.listeners) do listener.Clear(tip) end
+            end
+            function hook.show(data)
+                if not next(hook.listeners) or (tip.IsForbidden and tip:IsForbidden()) then return end
+                local item=data and data.id
+                if not item and tip.GetItem then
+                    local _,link=tip:GetItem()
+                    item=link and tonumber(link:match("item:(%d+)"))
+                end
+                if not item then clear(); return end
+                if item==hook.item then return end
+                clear()
+                hook.item=item
+                hook.shift=not not IsShiftKeyDown()
+                for listener in pairs(hook.listeners) do listener.Render(tip,item,hook.shift) end
+            end
+            local api=_G.TooltipDataProcessor
+            local kind=_G.Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item
+            if api and api.AddTooltipPostCall and kind and not lib.tooltipPost then
+                lib.tooltipPost=pcall(api.AddTooltipPostCall,kind,function(frame,data)
+                    local h=lib.tooltipHooks[frame]
+                    if h then h.show(data) end
+                end)
+            end
+            if not lib.tooltipPost then
+                if not tip.HasScript or not tip:HasScript("OnTooltipSetItem") then
+                    lib.tooltipHooks[tip]=nil
+                    return nil,"unsupported"
+                end
+                tip:HookScript("OnTooltipSetItem",function() hook.show() end)
+            end
+            tip:HookScript("OnHide",clear)
+            if tip.HasScript and tip:HasScript("OnTooltipCleared") then tip:HookScript("OnTooltipCleared",clear) end
+        end
+        hook.listeners[v]=(hook.listeners[v] or 0)+1
+        return function()
+            if not enabled then return end
+            enabled=false
+            hook.listeners[v]=hook.listeners[v]-1
+            if hook.listeners[v]==0 then hook.listeners[v]=nil; v.Clear(tip) end
+            if not next(hook.listeners) then hook.item=nil end
+        end
+    end
+    return v
+end
+
+-- All independently installed addons share one ordering domain for native tips.
+lib.ItemTooltips=lib.ItemTooltips or lib.NewTooltipSections()
+
+-- Extend the live registry in place, including providers and hooks from minor 10.
+do
+    local watched={}
+    local events,shift
+    local function refresh(tip,requests)
+        local hook=lib.tooltipHooks[tip]
+        -- A native redraw of the main tooltip can already have rebuilt its comparisons.
+        if not hook or not hook.item or requests.busy or hook.shift==shift then return end
+        if tip.IsForbidden and tip:IsForbidden() then return end
+        if not tip:IsShown() or (tip.IsVisible and not tip:IsVisible()) then return end
+        local item=hook.item
+        for listener in pairs(hook.listeners) do listener.Clear(tip) end
+        local function rebuild()
+            if tip.RefreshData and (not tip.GetPrimaryTooltipInfo or tip:GetPrimaryTooltipInfo()) then
+                return tip:RefreshData()
+            end
+            if tip.UpdateTooltip then return tip:UpdateTooltip() end
+            for _,request in ipairs(requests) do
+                if request.redraw and request.redraw(tip,item,shift)~=false then return end
+            end
+        end
+        -- Native clears invalidate hook.item before the next item post-call.
+        -- Keep the duplicate guard intact when a refresh is unavailable.
+        requests.busy=true
+        pcall(rebuild)
+        requests.busy=nil
+    end
+    local function modifier(_,_,key)
+        if key~="LSHIFT" and key~="RSHIFT" then return end
+        local down=not not IsShiftKeyDown()
+        if down==shift then return end
+        shift=down
+        local primary=_G.GameTooltip
+        if watched[primary] then pcall(refresh,primary,watched[primary]) end
+        for tip,requests in pairs(watched) do
+            if tip~=primary then pcall(refresh,tip,requests) end
+        end
+    end
+    function lib.ItemTooltips.AttachWithShift(tip,redraw)
+        if redraw~=nil and type(redraw)~="function" then return nil,"redraw" end
+        if not tip or not tip.IsShown then return nil,"tooltip" end
+        local detach,why=lib.ItemTooltips.Attach(tip)
+        if not detach then return nil,why end
+        if not events then
+            events=CreateFrame("Frame")
+            events:SetScript("OnEvent",modifier)
+        end
+        if not next(watched) then
+            shift=not not IsShiftKeyDown()
+            events:RegisterEvent("MODIFIER_STATE_CHANGED")
+        end
+        local requests=watched[tip] or {}
+        watched[tip]=requests
+        local token={redraw=redraw}
+        requests[#requests+1]=token
+        return function()
+            if not detach then return end
+            detach()
+            detach=nil
+            for i,entry in ipairs(requests) do
+                if entry==token then table.remove(requests,i); break end
+            end
+            if #requests==0 then watched[tip]=nil end
+            if not next(watched) then events:UnregisterEvent("MODIFIER_STATE_CHANGED") end
+        end
+    end
 end

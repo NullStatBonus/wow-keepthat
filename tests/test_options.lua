@@ -516,17 +516,10 @@ for _, k in ipairs({ "home", "materials", "integrations", "advanced", "about" })
 local registered, bliz, selected, opened = {}, {}, {}, 0
 local callbacks = {}
 local notified
--- One shared AceConfigDialog fake, so its session tree state survives between calls.
-local treeGroups = {}
-local collapsedAtOpen
 local fakeAce = {
-    Status = { KeepThat = { status = { groups = { groups = treeGroups } }, children = {} } },
-    SetDefaultSize = function() end,
     AddToBlizOptions = function(_, app, title, parent, path)
         bliz[#bliz + 1] = (app ~= "KeepThat" and app .. ":" or "") .. title .. ">" .. tostring(parent) .. ">" .. tostring(path)
     end,
-    Open = function() opened = opened + 1; collapsedAtOpen = treeGroups["materials\001tailoring"] == nil end,
-    SelectGroup = function(_, app, ...) selected[#selected + 1] = table.concat({...}, "/") end,
 }
 _G.LibStub = function(lib)
     if lib == "AceConfigRegistry-3.0" then
@@ -553,6 +546,11 @@ local closedSettings = 0
 ns.Adapter.CloseGameSettings = function() closedSettings = closedSettings + 1 end
 local optionsLog = {}
 ns.Log = { Record = function(a, m) optionsLog[#optionsLog + 1] = "[" .. a .. "] " .. m end }
+local query, path
+ns.Options.window = {
+    frame = {IsShown=function() return false end},
+    Open = function(id) opened=opened+1; selected[#selected+1]=id end,
+}
 launcher.args.open.func()
 eq(optionsLog[1], "[options] launcher closed the game's Options and opened materials", "the launcher logs that it closed the game's Options")
 eq(optionsLog[2], "[options] opened materials", "and that the window opened on Materials")
@@ -568,38 +566,17 @@ eq(opened, 1, "Open opens the dialog")
 eq(selected[1], "home", "on the Home page")
 ns.realNotify()
 eq(notified, "KeepThat", "search refresh notifies the KeepThat registry")
--- Professions under Materials start collapsed; other open nodes and Materials itself stay.
--- AceConfigDialog's own layout: the tree's status is Status[app].status.groups, expanded nodes in its .groups.
-local fakeDialog = { Status = { KeepThat = {
-    status = { groups = { selected = "materials", groups = { materials = true, ["materials\001blacksmithing"] = true,
-        ["materials\001blacksmithing\001i12360"] = true, appearance = true } } },
-    children = {},
-} } }
-ns.Options.CollapseMaterials(fakeDialog)
-local tree = fakeDialog.Status.KeepThat.status.groups.groups
-eq(tree["materials\001blacksmithing"], nil, "profession under Materials collapses")
-eq(tree["materials\001blacksmithing\001i12360"], nil, "nested node collapses")
-eq(tree.materials, true, "Materials itself keeps its state")
-eq(tree.appearance, true, "other pages keep their state")
-eq(fakeDialog.Status.KeepThat.status.groups.selected, "materials", "the selected page is kept")
-ns.Options.CollapseMaterials({})
-ns.Options.CollapseMaterials(nil)
-treeGroups["materials\001tailoring"] = true
-ns.Options.OpenMaterial({ category = "endgame", profession = "blacksmithing", itemID = ARC })
-eq(collapsedAtOpen, true, "opening a material collapses the other professions first")
-eq(opened, 2, "material opens dialog")
-eq(selected[2], "materials/blacksmithing/i12360", "material selects complete path")
--- /kt find with several matches: Materials filtered, only professions with a visible match expanded.
-treeGroups["materials\001tailoring"] = true
-ns.Options.OpenSearch("arcanite bar", { { profession = "blacksmithing", visible = true },
-    { profession = "engineering" }, { profession = "alchemy", visible = false } })
-eq(treeGroups["materials\001blacksmithing"], true, "a profession with a match is expanded")
-eq(treeGroups["materials\001engineering"], true, "every one with a match")
-eq(treeGroups["materials\001alchemy"], nil, "one whose match is hidden by Home is not")
-eq(treeGroups["materials\001tailoring"], nil, "others are collapsed")
-eq(selected[#selected], "materials", "the window opens on Materials")
-eq(ns.Options.Materials(2).args.search.get(), "arcanite bar", "with the search set to the query")
-ns.Options.ClearSearch()
+ns.Options.window.frame.IsShown = function() return true end
+ns.Options.window.collection = {
+    filter=0, SetQuery=function(q) query=q end,
+    Select=function(group,id) path=group.."/"..id; return true end,
+}
+ns.Options.OpenMaterial({ profession="blacksmithing",itemID=ARC })
+eq(path,"blacksmithing/i12360","deep link selects the item in the collection")
+ns.Options.OpenSearch("arcanite bar",{})
+eq(query,"arcanite bar","search goes to the shared collection")
+eq(selected[3],"materials","search opens Materials")
+ns.Options.window = nil
 -- Page context follows current scope and feature state, including nested pages.
 local contextual = ns.Options.Build()
 for _, key in ipairs({ "home", "materials", "integrations", "appearance", "about" }) do
