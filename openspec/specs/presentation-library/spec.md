@@ -24,6 +24,10 @@ KeepThat SHALL bundle verified LibThatThat minor 11, show current library versio
 - **WHEN** another provider upgrades the active minor
 - **THEN** a reopened page and a new report distinguish active and packaged versions without claiming active provenance
 
+#### Scenario: About
+- **WHEN** the player opens About and expands Library versions
+- **THEN** the shared diagnostics show active and embedded versions including the loaded Ace modules
+
 #### Scenario: Copy or move
 - **WHEN** a player presses Escape in a focused report or cancels a move
 - **THEN** the window closes or the saved position remains unchanged
@@ -59,6 +63,15 @@ KeepThat SHALL open the seven registered pages and provider subpages in a shared
 #### Scenario: Item feedback
 - **WHEN** a material is marked
 - **THEN** shared overlays retain owner-specific depth, shared Shift sections preserve other providers and shared toast rows reflect merged counts
+
+#### Scenario: Profile shortcut
+- **WHEN** the player opens Profiles
+- **THEN** a separate confirmed action switches between Default and this character, and the header identifies the active profile
+- **AND** an unavailable AceDBOptions module leaves a notice and other pages accessible
+
+#### Scenario: Color draft
+- **WHEN** the player previews a color
+- **THEN** the sample uses the temporary value and only acceptance changes the original profile
 
 #### Scenario: Keep decision
 - **WHEN** an addon queries KeepThat_ShouldKeep

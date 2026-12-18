@@ -55,7 +55,7 @@ Leveling starts off. Turn on **Leveling materials** on Home to see those marks. 
 
 1. **Install and hover any material** to see endgame tags right away. Hold **Shift** for recipes, quantities, and your alt stock.
 2. **Type `/kt`** if you are leveling professions or clearing bags often:
-   - Use **Profiles** to choose shared, character or named settings.
+   - Open **Profiles** to switch between Default, character and named settings.
    - Turn on **Leveling materials** to mark 1–300 guide materials.
    - Turn on **Icon tint** to highlight keepers right in your bags, bank, and vendor buyback tab.
 

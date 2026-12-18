@@ -487,19 +487,20 @@ era.Adapter.RecipeRecordable = function() return false end
 eq(era.Options.Home(1).args.recipeOrder.hidden(), true, "no learned sort when unsupported")
 eq(ip.args.status_baganator, nil, "the message shows once, not under every addon")
 
--- Fallback profile switch without AceDBOptions.
+-- Missing AceDBOptions leaves profile data intact.
 local current, switched = "Default", {}
 ns.addon.db.GetCurrentProfile = function() return current end
 ns.addon.db.SetProfile = function(_, p) current = p; switched[#switched + 1] = p end
 ns.addon.db.keys = { char = "Pauly - Realm" }
 local adv = ns.Options.Profiles(5)
-eq(adv.args.charProfile.get(), false, "starts on the account profile")
+eq(adv.args.charProfile,nil,"no second profile manager")
+eq(ns.Options.CharacterProfileOn(), false, "starts on the account profile")
 before = ns.invalidated
-adv.args.charProfile.set(nil, true)
+ns.Options.SetCharacterProfile(true)
 eq(current, "Pauly - Realm", "switches to the character's profile")
-adv.args.charProfile.set(nil, false)
+ns.Options.SetCharacterProfile(false)
 eq(current, "Default", "and back to Default")
-eq(ns.invalidated, before + 2, "profile switches invalidate")
+eq(ns.invalidated, before, "AceDB callbacks own invalidation")
 ns.Options.Advanced(6).args.debug.set(nil, true)
 eq(ns.addon.db.profile.debug, true, "debug toggle writes the profile")
 
@@ -585,7 +586,7 @@ end
 eq(plainName(contextual.args.advanced.args.scope), ns.Presentation.Scope(), "Advanced scope")
 eq(contextual.args.home.args.endgame.descStyle, "inline", "choice outcome is visible")
 eq(contextual.args.home.args.leveling.descStyle, "inline", "leveling choice outcome is visible")
-eq(contextual.args.profiles.args.charProfile.descStyle == "inline", true, "Fallback explains profile scope and effect")
+eq(contextual.args.profiles.args.unavailable.name:find("AceDBOptions",1,true)~=nil,true,"missing library is explained")
 local appearance = contextual.args.appearance.args
 ns.addon.db.profile.toast = false
 eq(appearance.toastHelp.hidden(), false, "disabled toast has visible next step")

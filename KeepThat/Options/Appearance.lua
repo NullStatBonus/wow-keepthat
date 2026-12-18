@@ -13,10 +13,19 @@ local function build(body, view)
         errorMessage = message
         Options.NotifyChange()
     end
+    local draft,owner
     local function color(key)
         local option = args["color_"..key]
         return { kind="color", title=option.name, scope=profile, pick=true,
             get=function() return {option.get()} end,
+            previewColor=function(rgb,done)
+                draft,owner=nil,nil
+                if not done then
+                    owner=profile()
+                    draft=setmetatable({[key]={r=rgb[1],g=rgb[2],b=rgb[3]}},{__index=owner.colors})
+                end
+                if state.reflow then state.reflow() end
+            end,
             set=function(c)
                 local r,g,b = option.get()
                 if c[1] ~= r or c[2] ~= g or c[3] ~= b then option.set(nil,unpack(c)) end
@@ -63,7 +72,14 @@ local function build(body, view)
         state.preview = assert(lib.Call("NewNotificationPreview",parent,{
             channels={{id="Master",title=channel.values.Master},{id="SFX",title=channel.values.SFX}},
             muted=function() if state.muted then return L["The selected channel is muted. Check your sound settings."] end end,
-            appearance=function() return ns.Toast.Style(profile()) end,
+            appearance=function()
+                local style=ns.Toast.Style(profile())
+                if draft and owner==profile() then
+                    local c=draft.background
+                    style.color={c.r,c.g,c.b}
+                end
+                return style
+            end,
             samples=samples, sounds=state.sounds, scope=profile,
             strings={channel=channel.name,sample=L["Sample"],enabled=L["Loot toast"],sound=L["Sound"],muted=L["Live loot is off. You can still preview."],
                 play=L["Play"],preview=L["Preview loot"]},
@@ -92,7 +108,7 @@ local function build(body, view)
     local locked = position.locked
     local function editor(parent)
         state.editor=assert(lib.Call("NewAppearanceEditor",parent,{
-            scope=profile, pick=true,
+            scope=profile, pick=true, previewColor=bg.previewColor,
             fields={color=bg,background=percent("backgroundOpacity"),text=percent("textOpacity"),
                 icon=percent("iconOpacity"),scale=percent("scale"),locked={}},
             move=false, resetPosition=false,
@@ -139,13 +155,14 @@ local function build(body, view)
     function state.layout(width)
         state.reflow=view.Guard(view.Refresh)
         sounds()
-        local p=profile()
+        if owner~=profile() then draft,owner=nil,nil end
+        local colors=draft or profile().colors
         for i,index in ipairs(order) do
             local sample,entry=samples[i],ns.Toast.DEMO[index]
-            local c=entry.result.endgame and p.colors.endgame or p.colors.leveling
+            local c=entry.result.endgame and colors.endgame or colors.leveling
             sample.accent={c.r,c.g,c.b}
             sample.text=L["Sample — %s x%d"]:format(sample.title,entry.count)
-            sample.subtitle=(index==2 and L["Stock incomplete"] or ns.Wording.ColoredLine(entry.result,p.colors,{prefix=false}))
+            sample.subtitle=(index==2 and L["Stock incomplete"] or ns.Wording.ColoredLine(entry.result,colors,{prefix=false}))
         end
         return form.Refresh(width)
     end

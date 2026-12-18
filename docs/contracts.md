@@ -10,7 +10,7 @@ The diagnostic version block follows the addon and client line. Each packaged li
 
 The shared diagnostic window takes plain report text and a localized hint. Opening another report or a probe replaces it. The fallback uses the original AceGUI window. Probes use the export mode. Short links use quick mode with a single line.
 
-Profiles uses the existing AceDB database through LibThatThat ProfileOptions and AceDBOptions-3.0 minor 17. The host wraps its own option records to confirm replacements and exclude the temporary test name. Reports use a generic scope for named profiles. The two-choice fallback remains available without the helper.
+Profiles uses the existing AceDB database through LibThatThat ProfileOptions and AceDBOptions-3.0 minor 17. The host wraps its own option records to confirm replacements and exclude the temporary test name. Reports use a generic scope for named profiles. The confirmed Default and character shortcut is a separate action on Profiles. Missing AceDBOptions leaves a notice on this page. AceDB callbacks own the refresh after a switch.
 
 LibThatThat supplies the native close button. The shared Blizzard audio settings on Era and Forever bind Sound_EnableAllSound and Sound_EnableSFX. KeepThat checks them before a sound preview.
 
@@ -242,7 +242,7 @@ Lock blocks drag, Move, direct anchor save and Reset position. Unlock explicitly
 
 Tooltip preview refinement: choose a random item from the active catalog/routes union. Classify it through the plain model with a private hypothetical skill map at the start of its real route, both categories enabled and no integration callbacks. Native SetItemByID (SetHyperlink fallback) provides item content; uncached items show a catalog name and retry on cache arrival. Live and preview share `Tooltip.Draw`, including per-row ink. Only preview supplies a dummy bag count of 12 and a sample-data footer. The private tooltip is excluded from production hooks to prevent duplicate real classifications.
 
-LibThatThat minor 11 builds the standalone window once after registry setup. The title shows scope or the active named profile. AceConfigDialog owns dispatch, validation and confirmation. Its `confirm` string names a handler method, so the profile switch uses `confirm = true` and localized `confirmText`. The shared controller owns navigation and retry. A page error records the page, phase and cause in the report. Missing libraries leave the settings window unavailable.
+LibThatThat minor 11 builds the standalone window once after registry setup. The title shows the active profile name outside test mode. NewFeaturePage hosts NewAbout and handles reflow after expansion. VersionReport supplies the active versions and KeepThat retains the existing diagnostic keys. AceConfigDialog owns dispatch, validation and confirmation. Its `confirm` string names a handler method, so the profile switch uses `confirm = true` and localized `confirmText`. The shared controller owns navigation and retry. A page error records the page, phase and cause in the report. Missing libraries leave the settings window unavailable.
 
 The minor 11 provider supplies NewCollectionPage and NewCollectionBrowser. The current profile saves only a deliberate materialView choice (tree, ledger or gallery). Missing or invalid choices display Tree. A path uses the profession and item key. Marks use the category and numeric item ID. Only complete stock permits a numeric shortage. Registered Ace controls still own item edits, shopping lists and link copy. Blizzard categories contain launchers only.
 

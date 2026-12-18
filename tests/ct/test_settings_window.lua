@@ -252,11 +252,11 @@ ct.test("compact navigation, Escape and a failed render use one opener", functio
         calls = calls + 1
         return open(self, app, container, ...)
     end
-    options.Open("about")
+    options.Open("advanced")
     dialog.Open = open
     ctx.eq(calls, 0)
     ctx.ok(w.frame:IsShown() and options.IsOpen() and w.status)
-    ctx.eq(w.id, "about")
+    ctx.eq(w.id, "advanced")
     ctx.ok(w.Retry())
     options.Close()
     options.window = nil
@@ -308,6 +308,9 @@ ct.test("Profiles uses AceDB without exposing test settings or changing other ad
     options.Open("profiles")
     local w = options.window
     local group = options.Tree().args.profiles
+    ctx.ok(widget(w,"switchScope"))
+    group.handler:SetProfile({},"KeepThat Test")
+    ctx.eq(db:GetCurrentProfile(),"Default")
     ctx.eq(options.Tree().args.advanced.args.charProfile, nil)
     ctx.eq(group.args.new.validate({}, "KeepThat Test"), "KeepThat Test is reserved for test settings.")
     ctx.eq(group.handler:ListProfiles({arg="common"})["KeepThat Test"], nil)
@@ -528,8 +531,8 @@ ct.test("Use LTT recovery on embedded Ace failure",function(ctx)
       if app=="KeepThat" and container then count=count+1;error("broken pane") end
       return open(self,app,container,...)
     end
-    o.Open("about")
-    ctx.eq(w.id,"about")
+    o.Open("advanced")
+    ctx.eq(w.id,"advanced")
     ctx.ok(tostring(o.fallbackReason):find("broken pane"))
     ctx.ok(w.frame:IsShown() and not dialog.OpenFrames.KeepThat)
     w.Refresh()
@@ -618,10 +621,15 @@ end)
 ct.test("LTT color fields ignore cancelled and stale choices and write accepted RGB once",function(ctx)
     local ns=ctx.ns
     local lib=LibStub("LibThatThat-1.0")
+    local make,appearance=lib.NewNotificationPreview
+    lib.NewNotificationPreview=function(parent,opts)
+        appearance=opts.appearance
+        return make(parent,opts)
+    end
     local pick=lib.PickColor
-    local accept,cancelled
-    lib.PickColor=function(_,apply)
-        accept=apply
+    local accept,cancelled,preview
+    lib.PickColor=function(_,apply,show)
+        accept,preview=apply,show
         return true,function() cancelled=true end
     end
     local o=ns.Options
@@ -631,6 +639,13 @@ ct.test("LTT color fields ignore cancelled and stale choices and write accepted 
     option.set=function(...) writes=writes+1; set(...) end
     local field=o.window.appearance.editor.rows.color
     field.control:Click()
+    local original=ns.addon.db.profile.colors.background.r
+    preview({0.6,0.4,0.5},false)
+    ctx.eq(appearance().color[1],0.6)
+    ctx.eq(ns.addon.db.profile.colors.background.r,original)
+    ctx.eq(writes,0)
+    preview({0,0,0},true)
+    ctx.eq(appearance().color[1],original)
     local stale=accept
     -- Deliver the field hide explicitly. The simulator hides only the parent scroll frame.
     field.frame:Hide()
@@ -649,5 +664,95 @@ ct.test("LTT color fields ignore cancelled and stale choices and write accepted 
     ns.addon.db:SetProfile("Other")
     accept({0.1,0.5,0.7})
     ctx.eq(writes,1)
-    lib.PickColor=pick
+    lib.PickColor,lib.NewNotificationPreview=pick,make
+end)
+
+ct.test("Each shared Appearance range makes one independent write",function(ctx)
+    local ns=ctx.ns
+    local p=ns.addon.db.profile
+    p.toast,p.toastLocked=true,false
+    p.toastBackgroundOpacity,p.toastIconOpacity,p.toastTextOpacity=0,0.4,0.7
+    local o=ns.Options
+    local writes={}
+    local ranges={
+        {"background","backgroundOpacity","toastBackgroundOpacity",35},
+        {"icon","iconOpacity","toastIconOpacity",0},
+        {"text","textOpacity","toastTextOpacity",25},
+        {"scale","scale","toastScale",200},
+    }
+    local expected={}
+    for i,r in ipairs(ranges) do
+        local arg=o.Tree().args.appearance.args[r[2]]
+        local set=arg.set
+        arg.set=function(...) writes[#writes+1]=i;return set(...) end
+        expected[i]=p[r[3]]
+    end
+    o.Open("home")
+    o.Open("appearance")
+    ctx.eq(#writes,0)
+    for i,r in ipairs(ranges) do
+        local slider=o.window.appearance.editor.rows[r[1]].slider
+        slider:GetScript("OnValueChanged")(slider,r[4])
+        expected[i]=r[4]/100
+        ctx.eq(#writes,i)
+        ctx.eq(writes[i],i)
+        for j,other in ipairs(ranges) do ctx.eq(p[other[3]],expected[j],other[1]) end
+        ctx.eq(p.toastLocked,false)
+    end
+end)
+
+ct.test("Profiles owns the confirmed scope action and refreshes once per switch",function(ctx)
+    local ns=ctx.ns
+    local db,o=ns.addon.db,ns.Options
+    o.Open("profiles")
+    local w=o.window
+    local old,changes=ns.Presentation.Refresh,0
+    ns.Presentation.Refresh=function() changes=changes+1; old() end
+    local function switch(accept)
+        widget(w,"switchScope"):Fire("OnClick")
+        ctx.ok(w.scopeDialog.frame:IsShown())
+        w.scopeDialog[accept and "confirm" or "cancel"]:Click()
+    end
+    switch(false)
+    ctx.eq(changes,0)
+    switch(true)
+    ctx.eq(db:GetCurrentProfile(),db.keys.char)
+    ctx.eq(changes,1)
+    w.Refresh()
+    switch(true)
+    ctx.eq(db:GetCurrentProfile(),"Default")
+    ctx.eq(changes,2)
+    ns.Presentation.Refresh=old
+end)
+
+ct.test("An unavailable AceDBOptions leaves other settings accessible",function(ctx)
+    local ns=ctx.ns
+    local lib=LibStub("AceDBOptions-3.0")
+    local get=lib.GetOptionsTable
+    lib.GetOptionsTable=nil
+    local o=ns.Options
+    o.Open("profiles")
+    local args=o.Tree().args.profiles.args
+    ctx.ok(args.unavailable and args.unavailable.name:find("AceDBOptions",1,true))
+    ctx.eq(args.switchScope,nil)
+    ctx.eq(args.charProfile,nil)
+    o.Open("appearance")
+    ctx.ok(o.window.appearance and not o.window.status)
+    lib.GetOptionsTable=get
+end)
+
+ct.test("Home leaves a disabled card untouched and the other card usable",function(ctx)
+    local ns=ctx.ns
+    local args=ns.Options.Tree().args.home.args
+    local calls=0
+    args.endgame.disabled=function() return true end
+    args.endgame.set=function() calls=calls+1 end
+    ns.Options.Open("home")
+    local w=ns.Options.window
+    local deck=w.pane.cards[widget(w,"endgame")]
+    deck.buttons[1]:Click()
+    ctx.eq(calls,0)
+    deck.buttons[2]:Click()
+    ctx.eq(ns.addon.db.profile.leveling,true)
+    ctx.eq(calls,0)
 end)

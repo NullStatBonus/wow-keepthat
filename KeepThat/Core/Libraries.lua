@@ -31,6 +31,8 @@ function B.Call(method, ...)
 end
 
 function B.Row(pin)
+    local rows = B.Call("LibraryVersions",{pin})
+    if rows then return rows[1].active, rows[1].status end
     local _, active = get(pin.major)
     local status = not active and "missing" or active < pin.minor and "older"
         or active > pin.minor and "newer" or "matching"
@@ -38,6 +40,12 @@ function B.Row(pin)
 end
 
 function B.Report()
+    local report = B.Call("VersionReport",ns.LibThatThatPins)
+    if report then
+        -- Preserve the existing diagnostic keys and missing-value spelling.
+        return (report:gsub(" source="," embeddedRevision="):gsub(" sha256="," embeddedSHA256=")
+            :gsub(" active=%- "," active=unknown "))
+    end
     local lines = {}
     for i, pin in ipairs(ns.LibThatThatPins or {}) do
         local active, status = B.Row(pin)

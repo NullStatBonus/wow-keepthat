@@ -1223,7 +1223,6 @@ function Options.SetCharacterProfile(on)
     if not d then return end
     if ns.Toast then ns.Toast.CancelMove() end
     d:SetProfile(on and d.keys.char or "Default")
-    changed()
 end
 
 -- AceDBOptions shares its definitions across addons. Wrap only our own controls.
@@ -1237,7 +1236,7 @@ function Options.Profiles(order)
     if aceProfiles then return aceProfiles end
     local source = ns.Libraries and ns.Libraries.Call and ns.Libraries.Call("ProfileOptions", db())
     if type(source) == "table" and source.handler and source.args and source.args.new
-        and source.args.choose and source.args.copyfrom and source.args.reset then
+        and source.args.choose and source.args.copyfrom and source.args.reset and source.args.delete then
         local args, handler = g.args, source.handler
         local reserved = ns.TestSettings.PROFILE
         g.handler = setmetatable({}, { __index = handler })
@@ -1246,6 +1245,15 @@ function Options.Profiles(order)
             values[reserved] = nil
             return values
         end
+        for _,method in ipairs({"SetProfile","CopyProfile","DeleteProfile"}) do
+            g.handler[method] = function(self,info,value)
+                if testing() or value==reserved then return end
+                return handler[method](self,info,value)
+            end
+        end
+        add(g,"switchScope",{type="execute",name=L["Switch profile"],width="full",
+            desc=L["Switch between Default and this character without copying settings."],
+            func=function() Options.SwitchScope() end})
         for id, option in pairs(source.args) do
             local copy = {}
             for key, value in pairs(option) do copy[key] = value end
@@ -1262,16 +1270,7 @@ function Options.Profiles(order)
         aceProfiles = g
         return g
     end
-    -- The original switch remains usable if the shared profile helper is absent.
-    add(g, "charProfile", {
-        type = "toggle", width = "full", name = L["Use separate settings for this character"],
-        descStyle = "inline",
-        desc = grey(L["Select separate settings to use this character’s profile. Clear the checkbox to use shared settings. Both profiles keep their saved values."]),
-        confirm = true, confirmText = L["Switch settings scope? Existing settings in both scopes are retained; no settings are copied."],
-        disabled = testing,
-        get = Options.CharacterProfileOn,
-        set = function(_, value) Options.SetCharacterProfile(value) end,
-    })
+    text(g,"unavailable",L["Profile management requires AceDBOptions-3.0. Check the installed libraries and reload."])
     return g
 end
 
@@ -1301,28 +1300,11 @@ end
 
 -- About: the name large, the version small and grey, one sentence, then the commands (neutral) with grey
 -- explanations, each on its own line.
-local expanded = false
-local function libraryLabel(pin)
-    local active, status = ns.Libraries.Row(pin)
-    local labels = { matching = L["matching"], missing = L["missing"], older = L["older"], newer = L["newer"] }
-    return L["%s  ·  embedded %s  ·  active %s (%s)\nEmbedded source %s  ·  Active source unknown"]:format(
-        pin.major, pin.minor, active or L["unknown"], labels[status], pin.revision and pin.revision:sub(1, 12) or L["unknown"])
-end
-
 function Options.About(order)
     local g = page(L["About"], order)
     add(g, "title", { type = "description", fontSize = "large", width = "full", name = L["KeepThat"], hidden = sharedOpen })
     scope(g)
     note(g, "version", grey(L["Version %s"]:format(tostring(ns.version))))
-    for i, pin in ipairs(ns.LibThatThatPins or {}) do
-        if i == 2 then
-            add(g, "libraries", { type = "toggle", width = "full", name = L["Library versions"],
-                get = function() return expanded end,
-                set = function(_, value) expanded = value; Options.NotifyChange() end })
-        end
-        text(g, "library" .. i, function() return libraryLabel(pin) end,
-            function() return i > 1 and not expanded end)
-    end
     gap(g, "g0")
     text(g, "what", L["Marks the materials worth keeping, so you do not sell what you will need later."])
     gap(g, "g1")
@@ -1344,6 +1326,32 @@ function Options.About(order)
     text(g, "helpDiagnostics", L["/kt help diagnostics — recording, copying and clearing diagnostic reports."])
     note(g, "commandHelp", grey(L["Use /kt status to check settings. Use /kt get <key> to read a value. Use /kt set <key> <value> to change it."]))
     return g
+end
+
+-- NewFeaturePage owns NewAbout sizing and requests another layout on expansion.
+local function aboutPage()
+    local render,commands,help
+    return function(body,width,view)
+        if not render then
+            local args=Options.Tree().args.about.args
+            local lines={}
+            for _,key in ipairs({"cmd_kt","cmd_find","cmd_demo","cmd_debug","cmd_log",
+                "h_help","helpAppearance","helpDomain","helpDiagnostics","commandHelp"}) do
+                lines[#lines+1]=args[key].name
+            end
+            commands=assert(ns.Libraries.Call("NewStatus",body))
+            help=table.concat(lines,"\n")
+            render=assert(ns.Libraries.Call("NewFeaturePage",{
+                {id="home",title=args.version.name,description=args.what.name},
+            },ns.LibThatThatPins,{
+                libraries=L["Library versions"],embedded=L["embedded"],active=L["active"],
+                missing=L["missing"],older=L["older"],newer=L["newer"],matching=L["matching"],
+            }))
+        end
+        local y=render(body,width,view)+8
+        commands.frame:SetPoint("TOPLEFT",0,-y)
+        return y+commands.Render(width,"info",L["Commands"],help)
+    end
 end
 
 ---- Registration ---------------------------------------------------------------------------------
@@ -1417,14 +1425,17 @@ local function providerPages(pages)
     end
 end
 
--- The header action switches only between Default and this character.
+-- The Profiles shortcut switches only between Default and this character.
 -- AceDBOptions keeps its own confirmations for named profiles and copies.
 function Options.SwitchScope()
     if testing() then return end
     local window = Options.window
     if not window then return end
     local dialog = window.scopeDialog or ns.Libraries.Call("NewConfirmation",window.frame)
-    if not dialog then return Options.Open("profiles") end
+    if not dialog then
+        ns.addon:Print(L["Confirmation is unavailable. Select a profile from the list instead."])
+        return
+    end
     window.scopeDialog = dialog
     window.OnLeave(dialog.Close,"scope")
     local owner, character = profile(), not Options.CharacterProfileOn()
@@ -1442,7 +1453,12 @@ function Options.SwitchScope()
 end
 
 local function sharedWindow(pages)
-    if not (ns.LTTProvider and ns.LTTProvider(11,"NewSettingsWindow")) then return end
+    if not ns.LTTProvider then return end
+    local provider,why=ns.LTTProvider(11,"NewSettingsWindow")
+    if not provider then
+        ns.Log.Failure("options","LibThatThat-1.0: "..tostring(why))
+        return
+    end
     local choices = Options.Home(1).args
     local cards = {}
     for _, id in ipairs({ "endgame", "leveling" }) do
@@ -1461,13 +1477,9 @@ local function sharedWindow(pages)
         app = APP, title = L["KeepThat"], icon = "Interface\\AddOns\\KeepThat\\Media\\icon.tga",
         rgb = { 0, 0, 0 }, pages = pages,
         scope = function()
-            if testing() or Options.CharacterProfileOn() or db():GetCurrentProfile() == "Default" then return ns.Presentation.Scope() end
+            if testing() then return ns.Presentation.Scope() end
             return L["Profile: %s"]:format(db():GetCurrentProfile())
         end,
-        -- LTT names its general header action slot undo. The host supplies the label and callback.
-        undo = ns.Libraries.Has and ns.Libraries.Has("NewConfirmation","NewStatus") and {
-            title=L["Switch profile"], enabled=function() return not testing() end, run=Options.SwitchScope,
-        } or nil,
         recovery = {
             message=function(_,title) return L["Could not load %s. Try again or select another page."]:format(title) end,
             retry=L["Retry"],
@@ -1541,8 +1553,8 @@ ns.Start(function(addon)
         { id = "integrations", title = L["Integrations"], help = L["Connect your other addons"] },
         { id = "appearance", title = L["Appearance"], group = L["Display"], help = L["Make recommendations easy to read"] },
         { id = "advanced", title = L["Advanced"], group = L["Addon"], help = L["Troubleshooting"] },
-        { id = "profiles", title = L["Profiles"], help = L["Manage saved settings"] },
-        { id = "about", title = L["About"], help = L["Library versions and commands"] },
+        { id = "profiles", path={"profiles"}, title = L["Profiles"], help = L["Manage saved settings"] },
+        { id = "about", render=aboutPage(), title = L["About"], help = L["Library versions and commands"] },
     }
     local launchers = {unpack(pages)}
     local function updateMaterials()
