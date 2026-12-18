@@ -46,9 +46,11 @@ jobs:
           path: .packager
           persist-credentials: false
       - name: Verify distribution before upload
-        run: bash tools/package.sh .packager/release.sh
+        run: |
+          bash tools/package.sh .packager/release.sh
+          cp .release/*.zip build/KeepThat.zip
       - uses: actions/upload-artifact@v4
         with:
           name: KeepThat-candidate
-          path: .release/*.zip
+          path: build/KeepThat.zip
           if-no-files-found: error
