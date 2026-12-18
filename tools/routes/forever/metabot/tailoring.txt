@@ -23,12 +23,13 @@
 180-185 | Crimson Silk Pantaloons | 6
 185-189 | Orange Mageweave Shirt | 5
 189-190 | Black Mageweave Vest | 2
-190-195 | Earthen Vest | 6
-195-205 | Crimson Silk Belt | 12
-205-210 | Long Silken Cloak | 6
+# Gray steps replaced with RankedBoost ranges prorated up, retaining the bolt step.
+190-195 | Black Mageweave Vest | 6
+195-205 | Black Mageweave Gloves | 12
+205-210 | Black Mageweave Headband | 8
 210-213 | Bolt of Runecloth | 4
-213-220 | Long Silken Cloak | 12
-220-243 | Black Mageweave Vest | 43
+213-225 | Black Mageweave Headband | 20
+225-243 | Runecloth Belt | 29
 243-285 | Mooncloth | 48
 285-294 | Gordok Ogre Suit | 20
 294-300 | Mooncloth Boots | 10

@@ -16,6 +16,9 @@ LibThatThat 1.0.6 provides a native close button. The fallback for minor 5 repla
 
 ## KeepThat merchant query
 
+The 1.x compatibility contract keeps this global available without another addon or an opt-in setting. Preserve its argument and three outcomes across patches and minor releases. Announce incompatible changes in a major release with a migration guide. The same policy applies to saved settings. Stock format 1 uses realm, faction and character keys. Characters unseen for 90 days expire. Older clients leave unknown newer stock formats untouched.
+
+
 On Classic Era and WoW Forever, call `KeepThat_ShouldKeep(itemID)` during review and again before each sale. Pass a positive integer. The function reads the active profile and real material marks, independent of display settings, demo previews, stack size and item quality.
 
 - `true` protects the entire stack. An individually re-enabled material counts when its category applies.
@@ -425,8 +428,8 @@ Wording is fixed: a reword is a plan change (`plans/keepthat*.yaml`). `ct lines 
 
 - `ct offline` follows `embeds.xml` and accepts `covers:`: AceAddon, AceDB and the Gate start, and the plan's 7 offline steps pass as written.
 - `ct offline` reads `offline.toc` and `offline.tocs` as paths from the repository root (`KeepThat/KeepThat_Vanilla.toc`), so run it with `--addons .`; the block works in any clone. It declares level 9 and passes on both clients (`make plan`).
-- The fake client reads the TOC version, so the `version` entry returns 1000 for 0.10.0 there; the offline step expects that value.
-- `ct replay-flow` needs no hooks file: it writes the lines and facts each step expects itself ("evidence assumed": 5, 7, 5 and 4 to 11 checks in the four plans). It proves the plan flow, not that KeepThat writes them; `ct lines --addon-src KeepThat` proves that (5, 7, 6 and 14 found, 0 missing).
+- The fake client reads the TOC version, so the `version` entry returns 10000 for 1.0.0 there; the offline step expects that value.
+- Replay supplies expected evidence to check plan flow. Source checks match the login pattern only in part because the logger adds the area prefix. The actual login message is in `Core/Addon.lua`. CheckThat 1.5.0 supplies native item titles for known fixtures, so the tooltip tests locate the first KeepThat line before comparing details.
 - `ct test` (toolkit 1.1.2, 2026-12-03) has no working `Settings` categories, so `AddToBlizOptions` fails and the Options starter stops there (NullStatBonus/wow-checkthat#361). `tests/test_smoke.lua` runs that starter to its end.
 - `GameTooltip:RefreshData` does nothing in `ct test` on Forever, so the Shift redraw is tested there with a fake tooltip only (NullStatBonus/wow-checkthat#362).
 - `SetItemByID` gives no item link without a `GetItemInfo` mock; `SetHyperlink("item:<id>")` does.

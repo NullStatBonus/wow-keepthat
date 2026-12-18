@@ -36,8 +36,8 @@ World of Warcraft game data is the property of Blizzard Entertainment.
 ## Endgame material lists (`tools/endgame/`)
 
 Curated for KeepThat and reviewed by the maintainer (2026-11-15), each item linked to its Wowhead
-page (https://www.wowhead.com/classic). The WoW Forever lists are a copy of the Classic Era lists until
-Forever's new content and guides settle.
+page (https://www.wowhead.com/classic). Shared reagents were checked against Forever build 1.60.1.71139.
+Forever additions cite SpellReagents by spell ID in the inputs. The corrected Metabot ranges use the RankedBoost sources listed above.
 
 ## DFL Profession Journal
 

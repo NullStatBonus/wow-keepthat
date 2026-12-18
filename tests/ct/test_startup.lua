@@ -1,5 +1,5 @@
 -- KeepThat's startup on both clients: the real TOC order, embeds.xml, the Ace3 libraries it ships, and login.
--- covers: Core/Addon.lua, Core/Slash.lua, Options/Options.lua, Integrations/Gate.lua
+-- covers: Defaults
 local ct = ...
 
 local function plain(t) return (tostring(t):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end

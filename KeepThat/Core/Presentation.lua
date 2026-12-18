@@ -82,10 +82,25 @@ function P.Set(key, raw)
     e.set(v); e.refresh()
     return true, L["%s = %s"]:format(key, P.Value(key))
 end
-function P.Status()
+function P.Status(topic)
     local out = { P.Scope() }
+    local p = P.Profile()
+    if topic == "diagnostics" then
+        out[2] = p.debug and L["Debug recording is on."] or L["Debug recording is off."]
+        out[3] = L["Recorded lines: %d"]:format(#(ns.addon.db.global.log or {}))
+        return out
+    elseif topic == "domain" then
+        out[2] = p.endgame and L["Endgame materials are on."] or L["Endgame materials are off."]
+        out[3] = p.leveling and L["Leveling materials are on."] or L["Leveling materials are off."]
+        return out
+    end
     local keys = {}; for k in pairs(P.keys) do keys[#keys + 1] = k end; table.sort(keys)
-    for _, k in ipairs(keys) do out[#out + 1] = L["%s = %s"]:format(k, P.Value(k)) end
+    for _, k in ipairs(keys) do
+        if topic ~= "appearance" or k:match("^appearance%.") then
+            out[#out + 1] = L["%s = %s"]:format(k, P.Value(k))
+        end
+    end
+    if topic == "appearance" then return out end
     if ns.Options then for _, row in ipairs(ns.Options.INTEGRATIONS) do
         out[#out + 1] = L["%s: %s"]:format(row.name, ns.Options.StatusText(row.key))
     end end

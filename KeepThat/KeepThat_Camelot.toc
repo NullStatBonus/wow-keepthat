@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: KeepThat
-## Notes: Know at a glance which crafting materials to hoard for endgame or 1-300 profession leveling, how many you own across alts, and what's safe to sell.
-## Version: 0.10.0
+## Notes: Mark crafting materials for endgame and leveling, compare guide estimates and see stock across characters.
+## Version: 1.0.0
 ## Author: NullStatBonus
 ## SavedVariables: KeepThatDB
 ## OptionalDeps: Baganator, Bagnon, EllesmereUI, EllesmereUIBags, Auctionator, DFLProfessionJournal

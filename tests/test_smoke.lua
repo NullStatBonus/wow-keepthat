@@ -103,6 +103,9 @@ for toc, client in pairs({ Vanilla = "era", Camelot = "forever" }) do
     eq(keep(12360), false, "disabled material")
     profile.disabled.endgame[12360] = nil
     eq(keep(12360), true, "explicitly re-enabled material")
+    profile.tooltip, profile.toast, profile.mask = false, false, false
+    eq(keep(12360), true, "display controls do not determine protection")
+    profile.tooltip = true
     addon.db.profile = deepcopy(profile)
     addon.db.profile.endgame = false
     eq(keep(12360), false, "replacement profile")

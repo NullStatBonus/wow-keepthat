@@ -88,6 +88,24 @@ ns.Context.Invalidate()
 local need = ns.Leveling.Need(ns.Data.Routes, "tailoring", BOLT, SKILL)
 eq(need ~= nil and need.high > 0, true, "the route needs Bolt of Runecloth from 260")
 local carry = 0
+do
+    local get = ns.Context.Get
+    ns.Context.Get = function() return { skills = { leatherworking = 285 } } end
+    for _, owned in ipairs({0, 9, 18}) do
+        ns.StockRecorder = { Total = function(id) return id == BOLT and owned or 0, true end }
+        AH.Export("leatherworking", "leveling")
+        local rows = lists["KeepThat: Leatherworking Leveling"]
+        eq(find(rows, names[14047]), nil, "no duplicate raw cloth")
+        local bolt = find(rows, names[BOLT])
+        eq(bolt and bolt.quantity, owned < 18 and 18-owned or nil, "direct bolt demand")
+    end
+    ns.StockRecorder.Total = function(id) return id == BOLT and 18 or 0, false end
+    AH.Export("leatherworking", "leveling")
+    eq(find(lists["KeepThat: Leatherworking Leveling"], names[BOLT]), nil, "lower bound covers all bolts")
+    ns.Context.Get = get
+end
+local function completeStock(id) return id == BOLT and carry or 0, true end
+ns.StockRecorder = { Total = completeStock }
 ns.Adapter.ItemCount = function(id) return id == BOLT and carry or 0 end
 
 ok = AH.Export("tailoring", "leveling")
@@ -96,7 +114,7 @@ local tl = lists["KeepThat: Tailoring Leveling"]
 eq(find(tl, names[BOLT]).quantity, need.high, "carrying none: the whole count")
 local count = 0
 for itemID in pairs(ns.Data.Routes.materials.tailoring) do
-    local n = ns.Leveling.Need(ns.Data.Routes, "tailoring", itemID, SKILL)
+    local n = ns.Leveling.Need(ns.Data.Routes, "tailoring", itemID, SKILL, nil, true)
     if n and (not n.high or n.high > 0) and names[itemID] then count = count + 1 end
 end
 eq(#tl, count, "one search per Tailoring leveling material still needed from the skill")
@@ -130,7 +148,7 @@ eq(#lists["My own list"], 1, "the player's own list is unchanged")
 -- Cross-character stock: the realm-and-faction total replaces the bags count when the recorder knows it.
 carry = 0
 local total, rtotal = 0, nil
-ns.StockRecorder = { Total = function(id) if id == BOLT then return rtotal end end }
+ns.StockRecorder = { Total = function(id) if id == BOLT then return rtotal, true end end }
 rtotal = need.high
 AH.Export("tailoring", "leveling")
 eq(find(lists["KeepThat: Tailoring Leveling"], names[BOLT]), nil, "enough on another character: no entry")
@@ -140,30 +158,30 @@ eq(find(lists["KeepThat: Tailoring Leveling"], names[BOLT]).quantity, 3, "part h
 carry = need.high -- bags alone would say enough; the (incomplete) counted total wins
 ns.StockRecorder.Total = function(id) if id == BOLT then return need.high - 2, false, {} end end
 AH.Export("tailoring", "leveling")
-eq(find(lists["KeepThat: Tailoring Leveling"], names[BOLT]).quantity, 2, "an incomplete total still uses the counted amount")
+eq(find(lists["KeepThat: Tailoring Leveling"], names[BOLT]).quantity, nil, "a lower bound cannot prove a shortage")
 ns.StockRecorder.Total = function() return nil end
 AH.Export("tailoring", "leveling")
 eq(find(lists["KeepThat: Tailoring Leveling"], names[BOLT]), nil, "recorder total unknown: bags behaviour")
 ns.StockRecorder = nil
 carry = need.high - 1
 AH.Export("tailoring", "leveling")
-eq(find(lists["KeepThat: Tailoring Leveling"], names[BOLT]).quantity, 1, "no recorder: bags behaviour")
+eq(find(lists["KeepThat: Tailoring Leveling"], names[BOLT]).quantity, nil, "bags alone are incomplete")
 ns.StockRecorder = { Total = function() error("boom") end }
 AH.Export("tailoring", "leveling")
-eq(find(lists["KeepThat: Tailoring Leveling"], names[BOLT]).quantity, 1, "a failing recorder falls back to bags")
-ns.StockRecorder = nil
+eq(find(lists["KeepThat: Tailoring Leveling"], names[BOLT]).quantity, nil, "a failing recorder cannot prove a shortage")
+ns.StockRecorder = { Total = completeStock }
 
 -- Review #4: a material whose only steps left have no count is exported without a quantity.
 do
-    local saved = ns.Data.Routes.materials.tailoring[BOLT]
-    ns.Data.Routes.materials.tailoring[BOLT] = { 1, 1, 50, 40, 40, 0, 1, SKILL, 300, 0, 0, 0 }
+    local saved = ns.Data.Routes.purchases.tailoring[BOLT]
+    ns.Data.Routes.purchases.tailoring[BOLT] = { 1, 1, 50, 40, 40, 0, 1, SKILL, 300, 0, 0, 0 }
     ns.Context.Invalidate()
     carry = 0
     AH.Export("tailoring", "leveling")
     local row = find(lists["KeepThat: Tailoring Leveling"], names[BOLT])
     eq(row ~= nil, true, "uncounted steps ahead: still exported")
     eq(row and row.quantity, nil, "without a quantity")
-    ns.Data.Routes.materials.tailoring[BOLT] = saved
+    ns.Data.Routes.purchases.tailoring[BOLT] = saved
     ns.Context.Invalidate()
 end
 -- A disabled leveling material is left out.
@@ -291,9 +309,13 @@ do
     ns.Auctionator.Materials = realMaterials
 
     -- The item cost on the Shift tooltip: the quantity is the export quantity.
-    ns.StockRecorder = nil
+    ns.StockRecorder = { Total = completeStock }
     carry = need.high - 28
     prices[BOLT], ages[BOLT] = 5000, 2
+    ns.StockRecorder.Total = function() return 0, false end
+    eq(ns.Auctionator.ItemCost(BOLT, "tailoring"), nil, "incomplete stock cannot establish purchase cost")
+    eq(AH.EstimateLines("tailoring")[1]:find("incomplete", 1, true) ~= nil, true, "explain missing quantities")
+    ns.StockRecorder.Total = completeStock
     local c = ns.Auctionator.ItemCost(BOLT, "tailoring")
     eq(c and c.quantity, 28, "item cost: the export quantity")
     eq(c and c.cost, "14g", "item cost: 28 x 50s")
@@ -309,7 +331,7 @@ do
     eq(ns.Auctionator.ItemCost(BOLT, "tailoring"), nil, "item cost: nothing when other characters hold enough")
     e = ns.Auctionator.Estimate("tailoring")
     eq(e and e.copper, 0, "page estimate: nothing to price when other characters hold enough")
-    ns.StockRecorder = nil
+    ns.StockRecorder = { Total = completeStock }
     carry = need.high - 28
     ages[BOLT] = nil
     c = ns.Auctionator.ItemCost(BOLT, "tailoring")
@@ -323,11 +345,11 @@ do
     eq(ns.Auctionator.ItemCost(BOLT, "tailoring"), nil, "item cost: nothing for a disabled material")
     ns.defaults.profile.disabled.leveling[BOLT] = nil
     do
-        local saved = ns.Data.Routes.materials.tailoring[BOLT]
-        ns.Data.Routes.materials.tailoring[BOLT] = { 1, 1, 50, 40, 40, 0, 1, SKILL, 300, 0, 0, 0 }
+        local saved = ns.Data.Routes.purchases.tailoring[BOLT]
+        ns.Data.Routes.purchases.tailoring[BOLT] = { 1, 1, 50, 40, 40, 0, 1, SKILL, 300, 0, 0, 0 }
         ns.Context.Invalidate()
         eq(ns.Auctionator.ItemCost(BOLT, "tailoring"), nil, "item cost: nothing when the count is unknown")
-        ns.Data.Routes.materials.tailoring[BOLT] = saved
+        ns.Data.Routes.purchases.tailoring[BOLT] = saved
         ns.Context.Invalidate()
     end
     ns.defaults.profile.estimateLevelingCost = false

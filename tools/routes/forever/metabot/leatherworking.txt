@@ -22,11 +22,14 @@
 185-195 | Guardian Gloves | 14
 195-200 | Thick Armor Kit | 6
 200-214 | Faintly Glowing Leather | 23
-214-220 | Guardian Leather Bracers | 7
+# Gray steps replaced with RankedBoost ranges prorated up.
+214-215 | Nightscape Headband | 2
+215-220 | Nightscape Cloak | 5
 220-225 | Thick Leather Ammo Pouch | 6
 225-231 | Cured Rugged Hide | 9
 231-233 | Rugged Armor Kit | 3
-233-246 | Turtle Scale Breastplate | 28
+233-240 | Rugged Armor Kit | 13
+240-246 | Blue Suede Gloves | 7
 246-250 | Volcanic Leggings | 4
 250-270 | Scarlet Infiltrator's Bracers | 22
 270-285 | Masterwork Volcanic Leggings | 15

@@ -1,4 +1,4 @@
--- covers: Core/Libraries.lua, Options/Options.lua
+-- covers: Shared helpers and diagnostics
 local ct = ...
 
 ct.test("the settings card toggles and About rereads active library versions", function(ctx)

@@ -1,4 +1,4 @@
--- covers: Options/Options.lua, Core/Libraries.lua
+-- covers: Shared Materials views
 local ct = ...
 
 local function widget(window, key)
@@ -57,7 +57,12 @@ ct.test("shared pages, scope confirmation and preserved fields", function(ctx)
         ctx.ok(w.frame:IsShown() and not dialog.OpenFrames.KeepThat, tostring(options.fallbackReason))
         if id == "integrations" then
             options.Open("integrations/baganator")
-            ctx.eq(not not widget(w, "use_baganator").disabled, ct.client == "era")
+            if ct.client == "era" then
+                ctx.eq(w.id, "integrations")
+                ctx.eq(options.Tree().args.integrations.args.use_baganator, nil)
+            else
+                ctx.eq(not not widget(w, "use_baganator").disabled, false)
+            end
         end
     end
     local function switch(on, button)

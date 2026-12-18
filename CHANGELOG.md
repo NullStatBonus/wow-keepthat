@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.0
+
+- New: **KeepThat marks more WoW Forever materials**, including Death Lotus and Fel Leather.
+- Changed: Hold Shift to see stock first and recipe details below it.
+- Changed: Materials opens a profession you know when possible.
+- Changed: Classic Era shows one notice for unavailable integrations.
+- Fixed: Shopping lists previously included both crafted materials and the ingredients to make them.
+- Fixed: Incomplete stock counts could show a purchase quantity and cost that were too high.
+- Fixed: Some leveling guides counted recipes that could no longer increase your skill.
+- Fixed: A discarded loot alert could block the next alert for that item.
+- Fixed: Status commands previously showed the same information for different topics.
+- Fixed: Some integration links could fail to open settings.
+
 ## 0.10.0
 
 - New: **Choose Tree, Ledger or Gallery in Materials.** Each profile remembers your choice.

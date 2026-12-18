@@ -53,7 +53,7 @@ sections:
     action:
       kind: manual
       text: CheckThat reads the KeepThat version.
-    expect: The KeepThat version is 0.10.0 or newer.
+    expect: The KeepThat version is 1.0.0 or newer.
     verify:
     - assertions
     call:
@@ -66,14 +66,14 @@ sections:
       addon: KeepThat
       key: entry.version
       op: ge
-      value: 1000
-      label: KeepThat is 0.10.0 or newer
+      value: 10000
+      label: KeepThat is 1.0.0 or newer
     - kind: log
       source: debug
       contains: '[checkthat] entries registered:'
       scope: session
       diagnostic: true
-    notes: The entry returns major*10000 + minor*100 + patch, so 0.10.0 is 1000.
+    notes: The entry returns major*10000 + minor*100 + patch, so 1.0.0 is 10000.
   - id: kt.s12.2
     title: Debug log on
     action:
@@ -96,7 +96,7 @@ sections:
     action:
       kind: manual
       text: CheckThat checks that the run turned on KeepThat's test settings.
-    expect: KeepThat uses its test settings for this run, with the icon mask and leveling marks on.
+    expect: KeepThat uses its test settings for this run, with the icon tint and leveling marks on.
     verify:
     - assertions
     timeout: 10
@@ -130,12 +130,11 @@ sections:
     - Only what is still needed
     action:
       kind: manual
-      text:
-      - Use a character with Tailoring and Auctionator.
-      - On Materials, export the Tailoring leveling materials.
+      text: On Materials, export the Tailoring leveling materials.
     expect:
     - 'Auctionator''s Shopping tab has a list named KeepThat: Tailoring Leveling.'
-    - The list includes a Tailoring material you still need.
+    - The list includes a direct ingredient you still need.
+    - The list omits cloth used only to make the bolts you are buying.
     - Press Pass.
     notes: The player checks the list in Auctionator.
     verify:
@@ -178,8 +177,7 @@ sections:
       - Turn on Estimate leveling cost.
       - Open Materials, then Tailoring.
     expect:
-    - Above the Shopping list section, a gold amount from Auctionator shows.
-    - The amount says At least when some prices are missing.
+    - The page shows the cost for known purchases or explains why an estimate is unavailable.
     - Press Pass.
     notes: The player checks how the estimate appears on Materials.
     verify:
@@ -207,18 +205,16 @@ sections:
     title: Cost in the tooltip
     action:
       kind: manual
-      text:
-      - Turn on Estimate leveling cost.
-      - Hold Shift over a Tailoring leveling material that you still need.
+      text: Hold Shift over a direct Tailoring purchase that you still need.
     expect:
-    - The leveling details show Estimated cost for a number and an amount below the count.
-    - If no recent price is known, the details say so.
+    - Stock comes first.
+    - A cost appears only for a known shortage with a recent price.
     - Press Pass.
     verify:
     - player
   clients:
   - forever-camelot
-  intro: On WoW Forever only, with Tailoring known.
+  intro: On WoW Forever only, with Tailoring, Auctionator and DFL Profession Journal. Use a character below 300 with a direct Tailoring purchase remaining.
 - id: s8
   title: Cross-character stock
   covers:
@@ -303,7 +299,7 @@ sections:
       contains: '[stock] mail changed as it closed; not counted until it is opened again'
       diagnostic: true
   intro: Use WoW Forever and Classic Era. Use a character with Tailoring
-    and Runecloth in its bags, its bank and an unopened letter. Before each check, hover Runecloth and note the
+    and Runecloth in its bags, its bank and an unopened letter. Before each check, hold Shift over Runecloth and note the
     |cff99ccffowned|r total.
 - id: s9
   title: Leveling numbers

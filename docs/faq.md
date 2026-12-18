@@ -18,16 +18,16 @@ Edge cases, client differences between **WoW Forever** and **Classic Era**, and 
 - **Dropped professions & linked windows:** dropping a profession forgets its recipes. Another player's linked profession window is never recorded as yours.
 - **Inspecting recipe knowledge:** `/kt log` lists each profession under `Recipes:` with where its knowledge comes from, whether it is complete, and how many recipes are known.
 
-## Bags & icon mask
+## Bags & icon tint
 
 - **Bag addon updates:** if a bag addon changes in a way KeepThat does not expect, KeepThat turns that integration off for the session. The bag addon keeps working, and you see no error. `/kt log` names the integration and the reason.
 - **Buttons built before KeepThat started:** Bagnon and Baganator buttons that were built before KeepThat started show no tint until a `/reload`. This normally does not happen because KeepThat starts at login, before any bag is opened.
-- **Classic Era bags:** third-party bag integrations are not yet available on Classic Era. The icon mask still works in Blizzard's default bags and bank.
+- **Classic Era bags:** third-party bag integrations are not yet available on Classic Era. The icon tint still works in Blizzard's default bags and bank.
 
 ## Integrations
 
 - **Auctionator cost estimate scope:** the cost estimate covers leveling materials only. Endgame lists have no quantities yet, so they have no estimate.
-- **Auctionator shopping list quantities:** the exported list buys only what your realm-and-faction total does not cover — what you own across your characters' bags, bank, and mailbox is subtracted from the quantity.
+- **Auctionator shopping list quantities:** Check your stock with `/kt status stock`. Visit missing banks or mailboxes. Incomplete counts produce searches without quantities. The list buys direct ingredients and skips the raw inputs needed only to craft those ingredients.
 - **DFL Profession Journal fixed route:** Profession Journal's live plan (which changes with your bags and prices) is not used; KeepThat uses its fixed route for your faction so counts stay steady.
 - **Toggling Profession Journal:** turning Profession Journal off on the **Integrations** page removes the materials only its route uses from **Materials**, `/kt find`, leveling counts, and Auctionator lists at once; turning it on brings them back with no reload needed. Stock keeps counting them either way.
 - **Missing Profession Journal counts:** where Profession Journal gives no count for the steps still ahead, KeepThat shows no count rather than claiming you have enough.
@@ -48,12 +48,14 @@ Edge cases, client differences between **WoW Forever** and **Classic Era**, and 
 
 ## Profiles & upgrades
 
+Exit the game and back up `WTF` before updating. Replace the addon folder only. Verify your active profile, disabled items, stock and toast appearance after login. To roll back, exit the game and restore both the previous addon and the matching saved settings. KeepThat leaves stock written by a newer format untouched.
+
 - **Per-character settings on WoW Forever** are still available on **Profiles**. Select your character in **Existing Profiles**. Select **Default** to return to shared settings.
 - **Saved toast opacity:** Old opacity settings still apply. Icons inherit the previous text opacity until you edit either value. A background opacity of zero hides the panel and edges. The text and icon have their own controls.
 
 ## Test runs
 
-- **What happens to my settings during a test run?** When a CheckThat test run of a KeepThat plan starts, KeepThat puts your settings aside and uses test settings (defaults, with the icon mask and leveling marks on). When the run ends, your settings come back exactly as they were, and changes made during the run are dropped. This also happens at your next login if the run ended while KeepThat was off, or if you removed CheckThat. Your stock, recipe records and debug log are never swapped. See [Test settings](settings.md#test-settings-for-testers).
+- **What happens to my settings during a test run?** When a CheckThat test run of a KeepThat plan starts, KeepThat puts your settings aside and uses test settings (defaults, with the icon tint and leveling marks on). When the run ends, your settings come back exactly as they were, and changes made during the run are dropped. This also happens at your next login if the run ended while KeepThat was off, or if you removed CheckThat. Your stock, recipe records and debug log are never swapped. See [Test settings](settings.md#test-settings-for-testers).
 - **My settings look like defaults and I am not testing.** Type `/kt testsettings`. If test settings are on, `/kt testsettings off` gives your settings back.
 
 ## Reporting a problem

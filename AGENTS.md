@@ -28,7 +28,7 @@ When player-visible behavior, a setting, or a command changes, update the suppor
 
 ## CheckThat
 
-CheckThat integration: doc 8, api 5, plan 5, offline 9, ctx 7
+CheckThat integration: doc 9, api 5, plan 5, offline 9, ctx 8
 
 - To update the integration, follow https://raw.githubusercontent.com/NullStatBonus/wow-checkthat/main/docs/agent-integration.md.
 - Before any change to the CheckThat integration file, a plan or a ct test, fetch that file and compare its ct-integration block with the stamp above. If any number there is higher, follow its Procedure first.

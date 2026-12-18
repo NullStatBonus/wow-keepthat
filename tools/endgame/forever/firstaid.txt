@@ -1,3 +1,3 @@
 # WoW Forever firstaid endgame materials: <itemID> | <reason> | <source>
-# Copied from the Classic Era list for now; revisit once Forever's new content and guides exist.
-14047 | Heavy Runecloth Bandage | https://www.wowhead.com/classic/item=14047 (Era draft, unverified on Forever)  # Runecloth
+# Shared uses checked against Forever 1.60.1.71139. See docs/data.md.
+14047 | Heavy Runecloth Bandage | https://www.wowhead.com/classic/item=14047 (shared reagent, Forever 71139)  # Runecloth

@@ -1,19 +1,20 @@
 # WoW Forever alchemy endgame materials: <itemID> | <reason> | <source>
-# Copied from the Classic Era list for now; revisit once Forever's new content and guides exist.
-13468 | Flasks for raids | https://www.wowhead.com/classic/item=13468 (Era draft, unverified on Forever)  # Black Lotus
-13463 | Raid and dungeon consumables | https://www.wowhead.com/classic/item=13463 (Era draft, unverified on Forever)  # Dreamfoil
-13465 | Raid and dungeon consumables | https://www.wowhead.com/classic/item=13465 (Era draft, unverified on Forever)  # Mountain Silversage
-13466 | Raid and dungeon consumables | https://www.wowhead.com/classic/item=13466 (Era draft, unverified on Forever)  # Plaguebloom
-13467 | Raid and dungeon consumables | https://www.wowhead.com/classic/item=13467 (Era draft, unverified on Forever)  # Icecap
-13464 | Raid and dungeon consumables | https://www.wowhead.com/classic/item=13464 (Era draft, unverified on Forever)  # Golden Sansam
-8846 | Raid and dungeon consumables | https://www.wowhead.com/classic/item=8846 (Era draft, unverified on Forever)  # Gromsblood
-8838 | Raid and dungeon consumables | https://www.wowhead.com/classic/item=8838 (Era draft, unverified on Forever)  # Sungrass
-8845 | Greater Shadow Protection Potion | https://www.wowhead.com/classic/item=8845 (Era draft, unverified on Forever)  # Ghost Mushroom
-13423 | Flask of the Titans | https://www.wowhead.com/classic/item=13423 (Era draft, unverified on Forever)  # Stonescale Oil
-8925 | Raid and dungeon consumables | https://www.wowhead.com/classic/item=8925 (Era draft, unverified on Forever)  # Crystal Vial
-7068 | Greater Fire Protection Potion | https://www.wowhead.com/classic/item=7068 (Era draft, unverified on Forever)  # Elemental Fire
-7070 | Greater Frost Protection Potion | https://www.wowhead.com/classic/item=7070 (Era draft, unverified on Forever)  # Elemental Water
-7067 | Greater Nature Protection Potion | https://www.wowhead.com/classic/item=7067 (Era draft, unverified on Forever)  # Elemental Earth
-7069 | Raid and dungeon consumables | https://www.wowhead.com/classic/item=7069 (Era draft, unverified on Forever)  # Elemental Air
-12363 | Transmute: Arcanite | https://www.wowhead.com/classic/item=12363 (Era draft, unverified on Forever)  # Arcane Crystal
-12359 | Transmute: Arcanite | https://www.wowhead.com/classic/item=12359 (Era draft, unverified on Forever)  # Thorium Bar
+# Shared uses checked against Forever 1.60.1.71139. See docs/data.md.
+13468 | Flasks for raids | https://www.wowhead.com/classic/item=13468 (shared reagent, Forever 71139)  # Black Lotus
+13463 | Raid and dungeon consumables | https://www.wowhead.com/classic/item=13463 (shared reagent, Forever 71139)  # Dreamfoil
+13465 | Raid and dungeon consumables | https://www.wowhead.com/classic/item=13465 (shared reagent, Forever 71139)  # Mountain Silversage
+13466 | Raid and dungeon consumables | https://www.wowhead.com/classic/item=13466 (shared reagent, Forever 71139)  # Plaguebloom
+13467 | Raid and dungeon consumables | https://www.wowhead.com/classic/item=13467 (shared reagent, Forever 71139)  # Icecap
+13464 | Raid and dungeon consumables | https://www.wowhead.com/classic/item=13464 (shared reagent, Forever 71139)  # Golden Sansam
+8846 | Raid and dungeon consumables | https://www.wowhead.com/classic/item=8846 (shared reagent, Forever 71139)  # Gromsblood
+8838 | Raid and dungeon consumables | https://www.wowhead.com/classic/item=8838 (shared reagent, Forever 71139)  # Sungrass
+8845 | Greater Shadow Protection Potion | https://www.wowhead.com/classic/item=8845 (shared reagent, Forever 71139)  # Ghost Mushroom
+13423 | Flask of the Titans | https://www.wowhead.com/classic/item=13423 (shared reagent, Forever 71139)  # Stonescale Oil
+8925 | Raid and dungeon consumables | https://www.wowhead.com/classic/item=8925 (shared reagent, Forever 71139)  # Crystal Vial
+7068 | Greater Fire Protection Potion | https://www.wowhead.com/classic/item=7068 (shared reagent, Forever 71139)  # Elemental Fire
+7070 | Greater Frost Protection Potion | https://www.wowhead.com/classic/item=7070 (shared reagent, Forever 71139)  # Elemental Water
+7067 | Greater Nature Protection Potion | https://www.wowhead.com/classic/item=7067 (shared reagent, Forever 71139)  # Elemental Earth
+7069 | Raid and dungeon consumables | https://www.wowhead.com/classic/item=7069 (shared reagent, Forever 71139)  # Elemental Air
+12363 | Transmute: Arcanite | https://www.wowhead.com/classic/item=12363 (shared reagent, Forever 71139)  # Arcane Crystal
+12359 | Transmute: Arcanite | https://www.wowhead.com/classic/item=12359 (shared reagent, Forever 71139)  # Thorium Bar
+248822 | Flask of Natural Swiftness | Forever 1.60.1.71139 SpellReagents 1293562  # Death Lotus

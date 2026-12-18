@@ -80,7 +80,7 @@ Wording.Paint = paint
 
 -- The one line with color codes: "KeepThat:" grey, only the category word in its color, profession
 -- names neutral, and an optional grey "(Shift)" hint. colors = { endgame = {r,g,b}, leveling = {r,g,b} }.
--- opts = { prefix = true/false (default true), hint = true/false, owned = total across characters }
+-- opts = { prefix = true/false (default true), hint = true/false }
 function Wording.ColoredLine(result, colors, opts)
     if not result or not Wording.Line(result) then return nil end
     opts = opts or {}
@@ -100,9 +100,6 @@ function Wording.ColoredLine(result, colors, opts)
     else label = leveling end
     local textValue = L["%s: %s"]:format(label, paint(Wording.NEUTRAL, professionList(names)))
     if opts.prefix ~= false then textValue = L["%s %s"]:format(paint(Wording.MUTED, L["KeepThat:"]), textValue) end
-    if type(opts.owned) == "number" and opts.owned > 0 then
-        textValue = L["%s %s"]:format(textValue, L["%s %s"]:format(paint(Wording.MUTED, "-"), paint(Wording.NEUTRAL, L["%d owned"]:format(opts.owned))))
-    end
     if opts.hint then textValue = L["%s %s"]:format(textValue, paint(Wording.NOTE, L["(Shift)"])) end
     return textValue
 end
@@ -175,7 +172,7 @@ end
 --         recipeStatus = function(profession, spellID) -> { learned, difficulty } or nil,
 --         needsHint = function(profession) -> true to ask the player to open it, recipeOrder = "learned"|...,
 --         cost = function(itemID, profession) -> { quantity, cost = amount text or nil } or nil (the leveling shortfall's price) }
--- After the category blocks, a grey "Stock" heading and up to Wording.MAX_STOCK holder rows.
+-- Before the category blocks, a grey "Stock" heading and up to Wording.MAX_STOCK holder rows.
 function Wording.Details(result, ctx)
     local out = {}
     if not result then return out end
@@ -183,6 +180,25 @@ function Wording.Details(result, ctx)
     local itemName = ctx.itemName or function(id) return (catalog.itemNames or {})[id] or ("#" .. id) end
     local spellName = ctx.spellName or function(id) return (catalog.spellNames or {})[id] or ("#" .. id) end
     local function row(textValue, kind) out[#out + 1] = { text = textValue, kind = kind } end
+
+    local stock = ctx.stock
+    if ctx.stockKnown ~= nil or (stock and #stock > 0) then
+        local title = L["  Stock"]
+        if ctx.stockTotal then
+            title = ctx.complete and L["  Stock: %d owned"]:format(ctx.stockTotal)
+                or L["  Stock: %d+ owned (incomplete)"]:format(ctx.stockTotal)
+        elseif ctx.stockKnown == false then
+            title = L["  Stock: unknown"]
+        end
+        row(paint(Wording.MUTED, title), "line")
+        stock = stock or {}
+        for i = 1, math.min(#stock, Wording.MAX_STOCK) do
+            local h = stock[i]
+            if h.self then row(L["    This character: %d"]:format(h.count), "body")
+            else row(L["    %s: %d"]:format(h.name, h.count), "body") end
+        end
+        if #stock > Wording.MAX_STOCK then row(L["    +%d more"]:format(#stock - Wording.MAX_STOCK), "note") end
+    end
 
     -- With ctx.colors, a heading colors only its category word and keeps the rest neutral (kind "line",
     -- already colored); without it, the plain heading in the category color.
@@ -240,16 +256,6 @@ function Wording.Details(result, ctx)
         if need.sources and #need.sources > 0 then
             row(L["    Guides: %s"]:format(table.concat(need.sources, L[", "])), "note")
         end
-    end
-    local stock = ctx.stock
-    if stock and #stock > 0 then
-        row(paint(Wording.MUTED, L["  Stock"]), "line")
-        for i = 1, math.min(#stock, Wording.MAX_STOCK) do
-            local h = stock[i]
-            if h.self then row(L["    This character: %d"]:format(h.count), "body")
-            else row(L["    %s: %d"]:format(h.name, h.count), "body") end
-        end
-        if #stock > Wording.MAX_STOCK then row(L["    +%d more"]:format(#stock - Wording.MAX_STOCK), "note") end
     end
     return out
 end

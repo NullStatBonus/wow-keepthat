@@ -90,11 +90,15 @@ Toggles the player changed SHALL be kept across addon updates. Materials newly a
 - **THEN** the new material is on and the one the player turned off stays off
 
 ### Requirement: Integrations page
-The Integrations page SHALL list Baganator, Bagnon, EllesmereUI Bags, Auctionator and DFL Profession Journal, show for each whether it is detected and working, and give each a toggle, on by default.
+On Forever the Integrations page SHALL list Baganator, Bagnon, EllesmereUI Bags, Auctionator and DFL Profession Journal, show for each whether it is detected and working, and give each a toggle, on by default.
 
 #### Scenario: Addon not installed
-- **WHEN** Bagnon is not installed
+- **WHEN** Bagnon is not installed on Forever
 - **THEN** its row says it is not detected and its toggle has no effect
+
+#### Scenario: Unavailable providers
+- **WHEN** the player opens Integrations on Era
+- **THEN** one notice replaces all provider controls and pages
 
 ### Requirement: Integrations on WoW Forever only in this version
 On Classic Era, the addon SHALL not run any integration with another addon, except the CheckThat integration, which carries test evidence only and runs on both clients. The Integrations page SHALL say that integrations are not yet available on Classic Era. All other features SHALL work on Classic Era.
@@ -311,18 +315,22 @@ When the settings library names a character differently than before (WoW Forever
 - **THEN** its profiles and profile choice are unchanged
 
 ### Requirement: Recipe order setting
-Home SHALL show a "Recipe order" choice under "Tooltip line", with Learned first, Not learned first, and Highest skill first. It SHALL be disabled while the tooltip line is off, and it SHALL keep its saved value. A change SHALL show on the next Shift tooltip without a reload.
+When recipe status can be recorded, Home SHALL show a "Recipe order" choice under "Tooltip line", with Learned first, Not learned first, and Highest skill first. It SHALL be disabled while the tooltip line is off, and it SHALL keep its saved value. A change SHALL show on the next Shift tooltip without a reload.
 
 #### Scenario: Change the order
 - **WHEN** the player picks Not learned first and holds Shift over Runecloth
 - **THEN** the Tailoring recipe lines list not-learned recipes first
 
 #### Scenario: Tooltip line off
-- **WHEN** the tooltip line is off
+- **WHEN** the tooltip line is off on a supported client
 - **THEN** "Recipe order" is shown but disabled, and its value stays the same
 
+#### Scenario: No recipe recording
+- **WHEN** the game cannot report learned recipes
+- **THEN** the choice stays hidden and the saved order is preserved
+
 ### Requirement: Estimate leveling cost setting
-The Integrations page SHALL give the Auctionator row a toggle, "Estimate leveling cost", in an inline "Auctionator options" box directly below it, off by default. It SHALL turn on both the profession-page estimate and the Shift tooltip cost line, and its help text, shown only while it is enabled, SHALL say so. It SHALL be disabled with a short reason when the estimate cannot work (Classic Era, integration off, Auctionator missing or without prices, or an earlier error). A change SHALL take effect without a reload. The debug report SHALL list its value.
+On Forever the Integrations page SHALL give the Auctionator row a toggle, "Estimate leveling cost", in an inline "Auctionator options" box directly below it, off by default. It SHALL turn on both the profession-page estimate and the Shift tooltip cost line, and its help text, shown only while it is enabled, SHALL say so. It SHALL be disabled with a short reason when the estimate cannot work (integration off, Auctionator missing or without prices, or an earlier error). A change SHALL take effect without a reload. The debug report SHALL list its value.
 
 #### Scenario: Default off
 - **WHEN** a player installs the addon or updates from a version without this setting
@@ -330,10 +338,10 @@ The Integrations page SHALL give the Auctionator row a toggle, "Estimate levelin
 
 #### Scenario: Turned on
 - **WHEN** Auctionator is available and the player turns the setting on
-- **THEN** each profession page with leveling materials shows the estimate below the leveling export button without a reload
+- **THEN** each profession page with leveling materials shows the estimate or stock warning beside the export actions without a reload
 
 #### Scenario: Tooltip follows the setting
-- **WHEN** the player turns the setting on and holds Shift over a leveling material that is still needed
+- **WHEN** the player turns the setting on and holds Shift over a direct purchase with complete stock and an outstanding need
 - **THEN** its leveling block shows the cost line, and turning the setting off removes it
 
 #### Scenario: Integration off
@@ -354,6 +362,10 @@ KeepThat SHALL offer Tree by default, Ledger and Gallery with the same professio
 #### Scenario: Older provider
 - **WHEN** the active library lacks collection support
 - **THEN** the Ace tree and original search remain available
+
+#### Scenario: First Tree visit
+- **WHEN** the player opens Tree without a selection or search
+- **THEN** a learned visible profession opens first, falling back to the first visible group
 
 ### Requirement: Shared settings controls
 KeepThat SHALL align ordinary fields, group tint locations, offer integration pages and preserve saved settings. The toast SHALL have independent background, text and icon opacity. Only Done saves movement.

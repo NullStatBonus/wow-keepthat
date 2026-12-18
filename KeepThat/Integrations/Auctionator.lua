@@ -56,28 +56,29 @@ local function itemName(itemID)
     return name
 end
 
--- The realm-and-faction total (even when incomplete) when stock is known, else this character's bags.
+-- Bags alone only establish a lower bound.
 local function carried(itemID)
     local R = ns.StockRecorder
     if R and R.Total then
-        local ok, total = pcall(R.Total, itemID)
-        if ok and type(total) == "number" then return total end
+        local ok, total, complete = pcall(R.Total, itemID)
+        if ok and type(total) == "number" then return total, complete end
     end
     local A = ns.Adapter
     local n = A and A.ItemCount and A.ItemCount(itemID)
-    return type(n) == "number" and n or 0
+    return type(n) == "number" and n or nil, false
 end
 
 -- { itemID, quantity or nil } while the leveling count is still more than what is carried (no quantity when
 -- the route gives no count), else nil.
 local function levelingRow(ctx, routes, skill, profession, itemID)
     local extra = ctx.extra and ctx.extra(profession, itemID) or nil
-    local need = ns.Leveling.Need(routes, profession, itemID, skill, extra)
-    if not need then return nil end
+    local need = ns.Leveling.Need(routes, profession, itemID, skill, extra, true)
+    if not need or need.high == 0 then return nil end
     if not need.high then return { itemID = itemID } end
-    local have = carried(itemID)
-    if need.high > have then return { itemID = itemID, quantity = need.high - have } end
-    return nil
+    local have, complete = carried(itemID)
+    if have and have >= need.high then return nil end
+    if not complete then return { itemID = itemID, uncertain = true } end
+    return { itemID = itemID, quantity = need.high - have }
 end
 
 -- { { itemID, quantity or nil }, ... } for one profession and category, the materials still enabled
@@ -165,6 +166,7 @@ function Auctionator.Estimate(profession)
     local v1 = api()
     local est = { copper = 0, priced = 0, unknown = 0 }
     for _, row in ipairs(Auctionator.Materials(profession, "leveling")) do
+        if row.uncertain then est.uncertain = true end
         local price, err
         if row.quantity then price, err = unitPrice(v1, row.itemID) end
         if err then estimateFailure(err); return nil end
@@ -190,6 +192,9 @@ function Auctionator.EstimateLines(profession)
         Auctionator.lastSummary[profession] = summary
         if ns.Log then ns.Log.Record("auctionator", summary) end
         if ns.CheckThat then ns.CheckThat.Report("estimate.copper", est.copper) end
+    end
+    if est.uncertain then
+        return { L["Stock is incomplete. Searches with uncertain stock have no quantity or cost."] }
     end
     if est.priced == 0 then return { L["No cost estimate is available for these materials."] } end
     if est.unknown == 0 then return { L["Estimated cost: %s, from Auctionator's last scan."]:format(money(est.copper)) } end

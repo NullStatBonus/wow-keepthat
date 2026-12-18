@@ -116,3 +116,51 @@ ct.test("an invalid saved profile name leaves the shared settings and is recorde
     for _, f in ipairs(ctx.ns.Log.failures) do found = found or f.area == "profile" end
     ctx.ok(found, "the failure is in the log")
 end)
+
+-- Synthetic account saves. Legacy opacity zero and saved false values must survive Ace defaults.
+for _, version in ipairs({"0.7.3", "0.10.0"}) do
+    local legacy = version == "0.7.3"
+    local profile = {
+        endgame = false, leveling = true, tooltip = false, toast = true,
+        disabled = {leveling = {[14047] = true}}, integrations = {auctionator = false},
+        colors = {endgame = {r=0, g=0.5, b=1}}, toastPosition = {point="CENTER",x=0,y=15},
+        toastOpacity = 0,
+    }
+    if not legacy then
+        profile.toastTextOpacity, profile.toastIconOpacity, profile.materialView = 0.35, 0, "gallery"
+    end
+    local saved = {profiles={Default=profile, Craft={endgame=true, leveling=false}},
+        global={stock={version=1,realms={Other={Alliance={Alt={seen=4102444800,bags={[14047]=17}}}}}}}}
+    ct.test(version .. " upgrades preserve marks, stock and presentation twice", {
+        savedVariables={KeepThatDB=saved}
+    },function(ctx)
+        for pass=1,3 do
+            local db=ctx.ns.addon.db
+            local p=db.profile
+            ctx.eq(p.tooltip,false)
+            ctx.eq(p.toast,true)
+            ctx.eq(p.endgame,false)
+            ctx.eq(p.leveling,true)
+            ctx.eq(p.disabled.leveling[14047],true)
+            ctx.eq(p.integrations.auctionator,false)
+            ctx.eq(p.colors.endgame.r,0)
+            ctx.eq(p.toastPosition.y,15)
+            ctx.eq(p.toastBackgroundOpacity,0)
+            ctx.eq(p.toastTextOpacity,legacy and 0 or 0.35)
+            ctx.eq(ctx.ns.Presentation.Value("appearance.toast.icon-opacity"),"0")
+            ctx.eq(p.materialView or "tree", legacy and "tree" or "gallery")
+            ctx.eq(db.global.stock.realms.Other.Alliance.Alt.bags[14047],17)
+            db:SetProfile("Craft")
+            ctx.eq(db.profile.endgame,true)
+            db:SetProfile("Default")
+            if pass < 3 then ctx.reload() end
+        end
+    end)
+end
+
+ct.test("a newer stock store stays untouched", {
+    savedVariables={KeepThatDB={global={stock={version=99,extra="preserve"}}}}
+}, function(ctx)
+    ctx.reload()
+    ctx.same(ctx.ns.addon.db.global.stock,{version=99,extra="preserve"})
+end)

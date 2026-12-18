@@ -12,10 +12,14 @@ manual-changelog:
 ignore:
   - .claude
   - .github
+  - .checkthat
+  - .packager
   - CLAUDE.md
   - AGENTS.md
   - CONTRIBUTING.md
   - README.md
+  - DESIGN.md
+  - Makefile
   - docs
   - openspec
   - plans

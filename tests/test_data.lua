@@ -11,6 +11,9 @@ for _, client in ipairs({ "Era", "Forever" }) do
     local ns = {}
     H.load("Data/Catalog_" .. client .. ".lua", ns)
     local cat = ns.Data["Catalog_" .. client]
+    eq(cat.endgame[12360].blacksmithing ~= nil, true, "Arcanite shared")
+    eq(cat.endgame[248822] ~= nil, client == "Forever", "Death Lotus is a Forever reagent")
+    eq(cat.endgame[251291] ~= nil, client == "Forever", "Heavy Thorium Bar is a Forever reagent")
     eq(type(cat), "table", client .. ": catalog loads")
     eq(cat.client, client:lower(), client .. ": client field")
 

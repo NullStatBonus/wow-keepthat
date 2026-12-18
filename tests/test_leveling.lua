@@ -123,4 +123,15 @@ eq(sum <= n.high, true, "Copper Bar shares add up to at most the high count (wer
 -- Professions using an item.
 eq(table.concat(ns.Leveling.Professions(routes, RUNE), ","), "tailoring", "professions using Runecloth")
 
+-- Direct purchases use only future production from the same route.
+local buys = { guides={{name="A"},{name="B"}}, materials={tailoring={[BOLT]={1,1,100,100,100,0}}},
+    purchases={tailoring={[BOLT]={1,1,21,10,10,-1, 1,21,41,12,12,5, 2,21,41,4,4,5}}} }
+local function buy(skill) return Need(buys,"tailoring",BOLT,skill,nil,true) end
+eq(buy(1).high,4,"two guides use the larger remaining purchase")
+eq(buy(11).high,7,"only half the production remains")
+eq(buy(21).high,12,"past production must be present in stock to count")
+eq(buy(31).high,6,"prorate remaining direct demand")
+eq(buy(41),nil,"completed purchases")
+eq(Need(buys,"tailoring",BOLT,1).high,100,"marking demand unchanged")
+
 H.done()

@@ -4,7 +4,7 @@ local _, ns = ...
 local L, Options, lib = ns.L, ns.Options, ns.Libraries
 local function profile() return ns.addon.db.profile end
 local function toastOff()
-    if not profile().toast then return L["Turn on Loot toast in Home to edit this setting."] end
+    if not profile().toast then return L["Turn on Loot toast to edit this setting."] end
 end
 local function position(widget,y)
     widget.frame:ClearAllPoints()
@@ -85,6 +85,7 @@ local function build(body, w)
             else args.toastSound.set(nil,v) end
         end,
         play=function()
+            if not profile().toast or profile().toastSound == "none" then return end
             if args.playSound.func() then errorText(nil)
             else errorText(L["Sound could not play. Check the channel and sound pack."]) end
         end,
@@ -156,7 +157,9 @@ local function build(body, w)
             b:SetWidth(width/2-4)
         end
         y=y+36
-        local message=errorMessage or (state.missing and L["Load the sound pack or choose another sound."])
+        local message=errorMessage or (not profile().toast and L["Loot toast is off. You can still preview without sound."])
+            or (profile().toastSound == "none" and L["Select a sound to enable Play."])
+            or (state.missing and L["Load the sound pack or choose another sound."])
             or (state.muted and L["The selected channel is muted. Check your sound settings."])
         status.frame:SetShown(not not message)
         if message then

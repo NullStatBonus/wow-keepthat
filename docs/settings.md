@@ -12,6 +12,8 @@ This guide covers every KeepThat feature, settings page, and optional addon inte
 
 ### Tooltip line
 
+Leveling starts off. An unmarked item has no visible match. Check your category and per-item choices before selling.
+
 Hover over a material and KeepThat adds one short line to its tooltip saying why it is worth keeping:
 
 - `KeepThat: Endgame: Blacksmithing`, with "Endgame" in purple, for a material that endgame recipes use. Raw inputs that make them are marked too (for example, Thorium Ore because it makes Thorium Bar for Arcanite Bar).
@@ -22,14 +24,15 @@ While Shift is not held, the line ends with a grey `(Shift)` hint.
 
 An item used by several professions lists them in the same line: up to two by name, then `+N` for the rest (`Endgame: Alchemy, Blacksmithing +2`). Items that are not marked get no line.
 
-Hold **Shift** to see the details below the line:
+Hold **Shift** for details.
+
+- **Stock** appears first. The total covers recorded bags, banks and mail on your realm and faction. The first five holders appear below it, starting with your character when applicable. `12+` means at least 12. Unknown stock differs from a confirmed zero.
 
 - **Endgame materials:** the recipes that use it, with the quantity each needs (`Storm Gauntlets x2`). For a material that is marked because it makes another one, it says so (`Blacksmithing: used to make Thorium Bar for Arcanite Bar`).
-- **Recipe status (for professions you have):** each recipe line also says whether you know the recipe and how hard it is at your current skill: `Transmute: Arcanite - 1 per craft (Learned · Yellow)`, `(Not learned · Gray)`, `(Not learned)`, or only the color when KeepThat does not yet know your recipes. The color word is drawn in the profession window's own color (Orange, Yellow, Green, Gray), and the word is always there too. Learned recipes come first; **Recipe order** on Home can list not-learned recipes first or ignore learned status.
+- **Recipe status (for professions you have):** each recipe line also says whether you know the recipe and how hard it is at your current skill: `Transmute: Arcanite - 1 per craft (Learned · Yellow)`, `(Not learned · Gray)`, `(Not learned)`, or only the color when KeepThat does not yet know your recipes. The color word is drawn in the profession window's own color (Orange, Yellow, Green, Gray), and the word is always there too. Learned recipes come first; **Recipe order** on Home, when recipe recording is available, can list not-learned recipes first or ignore learned status.
 - **First-time profession scan:** if you have a profession but never opened its window on this character, its block ends with `Open Tailoring to see which recipes you know`. Open the profession window once and KeepThat remembers your recipes for this character. It updates when you learn a recipe or your skill rises.
-- **Leveling materials:** the skill range, how many you still need from your current skill to 300, and how many you carry in your bags (`Tailoring 260-280: 40 needed, 12 in bags`). When the leveling guides disagree, the count is a range (`40-55 needed`) so you know when to stop hoarding and sell the rest.
+- **Leveling materials** show skill ranges, estimated requirements and bag counts. Guides can disagree. Multiple professions and characters draw from the same stock.
 
-**Stock across characters:** when any of your characters holds the item, the line ends with the total you own, such as `KeepThat: Leveling: Tailoring - 55 owned (Shift)`. The total covers every character on this realm and faction, counting bags, bank, and mailbox, and never the guild bank or the account bank. Holding Shift adds a short `Stock` block below the details: `This character: 20`, then one line per other character (`Bankmule: 30`), with `+3 more` after five lines.
 
 Release Shift and the tooltip goes back to the single line. The line shows on item tooltips everywhere the game shows them: bags, bank, merchant, auction house, loot, mail, trade, chat item links, and recipe reagents, and only once per tooltip. Colors can be changed in **Appearance**, and **Tooltip line** on **Home** turns the line off (on by default). Changes take effect on the next tooltip without a reload.
 
@@ -39,11 +42,11 @@ Turn on **Loot toast** on **Home** (off by default) and KeepThat shows a small p
 
 - **Appearance:** a 28-unit icon and an inset stripe identify the item and category. The black background starts at 80% opacity. Text and icons start at 100%. Saved opacity values stay in effect. Stacked panels have an 8-unit gap.
 - **Behavior:** it fades in, stays about four seconds, fades out gently, ignores the mouse, and sits near the top center of the screen. The newest toast shows at that position and older ones glide up above it.
-- **Deduplication & queue:** each item toasts once per session (login or reload). More of the same item looted while its toast is showing are added to its count, and pickups after it faded show nothing. At most three toasts show at once; others wait and show as earlier ones fade.
+- **Deduplication & queue:** each item toasts once per session (login or reload). If a waiting alert loses its mark before it appears, a later eligible pickup can still alert you. More of the same item looted while its toast is showing are added to its count, and pickups after it faded show nothing. At most three toasts show at once; others wait and show as earlier ones fade.
 - **What triggers it:** only items you loot count. Purchases, mail, trades, and crafting or quest rewards do not toast.
 - **Sound:** when a new toast appears it plays a sound (the auction house opening sound by default). In **Appearance**, pick **None**, one of ten game sounds (*Auction open*, *Level up*, *Quest complete*, *Ready check*, *Raid warning*, *PvP queue ready*, *Murloc aggro*, *Bell toll* for Alliance or Horde, *Battle.net toast*), or a sound pack registered with LibSharedMedia when another addon provides it. Choose a sound, then select **Play** to hear it. Selecting a sound is silent. Looting several items at once plays one sound, and adding to a toast's count is silent. The sound plays on the **Master** channel so you hear it with game sound effects off; choose **Sound effects** to follow that setting instead. KeepThat ships no sound files; if a chosen sound pack is removed, the default plays.
 
-### Icon mask (optional)
+### Icon tint (optional)
 
 Turn on **Icon tint** on **Home** (off by default) to tint the icons of marked materials:
 
@@ -74,7 +77,7 @@ See [FAQ & Troubleshooting](faq.md#stock-across-characters) for ruleset details,
 
 Test settings give a test run known settings and keep yours safe. `/kt testsettings on` puts your settings aside and uses test settings; `/kt testsettings off` gives yours back. A [CheckThat](https://github.com/NullStatBonus/wow-checkthat) test run of a KeepThat plan turns them on when it starts and off when it ends, even after a `/reload` or a run that ended while KeepThat was off.
 
-- **Test settings:** every setting at its default, with **Icon mask** and **Leveling materials** on. **Debug recording** stays as you had it.
+- **Test settings:** every setting at its default, with **Icon tint** and **Leveling materials** on. **Debug recording** stays as you had it.
 - **Swapped:** every setting on Home, Materials, Integrations and Appearance, including the toast position. They live in a profile named `KeepThat Test`, which is deleted when test settings turn off. The profile switch is disabled while test settings are on. Your own profile is unchanged, so a change made during a run does not stay.
 - **Kept:** your stock counts, recipe records, the debug log and Auctionator's shopping lists. Your profile choice comes back with your settings.
 - Test settings you turn on by hand stay on, across logins, until `/kt testsettings off`. A run that starts while they are on takes them over and turns them off at its end.
@@ -82,11 +85,11 @@ Test settings give a test run known settings and keep yours safe. `/kt testsetti
 
 ## Optional integrations
 
-KeepThat works on its own; other addons only add to it. On Classic Era, third-party integrations are not yet available (the icon mask still works in Blizzard's bags and bank).
+KeepThat works on its own; other addons only add to it. On Classic Era, third-party integrations are not yet available (the icon tint still works in Blizzard's bags and bank).
 
 ### Integrations page
 
-The **Integrations** overview shows the purpose and status of each provider. Select Baganator, Bagnon, EllesmereUI Bags, Auctionator or DFL Profession Journal to review its permission and options. Opening a page does not enable the provider or export a list.
+On Classic Era, Integrations explains why third-party support is unavailable. On Forever, select a provider for its status and controls. Opening a page leaves permissions unchanged.
 
 ### Merchant checks
 
@@ -98,7 +101,7 @@ If KeepThat cannot check an item yet, SellThat can defer the sale. KeepThat work
 
 With Auctionator installed, KeepThat can turn the materials you still need into an Auctionator shopping list, so buying them takes one search instead of many. Pick a profession on the **Materials** page and export either endgame or leveling materials: Auctionator gets a list named `KeepThat: <Profession> <Category>` (for example, `KeepThat: Tailoring Leveling`) with one exact search per material you have left turned on.
 
-- Leveling lists only include what you still need from your current skill. When a guide gives a count, a material you already own enough of across your characters (same realm and faction) is left out, and the rest carry the difference as the quantity.
+- Leveling lists prefer direct purchases. If a recipe requires 18 bolts, the list omits the cloth used only to make those bolts. KeepThat still marks that cloth for crafters. With complete stock, the quantity is the difference between the guide target and your supply. With incomplete stock, affected searches have no quantity or cost. A counted supply that covers the target prevents a search even when other counts are missing. Endgame lists are searches without quantities.
 - Exporting the same profession and category again replaces that KeepThat list. Your own Auctionator lists are never touched.
 - Without Auctionator, or with an Auctionator version whose interface has changed, the export control is disabled and says why. Nothing errors.
 - **Estimate leveling cost** (**Integrations** page, in the "Auctionator options" box under Auctionator, off by default) adds a gold estimate for the leveling materials you still need. It shows on each profession page above the Shopping list section, and while you hold Shift over a leveling material its leveling details also show the cost of the quantity you still need. One setting turns on both.
@@ -127,6 +130,7 @@ Drag the title area to move the window or the lower corner to resize it. Press *
 Open **Materials** or use `/kt find <name>`. Search by part of a name and press Enter to select a result. Clear search to see all matching categories. Search and selection last for this session. Switching views keeps your query and marks. Only your view choice is saved with the profile.
 
 - **Tree** opens by default. Expand a profession and select a material. In a narrow window, select **Back** to return to the list.
+- On first opening Tree, KeepThat expands a learned profession when available. Otherwise the first visible group opens. Explicit selections and searches take priority.
 - **Ledger** shows required, owned and remaining quantities. Use the column heading to sort by shortage. Unknown amounts come last. Expand a row to change marks or select **Recipes & stock**.
 - **Gallery** groups icons by profession. Select a tile to open a movable inspector. Select another tile to reuse it. Escape closes the inspector first.
 
@@ -149,4 +153,4 @@ If the shared browser is unavailable, the original Ace tree and its search and i
 - **Professions covered:** Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Cooking, First Aid, and Mining (smelting).
 - **Recipes and reagents:** each client's own game data (see [THIRD_PARTY.md](../THIRD_PARTY.md) for the builds).
 - **Leveling routes:** wow-professions.com and Wowhead for Classic Era; Metabot and RankedBoost for WoW Forever; DFL Profession Journal when installed (read in game, never copied).
-- **Endgame lists:** curated for KeepThat. WoW Forever uses the Classic Era lists for now.
+- **Endgame lists** include shared Era reagents and selected Forever additions such as Death Lotus and Fel Leather. An absent mark does not rule out other uses.

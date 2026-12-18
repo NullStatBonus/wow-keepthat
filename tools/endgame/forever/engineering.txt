@@ -1,13 +1,17 @@
 # WoW Forever engineering endgame materials: <itemID> | <reason> | <source>
-# Copied from the Classic Era list for now; revisit once Forever's new content and guides exist.
-12359 | Essential endgame crafting material | https://www.wowhead.com/classic/item=12359 (Era draft, unverified on Forever)  # Thorium Bar
-3860 | Essential endgame crafting material | https://www.wowhead.com/classic/item=3860 (Era draft, unverified on Forever)  # Mithril Bar
-12360 | Best-in-slot crafted gear | https://www.wowhead.com/classic/item=12360 (Era draft, unverified on Forever)  # Arcanite Bar
-15992 | Dense Dynamite and raid explosives | https://www.wowhead.com/classic/item=15992 (Era draft, unverified on Forever)  # Dense Blasting Powder
-10505 | Goblin Sapper Charge | https://www.wowhead.com/classic/item=10505 (Era draft, unverified on Forever)  # Solid Blasting Powder
-14047 | Raid and dungeon consumables | https://www.wowhead.com/classic/item=14047 (Era draft, unverified on Forever)  # Runecloth
-15994 | Essential endgame crafting material | https://www.wowhead.com/classic/item=15994 (Era draft, unverified on Forever)  # Thorium Widget
-10560 | Essential endgame crafting material | https://www.wowhead.com/classic/item=10560 (Era draft, unverified on Forever)  # Unstable Trigger
-10561 | Essential endgame crafting material | https://www.wowhead.com/classic/item=10561 (Era draft, unverified on Forever)  # Mithril Casing
-17010 | Best-in-slot crafted gear | https://www.wowhead.com/classic/item=17010 (Era draft, unverified on Forever)  # Fiery Core
-7068 | Raid and dungeon consumables | https://www.wowhead.com/classic/item=7068 (Era draft, unverified on Forever)  # Elemental Fire
+# Shared uses checked against Forever 1.60.1.71139. See docs/data.md.
+12359 | Essential endgame crafting material | https://www.wowhead.com/classic/item=12359 (shared reagent, Forever 71139)  # Thorium Bar
+3860 | Essential endgame crafting material | https://www.wowhead.com/classic/item=3860 (shared reagent, Forever 71139)  # Mithril Bar
+12360 | Best-in-slot crafted gear | https://www.wowhead.com/classic/item=12360 (shared reagent, Forever 71139)  # Arcanite Bar
+15992 | Dense Dynamite and raid explosives | https://www.wowhead.com/classic/item=15992 (shared reagent, Forever 71139)  # Dense Blasting Powder
+10505 | Goblin Sapper Charge | https://www.wowhead.com/classic/item=10505 (shared reagent, Forever 71139)  # Solid Blasting Powder
+14047 | Raid and dungeon consumables | https://www.wowhead.com/classic/item=14047 (shared reagent, Forever 71139)  # Runecloth
+15994 | Essential endgame crafting material | https://www.wowhead.com/classic/item=15994 (shared reagent, Forever 71139)  # Thorium Widget
+10560 | Essential endgame crafting material | https://www.wowhead.com/classic/item=10560 (shared reagent, Forever 71139)  # Unstable Trigger
+10561 | Essential endgame crafting material | https://www.wowhead.com/classic/item=10561 (shared reagent, Forever 71139)  # Mithril Casing
+17010 | Best-in-slot crafted gear | https://www.wowhead.com/classic/item=17010 (shared reagent, Forever 71139)  # Fiery Core
+7068 | Raid and dungeon consumables | https://www.wowhead.com/classic/item=7068 (shared reagent, Forever 71139)  # Elemental Fire
+260815 | EZ and SAF Field Transporter: Mt. Hyjal | Forever 1.60.1.71139 SpellReagents 1266934  # EZ-Thro Shell
+251290 | Dimensional Transporter - Mt. Hyjal | Forever 1.60.1.71139 SpellReagents 1266936  # Legionite Bar
+260813 | SAF-T Nitro Boosts | Forever 1.60.1.71139 SpellReagents 1266941  # SAF-T Tube
+251291 | Swiftstrike Shot | Forever 1.60.1.71139 SpellReagents 1293850  # Heavy Thorium Bar

@@ -12,7 +12,7 @@ spec.loader.exec_module(br)
 CATALOG = '''ns.Data.Catalog_Era = {
   recipes = {
     [3275] = { p = "firstaid", learn = 1, make = 1251, n = 1, r = { 2589, 1 } },
-    [3276] = { p = "firstaid", learn = 40, make = 2581, n = 1, r = { 2589, 2 }, y = 50, gy = 100 },
+    [3276] = { p = "firstaid", learn = 40, make = 2581, n = 1, r = { 2589, 2 }, y = 50, gy = 150 },
     [7928] = { p = "firstaid", learn = 150, make = 6450, n = 1, r = { 4306, 1 } },
     [18629] = { p = "firstaid", learn = 260, make = 14530, n = 1, r = { 14047, 2 } },
     [918629] = { p = "firstaid", learn = 1, make = 914530, n = 1, r = { 14047, 2 } },
@@ -129,6 +129,27 @@ class BuildRoutesTest(unittest.TestCase):
     def write(self, text):
         with open(os.path.join(self.client, "example", "firstaid.txt"), "w") as f:
             f.write(text)
+
+    def test_gray_boundary_and_preparation(self):
+        self.write(ROUTE)
+        br.build(self.client, self.recipes, self.names)
+        for start in (40, 150):
+            self.write(ROUTE.replace("40-150", "%d-151" % start))
+            with self.assertRaisesRegex(ValueError, "Heavy Linen Bandage.*gray at 150"):
+                br.build(self.client, self.recipes, self.names)
+        self.write(ROUTE + "150-160 | prep: Heavy Linen Bandage | 3\n")
+        _, seg = br.build(self.client, self.recipes, self.names)
+        self.assertEqual(seg["firstaid"][2589][-1][3], 6)
+
+    def test_purchase_segments_track_multi_output_crafts(self):
+        self.write(ROUTE)
+        self.recipes[3275]["n"] = 2
+        self.recipes[3276]["r"] = [(1251, 1)]
+        direct = {}
+        _, marks = br.build(self.client, self.recipes, self.names, shopping=direct)
+        self.assertEqual(direct["firstaid"][1251], [(0,1,40,90,90,-1), (0,40,150,120,120,2581)])
+        self.assertEqual(len(direct["firstaid"][2589]), 1)
+        self.assertEqual(len(marks["firstaid"][2589]), 2)
 
     def test_counts_are_crafts_times_reagents(self):
         self.write(ROUTE)
