@@ -56,7 +56,7 @@ Appearance SHALL offer clamped placeholder Move mode with visible Done and Cance
 
 #### Scenario: Move targets
 - **WHEN** Move is chosen
-- **THEN** the player can move the loot-toast anchor; right-click may remain a Done alias
+- **THEN** the player can move the loot-toast anchor; only Done saves the change
 
 #### Scenario: Normal input
 - **WHEN** Move mode is not active

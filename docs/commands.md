@@ -51,6 +51,8 @@ See [Reporting a problem](faq.md#reporting-a-problem) for step-by-step bug-repor
 | `/kt probe hover` | The same for the item under the mouse. |
 | `/kt probe path <name>` | Describes one global table, e.g. `DFLProfessionJournalNS.API`. |
 
+Open a provider directly with `/kt settings integrations/auctionator`. Replace `auctionator` with `baganator`, `bagnon`, `ellesmereui` or `professionjournal` as needed.
+
 ## Settings keys (`/kt get` & `/kt set`)
 
 Public keys read and update the active profile (shared or per-character):
@@ -63,6 +65,7 @@ Public keys read and update the active profile (shared or per-character):
 | `appearance.toast.locked` | `on` or `off` | `off` |
 | `appearance.toast.background-opacity` | Whole numbers `0`–`100` | `80` |
 | `appearance.toast.text-opacity` | Whole numbers `0`–`100` | `100` |
+| `appearance.toast.icon-opacity` | Whole numbers `0`–`100` | Inherits text opacity until edited |
 | `appearance.toast.scale` | Whole numbers `50`–`200` | `100` |
 
 Example:

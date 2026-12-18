@@ -118,7 +118,13 @@ end
 ns.Start(function(addon)
     I.Start()
     if ns.Listen and addon then
-        ns.Listen(addon, "ADDON_LOADED", function() I.Start() end)
+        ns.Listen(addon, "ADDON_LOADED", function()
+            I.Start()
+            local w = ns.Options and ns.Options.window
+            if w and w.frame:IsShown() and (w.id == "appearance" or w.id:match("^integrations")) then
+                ns.Options.NotifyChange()
+            end
+        end)
         ns.Listen(addon, "PLAYER_LOGIN", function() I.Start() end)
     end
 end)

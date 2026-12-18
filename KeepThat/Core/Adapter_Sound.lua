@@ -28,3 +28,18 @@ function A.SoundPacks()
     end
     return out
 end
+
+-- Unknown sound settings must not block a preview.
+function A.SoundMuted(ch)
+    local function read(key)
+        return A.Call("C_CVar.GetCVar",key) or A.Call("GetCVar",key)
+    end
+    local master = read("Sound_EnableAllSound")
+    if master == "0" then return true end
+    if ch == "SFX" then
+        local effects = read("Sound_EnableSFX")
+        if effects == "0" then return true end
+        if effects ~= "1" then return nil end
+    end
+    if master == "1" then return false end
+end

@@ -34,12 +34,16 @@ local function entry(key, storage, kind, min, max, default, factor)
     function e.get()
         local p = P.Profile()
         local v = p[storage]
+        if v == nil and storage == "toastIconOpacity" then v = p.toastTextOpacity or p.toastOpacity end
         if v == nil and (storage == "toastBackgroundOpacity" or storage == "toastTextOpacity") then v = p.toastOpacity end
         if v == nil then return default end
         if kind == "boolean" then return v end
         return v * e.factor
     end
     function e.set(v)
+        if storage == "toastTextOpacity" and P.Profile().toastIconOpacity == nil then
+            P.Profile().toastIconOpacity = P.keys["appearance.toast.icon-opacity"].get() / 100
+        end
         if kind == "boolean" then P.Profile()[storage] = v else P.Profile()[storage] = v / e.factor end
     end
     P.keys[key] = e
@@ -48,6 +52,7 @@ entry("toast", "toast", "boolean", nil, nil, false)
 entry("tooltip", "tooltip", "boolean", nil, nil, true)
 entry("appearance.toast.background-opacity", "toastBackgroundOpacity", "integer", 0, 100, 80, 100)
 entry("appearance.toast.text-opacity", "toastTextOpacity", "integer", 0, 100, 100, 100)
+entry("appearance.toast.icon-opacity", "toastIconOpacity", "integer", 0, 100, 100, 100)
 entry("appearance.toast.scale", "toastScale", "integer", 50, 200, 100, 100)
 entry("appearance.toast.locked", "toastLocked", "boolean", nil, nil, false)
 entry("stock.reminder", "stockReminder", "boolean", nil, nil, true)

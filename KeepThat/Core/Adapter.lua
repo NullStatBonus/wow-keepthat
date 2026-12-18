@@ -324,6 +324,30 @@ end
 
 -- Native confirmation, with no write when unavailable or cancelled.
 function A.ConfirmClearLog(accept)
+    local lib = ns.Libraries
+    if lib and lib.Has and lib.Has("NewConfirmation","NewStatus") then
+        A.clearDialog = A.clearDialog or lib.Call("NewConfirmation", A.Resolve("UIParent"))
+        local dialog = A.clearDialog
+        if dialog and dialog.Open then
+            local db = ns.addon.db
+            local lines, profile = db.global.log, db.profile
+            local count, last, failures = #lines, lines[#lines], ns.Log.failures
+            local failureCount = #failures
+            local function eligible()
+                return db.profile == profile and db.global.log == lines and #lines == count
+                    and lines[count] == last and failures == ns.Log.failures and #failures == failureCount,
+                    ns.L["Diagnostics or settings changed. Cancel and try again."]
+            end
+            local ok, opened, reason = pcall(dialog.Open,{
+                title=ns.L["Clear debug log?"], summary=ns.L["Clear %d recorded lines and all diagnostic failures?"]:format(count),
+                label=ns.L["Warning"], reason=ns.L["This cannot be undone. Your settings and items stay unchanged."],
+                confirmTitle=ns.L["Clear log"], cancelTitle=ns.L["Cancel"], canConfirm=eligible,
+                confirm=function() if eligible() then accept() end end,
+            })
+            if ok and (opened or reason == "busy") then return true end
+            if dialog.Close then pcall(dialog.Close) end
+        end
+    end
     local dialogs = A.Resolve("StaticPopupDialogs")
     if type(dialogs) ~= "table" then return false end
     dialogs.KEEPTHAT_CLEAR_LOG = {
@@ -428,4 +452,71 @@ function A.SettingsCloseButton(view)
             end
         end
     end)
+end
+
+-- Let the same Ace widget handle both generations of Blizzard's color picker.
+local picker
+function A.PickColor(rgb, apply)
+    local ok = pcall(function()
+        local gui = LibStub("AceGUI-3.0")
+        picker = picker or gui:Create("ColorPicker")
+        picker.frame:Hide()
+        picker:SetColor(rgb[1],rgb[2],rgb[3],1)
+        local function update(_,_,r,g,b) apply({r,g,b}) end
+        picker:SetCallback("OnValueChanged",update)
+        picker:SetCallback("OnValueConfirmed",update)
+        picker.frame:Click()
+    end)
+    return ok
+end
+
+-- Use the amount slot already allocated by the shared range row. Preserve
+-- the slider, keyboard access and the host's validation in a single field.
+function A.EditPercent(row, field)
+    local box = A.Call("CreateFrame","EditBox",nil,row.frame,"InputBoxTemplate")
+    if not box then return end
+    box:SetAutoFocus(false)
+    box:SetSize(34,24)
+    box:SetMaxLetters(5)
+    box:SetPoint("LEFT",row.amount,"LEFT",4,0)
+    local suffix = row.frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+    suffix:SetPoint("LEFT",box,"RIGHT",1,0)
+    suffix:SetText("%")
+    local owner, problem
+    local function report(text)
+        if problem == text then return end
+        problem = text
+        row.error:SetText(text or "")
+        ns.Options.NotifyChange()
+    end
+    local function restore()
+        owner = nil
+        box:ClearFocus()
+        report(nil)
+        box:SetText(tostring(field.get()))
+    end
+    box:SetScript("OnEditFocusGained",function() owner=field.scope(); box:HighlightText() end)
+    box:SetScript("OnEscapePressed",restore)
+    box:SetScript("OnHide",restore)
+    box:SetScript("OnEnterPressed",function()
+        if owner ~= field.scope() or field.disabled() then restore(); return end
+        local n = tonumber(box:GetText():match("^%d+$") or "")
+        if not n or n < field.min or n > field.max or n % field.step ~= 0 then
+            report(ns.L["Enter a value from %d to %d in steps of %d."]:format(field.min,field.max,field.step))
+            return
+        end
+        if field.get() ~= n then field.set(n) end
+        restore()
+    end)
+    local refresh = row.Refresh
+    row.Refresh = function(discard)
+        refresh(discard)
+        row.amount:Hide()
+        local disabled = field.disabled()
+        box:EnableMouse(not disabled)
+        box:SetAlpha(disabled and 0.48 or 1)
+        if discard or disabled or owner ~= field.scope() or not box:HasFocus() then restore()
+        elseif problem then row.error:SetText(problem) end
+    end
+    row.input = box
 end

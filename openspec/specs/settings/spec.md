@@ -49,11 +49,11 @@ Every change on Home, Materials, Integrations and Appearance, and every correspo
 - **THEN** the settings page and owned visible samples reflect the same value without reload
 
 ### Requirement: Materials review
-One Materials page SHALL show a tree of profession, then material, each material once per profession. The list SHALL follow the Home checkboxes (only the enabled categories, or all when neither is). Each tree entry SHALL show a small swatch per category in the tint colors before its neutral name. A material page SHALL show the icon and the name in the item's quality color, a keep toggle per category it is in, its uses, counts, recipes, stock and one Wowhead copy button, and no data source.
+Materials SHALL default to Tree and list each material once per profession. The list SHALL follow the Home checkboxes (only the enabled categories, or all when neither is). Category swatches SHALL use the tint colors. A material page SHALL show the icon and name, a keep toggle per category it is in, its uses, counts, recipes, stock and one Wowhead copy button, and no data source.
 
 #### Scenario: Review a material in both categories
 - **WHEN** the player opens Materials > Blacksmithing > Thorium Bar, an endgame and leveling material
-- **THEN** the page shows its icon, its name in its quality color, "Keep for endgame" and "Keep for leveling", one Used for line per category, How many, the recipes, Your stock and one Copy Wowhead link button
+- **THEN** the page shows its icon, its name, "Keep for endgame" and "Keep for leveling", one Used for line per category, How many, the recipes, Your stock and one Copy Wowhead link button
 
 #### Scenario: Copy a link
 - **WHEN** the player clicks the item's Wowhead button
@@ -72,7 +72,7 @@ One Materials page SHALL show a tree of profession, then material, each material
 - **THEN** it offers "Export endgame list" and "Export leveling list"
 
 ### Requirement: Loot toast position
-The player SHALL move, lock or reset the loot-toast anchor from Appearance using the transactional Move workflow in visual-preview. Done SHALL save the position, Cancel or Escape SHALL restore the starting position, and right-click MAY remain a Done alias. Later toasts SHALL stack below the first. Reset position SHALL affect only the anchor.
+The player SHALL move, lock or reset the loot-toast anchor from Appearance using the transactional Move workflow in visual-preview. Done SHALL save the position, Cancel or Escape SHALL restore the starting position, and right-click SHALL NOT commit it. Later toasts SHALL stack below the first. Reset position SHALL affect only the anchor.
 
 #### Scenario: Move the toasts
 - **WHEN** Move is chosen on Appearance, the placeholder is dragged and Done is chosen
@@ -229,15 +229,15 @@ In the game's Settings window, the Materials entry under KeepThat SHALL be a sho
 - **THEN** the other page opens without a noticeable pause
 
 ### Requirement: Materials professions start collapsed
-Every profession under Materials SHALL start collapsed each time the KeepThat window opens, whatever was expanded earlier in the session. Opening a specific material (for example from `/kt find`) SHALL expand only the path to that material.
+The original Ace tree SHALL collapse professions when it opens. The shared browser SHALL preserve expanded groups for the session. A deep link SHALL expand the requested path.
 
 #### Scenario: Professions start collapsed
-- **WHEN** the player expands Blacksmithing and Tailoring, closes the settings and opens them again
+- **WHEN** the player expands Blacksmithing and Tailoring, closes the fallback dialog and opens them again
 - **THEN** Materials lists every profession collapsed
 
 #### Scenario: Find opens one profession
 - **WHEN** the player uses `/kt find` on a name that matches one material under one profession
-- **THEN** only that profession is expanded, with the material selected
+- **THEN** that profession is expanded, with the material selected
 
 ### Requirement: AddOns list icon
 Both TOC files SHALL name the same KeepThat icon with `## IconTexture:`, and the named file SHALL ship inside the addon folder as a square, power-of-two TGA with an alpha channel.
@@ -254,7 +254,7 @@ Home SHALL have a "Login reminder" checkbox under "Where to show it", after "Loo
 - **THEN** `/kt get stock.reminder` returns `off` and no reminder prints at the next login
 
 ### Requirement: Toast sound picker
-Appearance > Loot toast SHALL offer a Sound picker listing None, then Auction open, Level up, Quest complete, Ready check, Raid warning, PvP queue ready, Murloc aggro, Bell toll (Alliance), Bell toll (Horde) and Battle.net toast, then any sounds registered with LibSharedMedia-3.0, labeled as sound packs, when another addon provides that library. Choosing a sound SHALL play it once. The picker SHALL work without LibSharedMedia.
+Appearance > Loot toast SHALL offer a Sound picker listing None, then Auction open, Level up, Quest complete, Ready check, Raid warning, PvP queue ready, Murloc aggro, Bell toll (Alliance), Bell toll (Horde) and Battle.net toast, then any sounds registered with LibSharedMedia-3.0, labeled as sound packs, when another addon provides that library. Choosing a sound SHALL save it silently. Play SHALL audition an available sound once. The picker SHALL work without LibSharedMedia.
 
 #### Scenario: No library
 - **WHEN** no installed addon provides LibSharedMedia-3.0 and the player opens the Sound picker
@@ -266,11 +266,11 @@ Appearance > Loot toast SHALL offer a Sound picker listing None, then Auction op
 
 #### Scenario: Audition
 - **WHEN** the player chooses Level up in the picker
-- **THEN** the level-up sound plays once and Level up is saved
+- **THEN** Level up is saved and the sound plays only when the player presses Play
 
 #### Scenario: Saved pack missing
 - **WHEN** the saved sound is a sound pack that is no longer installed and the player opens the picker
-- **THEN** the picker shows the default, Auction open, as the sound that will play, and the saved choice is not overwritten until the player picks again
+- **THEN** the shared picker identifies the unavailable pack, live loot falls back to Auction open and the saved choice remains unchanged
 
 ### Requirement: Toast sound channel
 Appearance > Loot toast SHALL offer a Sound channel picker with Master and Sound effects. Master SHALL play even when the game's sound effects are turned off.
@@ -343,3 +343,25 @@ The Integrations page SHALL give the Auctionator row a toggle, "Estimate levelin
 #### Scenario: Debug report
 - **WHEN** the player types `/kt log`
 - **THEN** the report lists the value of the setting
+
+### Requirement: Shared Materials views
+KeepThat SHALL offer Tree by default, Ledger and Gallery with the same profession paths, queries, item marks and inspection. Only deliberate view changes SHALL save the profile preference. Incomplete stock SHALL have no numeric shortage.
+
+#### Scenario: Shared material
+- **WHEN** the player changes a mark and switches view or profession
+- **THEN** the same category and item keep the edit and other marks stay unchanged
+
+#### Scenario: Older provider
+- **WHEN** the active library lacks collection support
+- **THEN** the Ace tree and original search remain available
+
+### Requirement: Shared settings controls
+KeepThat SHALL align ordinary fields, group tint locations, offer integration pages and preserve saved settings. The toast SHALL have independent background, text and icon opacity. Only Done saves movement.
+
+#### Scenario: Safe preview
+- **WHEN** a player selects a sound or changes sample
+- **THEN** audio stays silent until Play and no loot event is queued
+
+#### Scenario: Position reset
+- **WHEN** the player resets the position
+- **THEN** only the anchor changes

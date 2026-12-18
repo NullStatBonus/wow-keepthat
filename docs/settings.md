@@ -41,11 +41,11 @@ Turn on **Loot toast** on **Home** (off by default) and KeepThat shows a small p
 - **Behavior:** it fades in, stays about four seconds, fades out gently, ignores the mouse, and sits near the top center of the screen. The newest toast shows at that position and older ones glide up above it.
 - **Deduplication & queue:** each item toasts once per session (login or reload). More of the same item looted while its toast is showing are added to its count, and pickups after it faded show nothing. At most three toasts show at once; others wait and show as earlier ones fade.
 - **What triggers it:** only items you loot count. Purchases, mail, trades, and crafting or quest rewards do not toast.
-- **Sound:** when a new toast appears it plays a sound (the auction house opening sound by default). In **Appearance**, pick **None**, one of ten game sounds (*Auction open*, *Level up*, *Quest complete*, *Ready check*, *Raid warning*, *PvP queue ready*, *Murloc aggro*, *Bell toll* for Alliance or Horde, *Battle.net toast*), or a sound pack registered with LibSharedMedia when another addon provides it. Choosing a different sound previews it once. Looting several items at once plays one sound, and adding to a toast's count is silent. The sound plays on the **Master** channel so you hear it with game sound effects off; choose **Sound effects** to follow that setting instead. KeepThat ships no sound files; if a chosen sound pack is removed, the default plays.
+- **Sound:** when a new toast appears it plays a sound (the auction house opening sound by default). In **Appearance**, pick **None**, one of ten game sounds (*Auction open*, *Level up*, *Quest complete*, *Ready check*, *Raid warning*, *PvP queue ready*, *Murloc aggro*, *Bell toll* for Alliance or Horde, *Battle.net toast*), or a sound pack registered with LibSharedMedia when another addon provides it. Choose a sound, then select **Play** to hear it. Selecting a sound is silent. Looting several items at once plays one sound, and adding to a toast's count is silent. The sound plays on the **Master** channel so you hear it with game sound effects off; choose **Sound effects** to follow that setting instead. KeepThat ships no sound files; if a chosen sound pack is removed, the default plays.
 
 ### Icon mask (optional)
 
-Turn on **Icon mask** on **Home** (off by default) to tint the icons of marked materials:
+Turn on **Icon tint** on **Home** (off by default) to tint the icons of marked materials:
 
 - Endgame materials are tinted purple, and leveling materials green. Both colors can be changed in **Appearance**.
 - An item that is both uses the endgame color.
@@ -86,7 +86,7 @@ KeepThat works on its own; other addons only add to it. On Classic Era, third-pa
 
 ### Integrations page
 
-The **Integrations** page groups bag displays under **Bags and bank** and lists Auctionator and DFL Profession Journal under **Shopping and professions**. Each checkbox shows what the addon does and its current status. A checked box permits support even if the addon is missing. See `/kt log` for the reason if support stops after an error.
+The **Integrations** overview shows the purpose and status of each provider. Select Baganator, Bagnon, EllesmereUI Bags, Auctionator or DFL Profession Journal to review its permission and options. Opening a page does not enable the provider or export a list.
 
 ### Merchant checks
 
@@ -118,18 +118,30 @@ When DFL Profession Journal is installed, its leveling route counts as one more 
 
 For reusable layout and interaction decisions, see [DESIGN.md](../DESIGN.md).
 
-Type `/kt` or choose **Open KeepThat** under **Options > AddOns > KeepThat**. Each Blizzard page opens its matching page in the standalone window. The title shows whether you are changing shared, character or test settings. Changes apply without a reload.
+Type `/kt` or choose **Open KeepThat** under **Options > AddOns > KeepThat**. Each Blizzard page opens its matching page in the standalone window. The title shows whether you are changing shared, character or test settings. Changes apply without a reload. Select **Switch profile** to change between shared settings and this character. Use **Profiles** for named profiles.
 
 Drag the title area to move the window or the lower corner to resize it. Press **Alt+Up** or **Alt+Down** to change pages. A page menu replaces the sidebar in narrow or short windows. Press **Escape** outside combat to close the window.
 
-**Search materials** is the first entry in the Materials tree. Select it to enter or clear a search. The `/kt find` command uses the original tree window to expand matches or select a specific item. That window also opens if the shared settings window cannot load. Both windows use the same saved choices.
+### Materials views
+
+Open **Materials** or use `/kt find <name>`. Search by part of a name and press Enter to select a result. Clear search to see all matching categories. Search and selection last for this session. Switching views keeps your query and marks. Only your view choice is saved with the profile.
+
+- **Tree** opens by default. Expand a profession and select a material. In a narrow window, select **Back** to return to the list.
+- **Ledger** shows required, owned and remaining quantities. Use the column heading to sort by shortage. Unknown amounts come last. Expand a row to change marks or select **Recipes & stock**.
+- **Gallery** groups icons by profession. Select a tile to open a movable inspector. Select another tile to reuse it. Escape closes the inspector first.
+
+A plus sign after a quantity means the count is incomplete. A question mark means the quantity is unknown. A dash means there is no target. Right-click the item summary for actions. Hold Shift over it for more details. A category change applies to this item across professions in the current profile. Shopping lists use the whole profession, independent of search.
+
+If the shared browser is unavailable, the original Ace tree and its search and item links remain available.
+
+### Page reference
 
 - **Home:** the selected cards have a checked box and a gold edge. Choose what to mark and where to show it. Endgame and tooltips start on; leveling, loot toasts, and icon tint start off. Choose bags, bank, and merchant for icon tint. **Login reminder** (on by default) tells you at login when a character's bank or mailbox is not counted in your stock. **Recipe order**, under Tooltip line, sorts the recipe lines in Shift details: **Learned first** (default), **Not learned first**, or **Highest skill first** (greyed out while the tooltip line is off).
 - **Materials:** organized by profession, then material, following what you mark on Home. A small square in each tint color shows whether a material is for endgame, leveling, or both. Each material page shows its icon and name (in quality color), **Keep for endgame** / **Keep for leveling** toggles, what it is used for, how many you still need, every recipe that uses it, your stock (`Your stock`: `55 owned - 20 on this character, 35 on your other characters`, then a line per character such as `Bankmule: 30 in the bank (3 days ago)`), and a button that copies its Wowhead link. Search by part of an item name at the top and press Enter; **Clear search** works from any profession page, and search lasts only for the session. Each profession page can export its endgame or leveling list to Auctionator, and with **Estimate leveling cost** on it shows the estimated cost of the leveling list. Refreshing the list keeps your selected item if it still matches. Materials added by an update start on; ones you turned off stay off.
 - **Integrations:** Baganator, Bagnon, EllesmereUI Bags, Auctionator, and DFL Profession Journal, each describing what it contributes, its detected status, and a toggle. Under Auctionator, in an "Auctionator options" box, **Estimate leveling cost** (off by default) shows the leveling cost estimate on profession pages and in the Shift tooltip (greyed out with a reason when Auctionator cannot be used). Integrations are not yet available on Classic Era.
-- **Appearance:** category colors, icon tint strength, independent **Background opacity** and **Text and icon opacity** (0–100), **Scale** (50–200), toast **Sound** and **Sound channel**, a **Preview** row for loot, tooltips and tint, and a **Toast position** row. Unlock the position to move or reset it. While moving, **Done** and **Cancel** replace the idle controls. Move saves only on Done (or right-click); Cancel or Escape restores the start. Reset affects only the anchor. Black surfaces and accents disappear at background opacity 0. Older whole-toast opacity migrates to both layers without changing brightness.
+- **Appearance:** choose category and background colors, icon tint strength, separate **Background opacity**, **Text opacity** and **Icon opacity** (0–100%), and **Scale** (50–200%). Enter a percentage and press Enter to apply or Escape to discard. Choose a loot sample and select **Preview loot**, even with live loot off. Unlock the position and select **Move**. Drag the sample and select **Done** to save. Cancel, Escape, locking, closing or changing profiles discards the move. **Reset position** changes only the anchor.
 - **Profiles:** choose **Default** for account-wide settings, your character for individual settings, or a named profile. Type a new name to start with defaults. Selecting a profile retains the previous one. **Copy From** replaces the active settings with a copy. **Reset Profile** restores defaults for the active profile. **Delete a Profile** removes a different profile. Check the selected name before confirming, especially when other characters use the same profile. Profile management is unavailable during test settings.
-- **Advanced:** record debug information and open the debug report.
+- **Advanced:** Select **Clear log** to erase diagnostics after confirmation. record debug information and open the debug report.
 - **About:** see the addon version and the embedded and active LibThatThat versions. Select **Library versions** to expand the Ace3 list. A newer active version can come from another addon. The source shown belongs to the packaged file. Use **Advanced → Show debug report** for full revisions and file hashes. Press Ctrl+C to copy the selected report or Escape to close it.
 
 ## Where the data comes from

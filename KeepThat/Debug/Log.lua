@@ -60,7 +60,12 @@ function Log.Report()
     if ns.Libraries then out[#out + 1] = ns.Libraries.Report() end
     out[#out + 1] = "\nSettings:"
     local db = ns.addon and ns.addon.db
-    flatten(db and db.profile or ns.defaults.profile, "", out)
+    local settings = db and db.profile or ns.defaults.profile
+    flatten(settings, "", out)
+    if settings.materialView == nil then out[#out+1] = "  materialView = tree (default)" end
+    if settings.toastIconOpacity == nil then
+        out[#out+1] = "  toastIconOpacity = " .. tostring(settings.toastTextOpacity or settings.toastOpacity or 1)
+    end
 
     out[#out + 1] = ""
     out[#out + 1] = "Presentation:"

@@ -247,6 +247,12 @@ eq(packs.None, nil, "the library's None entry is left out")
 eq(packs.Bad, nil, "a non-path value is left out")
 lsm.HashTable = function() error("broken") end
 eq(A.SoundPacks(), nil, "a library error gives nil")
+eq(A.SoundMuted("Master"), nil, "missing audio settings are unknown")
+A.env = { C_CVar = { GetCVar = function(key) return key == "Sound_EnableSFX" and "0" or "1" end } }
+eq(A.SoundMuted("SFX"), true, "disabled effects mute previews")
+eq(A.SoundMuted("Master"), false, "master bypasses effects")
+A.env = { GetCVar = function() return "0" end }
+eq(A.SoundMuted("Master"), true, "all sound disabled")
 
 -- LoggedIn: IsLoggedIn as a boolean, nil when the client has no IsLoggedIn or it raises.
 A.env = { IsLoggedIn = function() return 1 end }

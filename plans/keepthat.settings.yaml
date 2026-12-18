@@ -52,7 +52,7 @@ sections:
     action:
       kind: manual
       text: CheckThat reads the KeepThat version.
-    expect: The KeepThat version is 0.9.0 or newer.
+    expect: The KeepThat version is 0.10.0 or newer.
     verify:
     - assertions
     call:
@@ -65,14 +65,14 @@ sections:
       addon: KeepThat
       key: entry.version
       op: ge
-      value: 900
-      label: KeepThat is 0.9.0 or newer
+      value: 1000
+      label: KeepThat is 0.10.0 or newer
     - kind: log
       source: debug
       contains: '[checkthat] entries registered:'
       scope: session
       diagnostic: true
-    notes: The entry returns major*10000 + minor*100 + patch, so 0.9.0 is 900.
+    notes: The entry returns major*10000 + minor*100 + patch, so 0.10.0 is 1000.
   - id: kt.s22.2
     title: Debug log on
     action:
@@ -275,7 +275,7 @@ sections:
     expect:
     - The title shows the settings scope.
     - Home shows checked cards for selected categories.
-    - Materials shows a color key.
+    - Home aligns ordinary controls and labels the gold location choices.
     - About lists the embedded and active versions.
     - Wrapped text stays below the fixed page heading.
     - Press Pass.
@@ -302,7 +302,7 @@ sections:
     action:
       kind: manual
       text:
-      - On Appearance, select Loot toast under Preview.
+      - On Appearance, select Preview loot.
       - Select Item tooltip.
       - Select Icon tint.
       - Click the close button in the upper right.
@@ -313,6 +313,43 @@ sections:
     - Press Pass.
     verify:
     - player
+  - id: kt.s7.7
+    title: Material views
+    action:
+      kind: manual
+      text:
+      - Open Materials and select Tree.
+      - Search for Arcanite Bar.
+      - Select Arcanite Bar under Blacksmithing.
+      - Select Ledger.
+      - Select Gallery.
+      - Press Escape.
+    expect:
+    - Tree shows the item and its applicable marks.
+    - Ledger shows counts for the same item.
+    - Gallery shows an item window above the tiles.
+    - Escape closes the item window and leaves Materials open.
+    - Press Pass.
+    verify:
+    - player
+    notes: Check layout and layering on the game client.
+  - id: kt.s7.8
+    title: Sound preview
+    action:
+      kind: manual
+      text:
+      - Open Appearance.
+      - Turn on Loot toast if it is off.
+      - Choose Master as the sound channel.
+      - Select Level up.
+      - Press Play.
+    expect:
+    - Selecting the sound is silent.
+    - Play produces the level-up sound once.
+    - Press Pass.
+    verify:
+    - player
+    notes: Only the player can hear the sound.
 - id: s23
   title: Finish
   steps:

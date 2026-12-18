@@ -68,7 +68,7 @@ function Slash.Run(args, deps)
         if cmd == "status" and topic == "stock" then return Slash.StockStatus() end
         if cmd == "status" then return ns.Presentation and ns.Presentation.Status() or { L["Settings are unavailable."] } end
         if topic == "appearance" then return {
-            L["Keys: toast, tooltip, appearance.toast.background-opacity (0-100), appearance.toast.text-opacity (0-100), appearance.toast.scale (50-200), appearance.toast.locked (on|off), stock.reminder (on|off)."],
+            L["Keys: toast, tooltip, appearance.toast.background-opacity (0-100), appearance.toast.text-opacity (0-100), appearance.toast.icon-opacity (0-100), appearance.toast.scale (50-200), appearance.toast.locked (on|off), stock.reminder (on|off)."],
             L["Example: /kt set appearance.toast.text-opacity 80. Use /kt preview toast, tooltip, tint or copy; /kt demo shows all samples."] }
         elseif topic == "diagnostics" then return { L["Diagnostics: /kt debug on|off, /kt log, /kt log clear (confirmation required), /kt probe [hover|path <name>], /kt testsettings on|off."] }
         elseif topic == "stock" then return { L["Stock: /kt status stock lists banks and mailboxes not counted. /kt set stock.reminder on|off turns the login reminder on or off."] }

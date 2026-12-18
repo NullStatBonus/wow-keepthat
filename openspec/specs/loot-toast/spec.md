@@ -118,11 +118,11 @@ When the chosen sound cannot be played on this client (for example a sound pack 
 - **THEN** the toast appears without sound and no error appears
 
 ### Requirement: Samples play the sound
-Toast samples (Preview loot toast, `/kt test toast`, `/kt demo`) SHALL play the chosen sound once per request, whether or not the loot toast is on and regardless of the cooldown, and SHALL not start the cooldown for real loot.
+Slash command samples (`/kt test toast`, `/kt demo`) SHALL play the chosen sound once per request, whether or not the loot toast is on and regardless of the cooldown, and SHALL not start the cooldown for real loot.
 
 #### Scenario: Preview while off
 - **WHEN** the loot toast is off, the toast sound is Murloc aggro, and the player selects Preview loot toast
-- **THEN** one sample toast shows and the murloc sound plays once
+- **THEN** one sample toast shows silently and live loot stays off
 
 #### Scenario: Demo
 - **WHEN** the player types `/kt demo`

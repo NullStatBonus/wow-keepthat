@@ -33,7 +33,9 @@ for _, client in ipairs({ "era", "forever" }) do
                 pin.major, pin.minor, active, status, pin.revision, pin.sha256)
             eq(report:find(line, 1, true) ~= nil, true, "diagnostic matches About without attributing active source")
         end
-        check(1, first and 8 or 5, first and "newer" or "matching")
+        check(1, first and 8 or 6, first and "newer" or "matching")
+        eq(ns.Libraries.Has("NewCollectionPage", "NewCollectionBrowser"), not first, "inspect the active helpers")
+        eq(ns.Libraries.Has("NewCollectionBrowser", "missing"), false, "every helper is required")
         for i = 2, #pins do
             check(i, "unknown", "missing")
             LibStub:NewLibrary(pins[i].major, pins[i].minor)
@@ -43,6 +45,8 @@ for _, client in ipairs({ "era", "forever" }) do
         check(1, 9, "newer")
         about = ns.Options.About(6).args
         check(1, 9, "newer")
+        LibStub.minors[major] = 5
+        eq(ns.Libraries.Has("NewCollectionBrowser"), false, "minor 5 uses Ace")
         LibStub.minors[major] = 2
         check(1, 2, "older")
         eq(ns.Libraries.Call("NewMove", {}), nil, "old helper skipped")

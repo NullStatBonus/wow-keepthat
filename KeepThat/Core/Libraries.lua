@@ -9,6 +9,15 @@ local function get(major)
     if ok and type(lib) == "table" and type(minor) == "number" then return lib, minor end
 end
 
+function B.Has(...)
+    local lib, minor = get("LibThatThat-1.0")
+    if not lib or minor < 6 then return false end
+    for i = 1, select("#", ...) do
+        if type(lib[select(i, ...)]) ~= "function" then return false end
+    end
+    return true
+end
+
 function B.Call(method, ...)
     local lib, minor = get("LibThatThat-1.0")
     local minimum = (method == "NewSettingsWindow" or method == "NewPanel") and 5 or 4

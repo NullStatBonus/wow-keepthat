@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.0
+
+- New: **Choose Tree, Ledger or Gallery in Materials.** Each profile remembers your choice.
+- New: Sort materials by shortage in Ledger.
+- New: Open a movable item window from Gallery.
+- New: Choose the toast background color and adjust icon opacity separately from text.
+- New: Choose a sample and press Play to hear the selected sound.
+- Changed: Each integration has a settings page with its status.
+- Changed: Settings align checkboxes with other controls and group the locations for icon tints.
+- Changed: Only Done saves the toast position.
+
 ## 0.9.0
 
 - New: **The settings window shows your active profile** and switches to a page menu in small windows.

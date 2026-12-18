@@ -37,7 +37,8 @@ Install **KeepThat** from CurseForge or Wago using your addon manager (CurseForg
 
 1. **Hover any material.** Endgame materials show a line such as `KeepThat: Endgame: Blacksmithing (Shift)`. Hold **Shift** to see which recipes use it, how many you need, and how many you own across your characters.
 2. **Type `/kt` to open the standalone settings window.** Turn on **Leveling materials** for 1–300 guide tracking, **Icon mask** to tint keepers directly in your bags, bank, and merchant buyback tab, or **Loot toast** for pop-ups on loot.
-3. **Type `/kt demo`** anytime to preview sample toasts, tooltips, and bag tints without changing your settings.
+3. **Open Materials** to browse by profession in Tree, sort shortages in Ledger or inspect items in Gallery.
+4. **Type `/kt demo`** anytime to preview sample toasts, tooltips, and bag tints without changing your settings.
 
 **Professions covered:** Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Cooking, First Aid, and Mining (smelting).
 

@@ -18,7 +18,7 @@ KeepThat SHALL show profile scope, help and selected choices in the settings tre
 - **THEN** the tree identifies category colors and the tooltip shows the reason before expanded details
 
 ### Requirement: Shared helpers and diagnostics
-KeepThat SHALL bundle verified LibThatThat minor 5, show current library versions on About and in reports and retain native fallbacks.
+KeepThat SHALL bundle verified LibThatThat minor 6, show current library versions on About and in reports and retain native fallbacks.
 
 #### Scenario: Provider changes
 - **WHEN** another provider upgrades the active minor
@@ -29,7 +29,7 @@ KeepThat SHALL bundle verified LibThatThat minor 5, show current library version
 - **THEN** the window closes or the saved position remains unchanged
 
 ### Requirement: Standalone Ace3 settings
-KeepThat SHALL open the seven registered pages in a shared settings window with live scope and independent category cards without changing saved values during rendering.
+KeepThat SHALL open the seven registered pages and provider subpages in a shared settings window with live scope and independent category cards without changing saved values during rendering.
 
 #### Scenario: Category edit
 - **WHEN** a player selects either card
@@ -40,7 +40,7 @@ KeepThat SHALL open the seven registered pages in a shared settings window with 
 - **THEN** Materials uses the current profession and item groups and retains compatible search and selection state
 
 #### Scenario: Original dialog
-- **WHEN** a deep link requires global selection or the shared renderer is unavailable
+- **WHEN** the shared renderer is unavailable or fails
 - **THEN** only the original dialog opens with the requested destination
 
 #### Scenario: Keep decision
