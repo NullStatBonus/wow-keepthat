@@ -130,8 +130,7 @@ sections:
     - Only what is still needed
     action:
       kind: manual
-      text:
-      - On Materials, export the Tailoring leveling materials.
+      text: On Materials, export the Tailoring leveling materials.
     expect:
     - 'Auctionator''s Shopping tab has a list named KeepThat: Tailoring Leveling.'
     - The list includes a direct ingredient you still need.
@@ -206,8 +205,7 @@ sections:
     title: Cost in the tooltip
     action:
       kind: manual
-      text:
-      - Hold Shift over a direct Tailoring purchase that you still need.
+      text: Hold Shift over a direct Tailoring purchase that you still need.
     expect:
     - Stock comes first.
     - A cost appears only for a known shortage with a recent price.
