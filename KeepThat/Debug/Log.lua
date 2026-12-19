@@ -27,7 +27,9 @@ function Log.Writer()
     if constructor ~= lib.NewLogger then
         writer = lib.NewLogger({
             addon = "KeepThat", entries = store, limit = Log.MAX,
-            debug = recording, recording = recording, onError = failure,
+            debug = recording, recording = recording,
+            -- FAILED belongs to the persisted evidence, not the session failure reason.
+            onError = function(area, text) failure(area, (text:gsub("^FAILED: ", ""))) end,
             setDebug = function(on) ns.addon.db.profile.debug = on end,
             onChange = function(action) if action == "clear" then Log.failures = {} end end,
         })
@@ -57,7 +59,7 @@ function Log.Failure(area, message)
     local log = Log.Writer()
     if log then
         local text = tostring(message):gsub("%c", " ")
-        return log.Error(area, text:find("%S") and text or "unknown")
+        return log.Error(area, "FAILED: " .. text)
     end
     failure(area, message)
     Log.Record(area, "FAILED: " .. tostring(message))

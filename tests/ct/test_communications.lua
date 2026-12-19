@@ -116,3 +116,15 @@ ct.test("status tracks both category controls without changing the Materials sea
     ctx.eq(ns.Presentation.Scope(),"Shared settings")
     ctx.eq(#ctx.sent(),0)
 end)
+
+ct.test("shared errors retain the existing plan failure marker exactly once",function(ctx)
+    local log=ctx.ns.Log
+    local lines=ctx.ns.addon.db.global.log
+    ctx.ns.addon.db.profile.debug=true
+    local before=#log.failures
+    log.Failure("testsettings","swap: test failure")
+    ctx.ok(lines[#lines]:find("[ERROR] [testsettings] FAILED: swap: test failure",1,true),"plan marker")
+    ctx.eq(#log.failures,before+1)
+    ctx.eq(log.failures[#log.failures].message,"swap: test failure")
+    ctx.ok(not log.SupportReport():find("swap: test failure",1,true))
+end)

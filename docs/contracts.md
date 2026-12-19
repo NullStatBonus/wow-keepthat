@@ -8,7 +8,7 @@ LibThatThat 1.0.12 renders Home cards from registered Ace toggles. KeepThat does
 
 Both `/kt` and `/keepthat` use one local FormatChatLine dispatch. Bare status gives scope, both categories, stock and directions. The previous full list is available with `status all`. Only `status stock` includes local names. No plan parses the bare reply.
 
-NewLogger appends `HH:MM:SS [KeepThat] [DEBUG] [area] message` to KeepThatDB.global.log when the active profile records. Errors use ERROR. The last 300 strings survive reload, including prior unprefixed strings. Server session time remains numeric in the login message. CheckThat matches new records with anchored patterns. The failure callback also runs with recording off. Confirmation expires on profile changes.
+NewLogger appends `HH:MM:SS [KeepThat] [DEBUG] [area] message` to KeepThatDB.global.log when the active profile records. Errors use `[ERROR] [area] FAILED: message` so the existing failure checks still match. The session reason excludes the marker. The last 300 strings survive reload, including prior unprefixed strings. Server session time remains numeric in the login message. CheckThat matches new records with anchored patterns. The failure callback also runs with recording off. Confirmation expires on profile changes.
 
 Log.Report is private. Both public windows receive only SupportReport. It allows version, client, build, scope category, test and recording flags, selected toggles, source counts, integration states, the last failure category and library metadata. Untracked freshness is unknown. The copy excludes history, run IDs, names, arbitrary settings and raw errors. Probe is separate.
 
