@@ -17,7 +17,7 @@ local function logTinted(slots, buyback, page)
     for _, slot in ipairs(slots) do
         if type(slot[2]) == "number" then
             m = m + 1
-            if A.TextureShown(ns.Overlay.TextureFor(slot[1])) then n = n + 1 end
+            if ns.Overlay.Visible(slot[1]) then n = n + 1 end
         end
     end
     local where = buyback and "buyback" or ("page " .. (page or 1))

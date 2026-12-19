@@ -85,6 +85,24 @@ end
 function P.Status(topic)
     local out = { P.Scope() }
     local p = P.Profile()
+    if not topic or topic == "" then
+        local function flag(on) return on and L["on"] or L["off"] end
+        out[1] = L["%s · Endgame %s · Leveling %s"]:format(out[1], flag(p.endgame), flag(p.leveling))
+        local ok, st = pcall(function() return ns.StockRecorder.State() end)
+        if not ok or type(st) ~= "table" or not st.missing or not st.unavailable or not st.characters then
+            out[2] = L["Stock is not known yet."]
+        elseif st.unavailable.bank or st.unavailable.mail then
+            out[2] = L["Stock is incomplete. A source is unavailable."]
+        elseif #st.missing > 0 then
+            out[2] = L["Stock is incomplete. Visit the bank or mailbox."]
+        elseif st.characters == 1 then
+            out[2] = L["Stock counted for 1 character."]
+        else
+            out[2] = L["Stock counted for %d characters."]:format(st.characters)
+        end
+        out[3] = L["Use /kt status all for settings or /kt status stock for character details."]
+        return out
+    end
     if topic == "diagnostics" then
         out[2] = p.debug and L["Debug recording is on."] or L["Debug recording is off."]
         out[3] = L["Recorded lines: %d"]:format(#(ns.addon.db.global.log or {}))

@@ -10,18 +10,19 @@ local window, copy
 
 function Export.Show(title, text, kind)
     local AceGUI = LibStub("AceGUI-3.0")
-    local hint = L["Press Ctrl+A to select everything, then Ctrl+C to copy."]
+    kind = kind or "export"
+    local hint = kind=="quick" and L["Press Ctrl+C to copy."] or L["Press Ctrl+A to select everything, then Ctrl+C to copy."]
     if window then
         local old = window
         window = nil
         AceGUI:Release(old)
     end
     if copy then pcall(copy.Close); copy = nil end
-    if kind == "diagnostics" and ns.Libraries then
+    if ns.Libraries then
         copy = ns.Libraries.Call("NewCopyWindow", AceGUI)
         if type(copy) == "table" then
             local ok, shown = pcall(copy.Show, kind, title, text, hint)
-            if ok and shown then return end
+            if ok and shown then return true end
             pcall(copy.Close)
         end
         copy = nil

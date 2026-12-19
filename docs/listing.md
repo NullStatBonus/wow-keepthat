@@ -55,7 +55,7 @@ Leveling starts off. Turn on **Leveling materials** on Home to see those marks. 
 
 1. **Install and hover any material** to see endgame tags right away. Hold **Shift** for recipes, quantities, and your alt stock.
 2. **Type `/kt`** if you are leveling professions or clearing bags often:
-   - Use **Profiles** to choose shared, character or named settings.
+   - Open **Profiles** to switch between Default, character and named settings.
    - Turn on **Leveling materials** to mark 1–300 guide materials.
    - Turn on **Icon tint** to highlight keepers right in your bags, bank, and vendor buyback tab.
 
@@ -70,7 +70,7 @@ Leveling starts off. Turn on **Leveling materials** on Home to see those marks. 
 - **Stock across characters:** Hold Shift for the combined count and each character’s share. A plus sign means the count is incomplete.
 - **SellThat support** lets SellThat check which whole stacks KeepThat marks before a vendor sale on either client.
 - **Icon tint (off by default):** Lightly tints marked items in your bags, bank, and merchant window—including the **buyback tab**, so you can catch a valuable mat you sold by mistake.
-- **Settings:** See which profile you are editing. Choose endgame and leveling materials separately and use the color key to browse them.
+- **Settings:** Preview loot alerts and sounds. See which profile you are editing. Choose endgame and leveling materials separately and use the color key to browse them.
 - **Loot toast (off by default):** A compact pop-up with a category stripe when you loot a marked material, showing the item icon, count, and whether it's for endgame or leveling. Plays a customizable game sound (auction house opening by default, or None). Choose a background color and adjust background, text and icon opacity separately, scale it, preview it, and drag it anywhere on your screen before locking it in place.
 - **Your choice, item by item:** Browse materials in Tree, compare shortages in Ledger or inspect icons in Gallery, turn any item on or off, search by name (or `/kt find <name>`), and copy Wowhead links with one click.
 
@@ -96,7 +96,7 @@ If any optional addon is missing or changes, KeepThat turns off only that integr
 
 **Documentation:** [Settings & Setup](https://github.com/NullStatBonus/wow-keepthat/blob/main/docs/settings.md) · [Commands](https://github.com/NullStatBonus/wow-keepthat/blob/main/docs/commands.md) · [FAQ & Troubleshooting](https://github.com/NullStatBonus/wow-keepthat/blob/main/docs/faq.md)
 
-**Problems?** Type `/kt debug on`, repeat what went wrong, then type `/kt log`. Copy the report and send it with your client (Classic Era or Forever).
+**Problems?** Type `/kt debug on`, repeat what went wrong, then type `/kt log`. Review the summary before you copy it. Names and log lines stay local. Use `/kt status stock` to see which characters need a bank or mailbox visit.
 
 Free and open source (MIT). The Ace3 libraries in the addon keep their own license.
 

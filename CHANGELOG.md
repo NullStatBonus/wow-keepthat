@@ -3,9 +3,15 @@
 ## 1.0.0
 
 - New: **KeepThat marks more WoW Forever materials**, including Death Lotus and Fel Leather.
+- Changed: `/kt status` shows a summary. Use `/kt status all` for the full list.
+- Changed: The support report excludes names and recorded lines.
+- Changed: **Profiles** now includes the shortcut to switch between Default and character settings.
+- Changed: Preview colors before you save them.
 - Changed: Hold Shift to see stock first and recipe details below it.
 - Changed: Materials opens a profession you know when possible.
 - Changed: Classic Era shows one notice for unavailable integrations.
+- Fixed: **Appearance** could open a second settings window. You can now retry a page in the same window.
+- Fixed: CheckThat could miss failures when KeepThat switched test settings.
 - Fixed: Shopping lists previously included both crafted materials and the ingredients to make them.
 - Fixed: Incomplete stock counts could show a purchase quantity and cost that were too high.
 - Fixed: Some leveling guides counted recipes that could no longer increase your skill.

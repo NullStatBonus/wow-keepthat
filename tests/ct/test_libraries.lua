@@ -3,29 +3,32 @@ local ct = ...
 
 ct.test("the settings card toggles and About rereads active library versions", function(ctx)
     local ns = ctx.ns
-    local gui = LibStub("AceGUI-3.0")
-    local home = ns.Options.Home(1).args
-    ctx.eq(home.endgame.dialogControl, "KeepThatChoice")
-    local card = gui:Create(home.endgame.dialogControl)
-    card:SetLabel(string.rep("Lange Bezeichnung ", 4))
-    card:SetDescription(string.rep("Beschreibung ", 5))
-    card:SetWidth(300)
-    card:SetValue(true)
-    card.frame:GetScript("OnMouseUp")(card.frame)
-    ctx.eq(card:GetValue(), false, "mouse release toggles the card")
-    gui:Release(card)
-
-    local about = ns.Options.About(6).args
+    ctx.eq(ns.Options.Home(1).args.endgame.dialogControl, nil)
+    ctx.eq(LibStub("AceGUI-3.0"):GetWidgetVersion("KeepThatChoice"), nil)
+    local lib=LibStub("LibThatThat-1.0")
+    local make,about=lib.NewAbout
+    lib.NewAbout=function(...)
+        about=make(...)
+        return about
+    end
+    ns.Options.Open("about")
+    lib.NewAbout=make
+    ctx.ok(about,tostring(ns.Options.fallbackReason))
+    ctx.eq(about.detail:IsShown(),false)
+    about.toggle:Click()
+    ctx.ok(about.detail:IsShown())
     local report = ns.Log.Report()
-    ctx.eq(#ns.LibThatThatPins, 12)
+    ctx.eq(#ns.LibThatThatPins, 13)
     for i, pin in ipairs(ns.LibThatThatPins) do
         local active, status = ns.Libraries.Row(pin)
         ctx.eq(active, pin.minor, pin.major)
         ctx.eq(status, "matching")
-        ctx.ok(about["library" .. i].name():find(pin.major, 1, true))
+        ctx.ok((about.title:GetText()..about.detail:GetText()):find(pin.major, 1, true))
         ctx.ok(report:find(pin.sha256, 1, true))
     end
-    LibStub:NewLibrary("LibThatThat-1.0", 7)
-    ctx.ok(about.library1.name():find("active 7", 1, true))
-    ctx.ok(ns.Log.Report():find("active=7 status=newer", 1, true))
+    LibStub:NewLibrary("LibThatThat-1.0", 13)
+    ns.Options.Open("home")
+    ns.Options.Open("about")
+    ctx.ok(about.title:GetText():find("active 13", 1, true))
+    ctx.ok(ns.Log.Report():find("active=13 status=newer", 1, true))
 end)

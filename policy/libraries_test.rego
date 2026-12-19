@@ -10,7 +10,7 @@ test_reject_drift if {
     every bad in [
         {"package": "different", "runtime": expected},
         {"package": package_hash},
-        {"package": package_hash, "runtime": [replace(expected[0], "active=8 ", ""), expected[1], expected[2], expected[3], expected[4]]},
+        {"package": package_hash, "runtime": [replace(expected[0], "active=13 ", ""), expected[1], expected[2], expected[3], expected[4]]},
         {"package": package_hash, "runtime": [expected[1], expected[1], expected[2], expected[3], expected[4]]},
     ] {
         count(deny) == 1 with input as bad

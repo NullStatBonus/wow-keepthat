@@ -153,15 +153,23 @@ A leveling page SHALL show how many are still to get: the count still needed min
 - **THEN** three sample toasts appear and fade without enabling real toasts or consuming session deduplication
 
 ### Requirement: Debug report
-`/kt debug on` SHALL start recording diagnostics and `/kt log` SHALL show a copyable report that lists every setting, the detected integrations and their state, and recorded failures.
+`/kt debug on` SHALL start recording diagnostics and `/kt log` SHALL show a copyable report with the client, version, build, scope category, test and recording state, relevant switches, stock coverage, integration states, last failure category and library versions. The report SHALL exclude identities, custom profile names, run IDs, arbitrary settings, raw errors and log history.
 
 #### Scenario: Report after an integration failure
 - **WHEN** an integration was disabled after a failure and the player types `/kt log`
-- **THEN** the report names that integration and the reason it was disabled
+- **THEN** the report names that integration and gives a safe failure category
 
 #### Scenario: Report with CheckThat loaded
 - **WHEN** CheckThat is loaded and the player types `/kt log`
 - **THEN** the report lists the CheckThat integration and its state with the other integrations
+
+#### Scenario: Same summary on either copy path
+- **WHEN** diagnostics contain names, old log entries and private fields
+- **THEN** Settings and both slash aliases present identical reviewed text on either renderer and leave the originals unchanged
+
+#### Scenario: Bank and mailbox coverage
+- **WHEN** a bank or mailbox is missing or unavailable
+- **THEN** the report separates each source and its availability from measured zero, and local stock status keeps character details
 
 ### Requirement: Settings saved per account with profiles
 Settings SHALL be saved for the whole account by default, with the option to use a per-character profile. A character's profile choice SHALL survive a change in how the settings library names characters (WoW Forever drops the realm and adds the surname): the choice saved under the earlier name SHALL apply once, and SHALL NOT replace a choice already made under the new name.

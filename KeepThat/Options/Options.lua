@@ -72,55 +72,6 @@ local function introduction(group, heading, purpose)
     gap(group, "introGap")
 end
 
--- Use a separate pool so a decorated checkbox never leaks to another addon.
-local card
-local function registerCard()
-    local gui = LibStub("AceGUI-3.0", true)
-    local checkbox = gui and gui.WidgetRegistry and gui.WidgetRegistry.CheckBox
-    if type(checkbox) ~= "function" or not gui.RegisterWidgetType then return end
-    local name = "KeepThatChoice"
-    gui:RegisterWidgetType(name, function()
-        local w = checkbox()
-        w.type = name
-        local fill = w.frame:CreateTexture(nil, "BACKGROUND")
-        fill:SetPoint("TOPLEFT", 0, -4)
-        fill:SetPoint("BOTTOMRIGHT", 0, 4)
-        fill:SetColorTexture(0.12, 0.12, 0.13, 1)
-        local edge = w.frame:CreateTexture(nil, "BORDER")
-        edge:SetPoint("TOPLEFT", fill, "TOPLEFT")
-        edge:SetPoint("BOTTOMLEFT", fill, "BOTTOMLEFT")
-        edge:SetWidth(3)
-        w.checkbg:ClearAllPoints()
-        w.checkbg:SetPoint("TOPLEFT", 8, -12)
-        -- The stock mouse handlers realign a single-line label. Restore wrapping on release.
-        local mouseUp = w.frame:GetScript("OnMouseUp")
-        w.frame:SetScript("OnMouseUp", function(frame, ...)
-            mouseUp(frame, ...)
-            if frame:IsShown() then w:OnWidthSet(frame:GetWidth()) end
-        end)
-        local value = w.SetValue
-        function w:SetValue(on)
-            value(self, on)
-            if on then edge:SetColorTexture(0.92, 0.72, 0.32, 1)
-            else edge:SetColorTexture(0.32, 0.32, 0.34, 1) end
-        end
-        function w:OnWidthSet(width)
-            if not self.desc or not self.desc:GetText() or not width then return end
-            self.text:ClearAllPoints()
-            self.text:SetPoint("TOPLEFT", self.checkbg, "TOPRIGHT", 4, -4)
-            self.text:SetWidth(math.max(1, width - 52))
-            self.text:SetWordWrap(true)
-            self.text:SetHeight(0)
-            self.desc:SetWidth(math.max(1, width - 52))
-            self.desc:ClearAllPoints()
-            self.desc:SetPoint("TOPLEFT", self.text, "BOTTOMLEFT", 0, -4)
-            self:SetHeight(math.max(64, 36 + self.text:GetStringHeight() + self.desc:GetStringHeight()))
-        end
-        return w
-    end, 1)
-    card = name
-end
-
 local function profileToggle(group, key, name, desc, publicKey)
     publicKey = publicKey or key
     return add(group, key, {
@@ -164,7 +115,7 @@ function Options.Home(order)
     profileToggle(g, "leveling", L["Leveling materials"], L["Mark materials you need to level your professions."])
     for _, key in ipairs({ "endgame", "leveling" }) do
         local choice = g.args[key]
-        choice.dialogControl, choice.descStyle = card, "inline"
+        choice.descStyle = "inline"
         choice.desc = grey(choice.desc)
     end
     gap(g, "g1")
@@ -314,20 +265,8 @@ end
 -- Session-only filters; keep metadata outside AceConfig option tables.
 local searches = {}
 
--- The "Clear search" button next to Close in the standalone settings window, shown while searching.
-function Options.UpdateFooter()
-    local dialog = LibStub("AceConfigDialog-3.0")
-    local widget = dialog.OpenFrames and dialog.OpenFrames[APP]
-    if ns.Adapter.StyleSettings then pcall(ns.Adapter.StyleSettings, widget) end
-    local active = searches.all ~= nil and searches.all ~= ""
-    if ns.Adapter.FooterButton then
-        ns.Adapter.FooterButton(widget, L["Clear search"], function() Options.ClearSearch() end, active)
-    end
-end
-
 function Options.NotifyChange()
     LibStub("AceConfigRegistry-3.0"):NotifyChange(APP)
-    if Options.UpdateFooter then pcall(Options.UpdateFooter) end
 end
 
 local function clearSearch() searches.all = ""; Options.NotifyChange() end
@@ -1062,10 +1001,11 @@ end
 
 local function navigateCollection(query, result, found)
     local w = Options.window
-    if not (w and Options.collectionPage and ns.Libraries.Has("NewCollectionPage","NewCollectionBrowser")) then return end
+    if not w then return Options.Open("materials") end
     local ok, opened = pcall(function()
         Options.Open("materials")
         local browser = w.collection
+        if w.status then return true end
         if not sharedOpen() or not browser then return false end
         if browser.filter ~= 0 then browser.Filter(0) end
         browser.SetQuery(query or "")
@@ -1086,6 +1026,7 @@ local function navigateCollection(query, result, found)
         if browser.mode == "ledger" then browser.Inspect() end
         return true
     end)
+    if not ok then ns.Log.Failure("options",opened) end
     return ok and opened
 end
 
@@ -1110,41 +1051,14 @@ function Options.Find(query)
     return found
 end
 
--- /kt find with several matches: Materials filtered to the query, with only the professions that
--- have a visible match expanded (in the tree's open-node table, see CollapseMaterials).
 function Options.OpenSearch(query, found)
-    if navigateCollection(query,nil,found) then return end
-    Options.Close()
-    searches.all = query or ""
-    Options.NotifyChange()
-    local dialog = LibStub("AceConfigDialog-3.0")
-    Options.CollapseMaterials(dialog)
-    local app = dialog.Status and dialog.Status[APP]
-    local tree = type(app) == "table" and type(app.status) == "table" and app.status.groups
-    if type(tree) == "table" then
-        tree.groups = type(tree.groups) == "table" and tree.groups or {}
-        for _, r in ipairs(found or {}) do
-            if r.visible ~= false and r.profession then tree.groups["materials\001" .. r.profession] = true end
-        end
-    end
-    dialog:Open(APP)
-    dialog:SelectGroup(APP, "materials")
-    pcall(Options.UpdateFooter)
+    return navigateCollection(query,nil,found)
 end
 
 function Options.OpenMaterial(result)
-    if navigateCollection("",result) then return end
-    Options.Close()
-    searches.all = ""
-    Options.NotifyChange()
-    local dialog = LibStub("AceConfigDialog-3.0")
-    Options.CollapseMaterials(dialog)
-    dialog:Open(APP)
-    dialog:SelectGroup(APP, "materials", result.profession, "i" .. result.itemID)
-    pcall(Options.UpdateFooter)
+    return navigateCollection("",result)
 end
 
--- One page per category (Endgame, Leveling), then profession, then material: three levels deep.
 -- One Materials page: profession, then material, following the Home checkboxes.
 function Options.Materials(order)
     local g = page(L["Materials"], order)
@@ -1309,7 +1223,6 @@ function Options.SetCharacterProfile(on)
     if not d then return end
     if ns.Toast then ns.Toast.CancelMove() end
     d:SetProfile(on and d.keys.char or "Default")
-    changed()
 end
 
 -- AceDBOptions shares its definitions across addons. Wrap only our own controls.
@@ -1323,7 +1236,7 @@ function Options.Profiles(order)
     if aceProfiles then return aceProfiles end
     local source = ns.Libraries and ns.Libraries.Call and ns.Libraries.Call("ProfileOptions", db())
     if type(source) == "table" and source.handler and source.args and source.args.new
-        and source.args.choose and source.args.copyfrom and source.args.reset then
+        and source.args.choose and source.args.copyfrom and source.args.reset and source.args.delete then
         local args, handler = g.args, source.handler
         local reserved = ns.TestSettings.PROFILE
         g.handler = setmetatable({}, { __index = handler })
@@ -1332,6 +1245,15 @@ function Options.Profiles(order)
             values[reserved] = nil
             return values
         end
+        for _,method in ipairs({"SetProfile","CopyProfile","DeleteProfile"}) do
+            g.handler[method] = function(self,info,value)
+                if testing() or value==reserved then return end
+                return handler[method](self,info,value)
+            end
+        end
+        add(g,"switchScope",{type="execute",name=L["Switch profile"],width="full",
+            desc=L["Switch between Default and this character without copying settings."],
+            func=function() Options.SwitchScope() end})
         for id, option in pairs(source.args) do
             local copy = {}
             for key, value in pairs(option) do copy[key] = value end
@@ -1348,16 +1270,7 @@ function Options.Profiles(order)
         aceProfiles = g
         return g
     end
-    -- The original switch remains usable if the shared profile helper is absent.
-    add(g, "charProfile", {
-        type = "toggle", width = "full", name = L["Use separate settings for this character"],
-        dialogControl = card, descStyle = "inline",
-        desc = grey(L["Select separate settings to use this character’s profile. Clear the checkbox to use shared settings. Both profiles keep their saved values."]),
-        confirm = true, confirmText = L["Switch settings scope? Existing settings in both scopes are retained; no settings are copied."],
-        disabled = testing,
-        get = Options.CharacterProfileOn,
-        set = function(_, value) Options.SetCharacterProfile(value) end,
-    })
+    text(g,"unavailable",L["Profile management requires AceDBOptions-3.0. Check the installed libraries and reload."])
     return g
 end
 
@@ -1367,18 +1280,18 @@ function Options.Advanced(order)
     add(g, "debug", {
         type = "toggle", width = "full", name = L["Record debug information"],
         get = function() return profile().debug end,
-        set = function(_, value) profile().debug = value and true or false; changed() end,
+        set = function(_, value) ns.Log.SetDebug(value == true); changed() end,
     })
     note(g, "debugHelp", grey(L["Turn recording on. Repeat the problem. Open the report. Press Ctrl+A, then Ctrl+C to copy it. Turn recording off."]))
     add(g,"clear",{type="execute",name=L["Clear log"],
         disabled=function() return #db().global.log==0 and #ns.Log.failures==0 end,
         func=function()
-            ns.Adapter.ConfirmClearLog(function() ns.Log.Clear(); Options.NotifyChange() end)
+            ns.Log.ConfirmClear(Options.NotifyChange)
         end})
     note(g, "clearHelp", grey(L["Use /kt log clear to clear diagnostics after confirmation. Settings and material choices stay the same."]))
     add(g, "report", {
         type = "execute", width = 1.5, name = L["Show debug report"],
-        func = function() ns.Export.Show(L["KeepThat debug report"], ns.Log.Report(), "diagnostics") end,
+        func = function() ns.Export.Show(L["KeepThat debug report"], ns.Log.SupportReport(), "diagnostics") end,
     })
     return g
 end
@@ -1387,28 +1300,11 @@ end
 
 -- About: the name large, the version small and grey, one sentence, then the commands (neutral) with grey
 -- explanations, each on its own line.
-local expanded = false
-local function libraryLabel(pin)
-    local active, status = ns.Libraries.Row(pin)
-    local labels = { matching = L["matching"], missing = L["missing"], older = L["older"], newer = L["newer"] }
-    return L["%s  ·  embedded %s  ·  active %s (%s)\nEmbedded source %s  ·  Active source unknown"]:format(
-        pin.major, pin.minor, active or L["unknown"], labels[status], pin.revision and pin.revision:sub(1, 12) or L["unknown"])
-end
-
 function Options.About(order)
     local g = page(L["About"], order)
     add(g, "title", { type = "description", fontSize = "large", width = "full", name = L["KeepThat"], hidden = sharedOpen })
     scope(g)
     note(g, "version", grey(L["Version %s"]:format(tostring(ns.version))))
-    for i, pin in ipairs(ns.LibThatThatPins or {}) do
-        if i == 2 then
-            add(g, "libraries", { type = "toggle", width = "full", name = L["Library versions"],
-                get = function() return expanded end,
-                set = function(_, value) expanded = value; Options.NotifyChange() end })
-        end
-        text(g, "library" .. i, function() return libraryLabel(pin) end,
-            function() return i > 1 and not expanded end)
-    end
     gap(g, "g0")
     text(g, "what", L["Marks the materials worth keeping, so you do not sell what you will need later."])
     gap(g, "g1")
@@ -1432,6 +1328,32 @@ function Options.About(order)
     return g
 end
 
+-- NewFeaturePage owns NewAbout sizing and requests another layout on expansion.
+local function aboutPage()
+    local render,commands,help
+    return function(body,width,view)
+        if not render then
+            local args=Options.Tree().args.about.args
+            local lines={}
+            for _,key in ipairs({"cmd_kt","cmd_find","cmd_demo","cmd_debug","cmd_log",
+                "h_help","helpAppearance","helpDomain","helpDiagnostics","commandHelp"}) do
+                lines[#lines+1]=args[key].name
+            end
+            commands=assert(ns.Libraries.Call("NewStatus",body))
+            help=table.concat(lines,"\n")
+            render=assert(ns.Libraries.Call("NewFeaturePage",{
+                {id="home",title=args.version.name,description=args.what.name},
+            },ns.LibThatThatPins,{
+                libraries=L["Library versions"],embedded=L["embedded"],active=L["active"],
+                missing=L["missing"],older=L["older"],newer=L["newer"],matching=L["matching"],
+            }))
+        end
+        local y=render(body,width,view)+8
+        commands.frame:SetPoint("TOPLEFT",0,-y)
+        return y+commands.Render(width,"info",L["Commands"],help)
+    end
+end
+
 ---- Registration ---------------------------------------------------------------------------------
 
 function Options.Build()
@@ -1443,20 +1365,6 @@ function Options.Build()
             advanced = Options.Advanced(5), profiles = Options.Profiles(6), about = Options.About(7),
         },
     }
-end
-
--- AceConfigDialog keeps which tree nodes are open for the whole session, so a profession opened
--- once stays open. The tree's status table is Status[app].status.groups, and its expanded nodes are
--- that table's .groups (AceConfigDialog:SelectGroup). Close every profession under Materials so the
--- list starts collapsed; Materials itself and other pages keep their state.
-function Options.CollapseMaterials(dialog)
-    local app = dialog and dialog.Status and dialog.Status[APP]
-    local tree = type(app) == "table" and type(app.status) == "table" and app.status.groups
-    local open = type(tree) == "table" and tree.groups
-    if type(open) ~= "table" then return end
-    for key in pairs(open) do
-        if type(key) == "string" and key:find("^materials\001") then open[key] = nil end
-    end
 end
 
 -- The Materials entry in the game's Settings window: a launcher, not the tree. Leaving the full
@@ -1481,42 +1389,20 @@ function Options.MaterialsLauncher()
     return launcher("materials", L["Materials"])
 end
 
-function Options.IsOpen()
-    if sharedOpen() then return true end
-    local dialog = LibStub("AceConfigDialog-3.0")
-    local widget = dialog.OpenFrames and dialog.OpenFrames[APP]
-    return widget and widget.frame and widget.frame:IsShown() == true or false
-end
-
-local function closeOriginal()
-    local dialog = LibStub("AceConfigDialog-3.0")
-    -- Dialog:Close defers until the next frame and could close a new deep link.
-    local widget = dialog.OpenFrames and dialog.OpenFrames[APP]
-    if widget then widget:Hide() end
-end
+Options.IsOpen = sharedOpen
 
 function Options.Close()
     if Options.window then Options.window.Close() end
-    closeOriginal()
-end
-
-local function originalOpen(id, reason)
-    Options.fallbackReason = reason
-    if id:match("^integrations/") then id = "integrations" end
-    local dialog = LibStub("AceConfigDialog-3.0")
-    Options.CollapseMaterials(dialog)
-    dialog:Open(APP)
-    dialog:SelectGroup(APP, id)
-    pcall(Options.UpdateFooter)
 end
 
 function Options.Open(pageName)
     local id = pageName or "home"
     if id:match("^integrations/") and not ns.Presentation.pages[id] then id = "integrations" end
-    if Options.window and Options.window.id == "appearance" and id ~= "appearance" and ns.Toast then ns.Toast.CancelMove() end
-    closeOriginal()
-    -- The controller dispatches its own fallback on render errors.
-    if Options.window then Options.window.Open(id) else originalOpen(id) end
+    if not Options.window then
+        ns.addon:Print(L["KeepThat settings are unavailable. Check the installed libraries and reload."])
+        return false
+    end
+    Options.window.Open(id)
     if ns.Log then ns.Log.Record("options", "opened " .. id) end
 end
 
@@ -1539,14 +1425,19 @@ local function providerPages(pages)
     end
 end
 
--- The header action switches only between Default and this character.
+-- The Profiles shortcut switches only between Default and this character.
 -- AceDBOptions keeps its own confirmations for named profiles and copies.
 function Options.SwitchScope()
     if testing() then return end
     local window = Options.window
+    if not window then return end
     local dialog = window.scopeDialog or ns.Libraries.Call("NewConfirmation",window.frame)
-    if not dialog then return Options.Open("profiles") end
+    if not dialog then
+        ns.addon:Print(L["Confirmation is unavailable. Select a profile from the list instead."])
+        return
+    end
     window.scopeDialog = dialog
+    window.OnLeave(dialog.Close,"scope")
     local owner, character = profile(), not Options.CharacterProfileOn()
     local function ready()
         return not testing() and sharedOpen() and owner == profile(), L["Profile changed. Cancel and try again."]
@@ -1562,7 +1453,12 @@ function Options.SwitchScope()
 end
 
 local function sharedWindow(pages)
-    if not ns.Libraries or not ns.Libraries.Call then return end
+    if not ns.LTTProvider then return end
+    local provider,why=ns.LTTProvider(11,"NewSettingsWindow")
+    if not provider then
+        ns.Log.Failure("options","LibThatThat-1.0: "..tostring(why))
+        return
+    end
     local choices = Options.Home(1).args
     local cards = {}
     for _, id in ipairs({ "endgame", "leveling" }) do
@@ -1571,25 +1467,31 @@ local function sharedWindow(pages)
     end
     pages[1].cards = cards
     Options.collectionPage = collectionPage()
-    pages[2].render = Options.collectionPage
+    pages[2].render = function(...)
+        if not Options.collectionPage then Options.collectionPage = assert(collectionPage(),"collection unavailable") end
+        return Options.collectionPage(...)
+    end
     if Options.AppearancePage then pages[4].render = Options.AppearancePage() end
     providerPages(pages)
-    local window = ns.Libraries.Call("NewSettingsWindow", {
+    local window, reason = ns.Libraries.Call("NewSettingsWindow", {
         app = APP, title = L["KeepThat"], icon = "Interface\\AddOns\\KeepThat\\Media\\icon.tga",
         rgb = { 0, 0, 0 }, pages = pages,
         scope = function()
-            if testing() or Options.CharacterProfileOn() or db():GetCurrentProfile() == "Default" then return ns.Presentation.Scope() end
+            if testing() then return ns.Presentation.Scope() end
             return L["Profile: %s"]:format(db():GetCurrentProfile())
         end,
-        -- Minor 6 exposes two optional header slots. Use the ordinary
-        -- action slot without enabling the guide or changing Ace dispatch.
-        undo = ns.Libraries.Has and ns.Libraries.Has("NewConfirmation","NewStatus") and {
-            title=L["Switch profile"], enabled=function() return not testing() end, run=Options.SwitchScope,
-        } or nil,
-        fallback = originalOpen,
+        recovery = {
+            message=function(_,title) return L["Could not load %s. Try again or select another page."]:format(title) end,
+            retry=L["Retry"],
+            report=function(id,phase,reason)
+                Options.fallbackReason = id.." "..phase.." "..tostring(reason)
+                ns.Log.Failure("options",Options.fallbackReason)
+            end,
+        },
     })
     if type(window) == "table" and type(window.frame) == "table" and type(window.frame.IsShown) == "function"
         and type(window.Open) == "function" and type(window.Close) == "function" then return window end
+    ns.Log.Failure("options",reason or "settings unavailable")
 end
 
 -- A TreeGroup fills its pane. Keep the search form in a scrolling first node
@@ -1643,7 +1545,6 @@ function Options.Tree()
 end
 
 ns.Start(function(addon)
-    pcall(registerCard)
     local registry = LibStub("AceConfigRegistry-3.0")
     registry:RegisterOptionsTable(APP, Options.Tree)
     local pages = {
@@ -1652,8 +1553,8 @@ ns.Start(function(addon)
         { id = "integrations", title = L["Integrations"], help = L["Connect your other addons"] },
         { id = "appearance", title = L["Appearance"], group = L["Display"], help = L["Make recommendations easy to read"] },
         { id = "advanced", title = L["Advanced"], group = L["Addon"], help = L["Troubleshooting"] },
-        { id = "profiles", title = L["Profiles"], help = L["Manage saved settings"] },
-        { id = "about", title = L["About"], help = L["Library versions and commands"] },
+        { id = "profiles", path={"profiles"}, title = L["Profiles"], help = L["Manage saved settings"] },
+        { id = "about", render=aboutPage(), title = L["About"], help = L["Library versions and commands"] },
     }
     local launchers = {unpack(pages)}
     local function updateMaterials()
@@ -1670,17 +1571,10 @@ ns.Start(function(addon)
         end)
     end
     Options.window = sharedWindow(pages)
-    if Options.window and Options.window.frame.HookScript then
-        Options.window.frame:HookScript("OnHide",function()
-            if Options.window.scopeDialog then Options.window.scopeDialog.Close() end
-            if ns.Toast and ns.Toast.move then ns.Toast.CancelMove() end
-        end)
-    end
-    if Options.window and ns.Adapter.SettingsCloseButton then ns.Adapter.SettingsCloseButton(Options.window) end
     local dialog = LibStub("AceConfigDialog-3.0")
-    dialog:SetDefaultSize(APP, 720, 560)
     -- A profile switch (or reset) changes every setting at once.
     local function refresh()
+        ns.Log.CancelClear()
         if ns.Toast then ns.Toast.CancelMove() end
         ns.Presentation.Migrate(addon.db.profile)
         ns.Presentation.Refresh()

@@ -188,18 +188,18 @@ ct.test("Appearance uses independent layers, silent samples and a single move se
     ctx.eq(p.toastIconOpacity,0.3)
     ctx.eq(p.toastTextOpacity,0.8)
     local before=p.toastPosition
-    ed.move:Click()
+    page.form.rows[5].buttons[2]:Click()
     ctx.ok(ns.Toast.move)
     ns.Toast.CancelMove()
     ctx.eq(ns.Toast.move,nil)
     ctx.eq(p.toastPosition,before)
-    ed.move:Click()
-    ed.done:Click()
+    page.form.rows[5].buttons[2]:Click()
+    page.form.rows[6].buttons[2]:Click()
     ctx.eq(ns.Toast.move,nil)
-    ed.reset:Click()
+    page.form.rows[5].buttons[1]:Click()
     ctx.eq(p.toastScale,1.9)
     ctx.eq(p.toastIconOpacity,0.3)
-    ed.move:Click()
+    page.form.rows[5].buttons[2]:Click()
     w.Close()
     ctx.eq(ns.Toast.move,nil)
 end)
@@ -252,15 +252,16 @@ ct.test("compact navigation, Escape and a failed render use one opener", functio
         calls = calls + 1
         return open(self, app, container, ...)
     end
-    options.Open("about")
+    options.Open("advanced")
     dialog.Open = open
-    ctx.eq(calls, 1)
-    ctx.ok(not w.frame:IsShown() and options.IsOpen())
-    ctx.eq(dialog.Status.KeepThat.status.groups.selected, "about")
+    ctx.eq(calls, 0)
+    ctx.ok(w.frame:IsShown() and options.IsOpen() and w.status)
+    ctx.eq(w.id, "advanced")
+    ctx.ok(w.Retry())
     options.Close()
     options.window = nil
-    options.Open("advanced")
-    ctx.eq(dialog.Status.KeepThat.status.groups.selected, "advanced")
+    ctx.eq(options.Open("advanced"),false)
+    ctx.eq(dialog.OpenFrames.KeepThat,nil)
     options.Close()
     options.NotifyChange()
     ctx.advance(0.1)
@@ -285,16 +286,9 @@ end)
 ct.test("zero preview background hides the fill and edges but preserves ink", function(ctx)
     local ns = ctx.ns
     local lib = LibStub("LibThatThat-1.0")
-    local apply, layers, edgeAlpha, visible = lib.ApplySurface
+    local apply, layers = lib.ApplySurface
     lib.ApplySurface = function(targets, ...)
-        if targets.icon and targets.edge then
-            layers = targets
-            local edge = targets.edge
-            targets.edge = function(alpha, shown)
-                edgeAlpha, visible = alpha, shown
-                return edge(alpha, shown)
-            end
-        end
+        if targets.icon then layers = targets end
         return apply(targets, ...)
     end
     local p = ns.addon.db.profile
@@ -303,8 +297,7 @@ ct.test("zero preview background hides the fill and edges but preserves ink", fu
     lib.ApplySurface = apply
     ctx.eq(layers.fill:IsShown(), false)
     ctx.eq(layers.accent:IsShown(), false)
-    ctx.eq(edgeAlpha, 0)
-    ctx.eq(visible, false)
+    ctx.eq(layers.edge, nil)
     ctx.eq(layers.icon:GetAlpha(), 0.6)
 end)
 
@@ -315,6 +308,9 @@ ct.test("Profiles uses AceDB without exposing test settings or changing other ad
     options.Open("profiles")
     local w = options.window
     local group = options.Tree().args.profiles
+    ctx.ok(widget(w,"switchScope"))
+    group.handler:SetProfile({},"KeepThat Test")
+    ctx.eq(db:GetCurrentProfile(),"Default")
     ctx.eq(options.Tree().args.advanced.args.charProfile, nil)
     ctx.eq(group.args.new.validate({}, "KeepThat Test"), "KeepThat Test is reserved for test settings.")
     ctx.eq(group.handler:ListProfiles({arg="common"})["KeepThat Test"], nil)
@@ -389,7 +385,7 @@ ct.test("scope action cancels movement and rejects stale owners",function(ctx)
     o.Open("appearance")
     local w=o.window
     local db=ns.addon.db
-    w.appearance.editor.move:Click()
+    w.appearance.form.rows[5].buttons[2]:Click()
     ctx.ok(ns.Toast.move)
     o.SwitchScope()
     local dialog=w.scopeDialog
@@ -436,6 +432,9 @@ ct.test("shared settings controls remain bounded through resize and repeated sea
         ctx.eq(p.toast,false)
         ctx.eq(p.toastScale,1)
     end
+    for _,width in ipairs({320,480,760}) do
+        ctx.ok(w.appearance.layout(width)>0)
+    end
     local preview=w.appearance.preview
     p.toastSound="lsm:Air Horn"
     w.Refresh()
@@ -450,16 +449,17 @@ ct.test("shared settings controls remain bounded through resize and repeated sea
     ctx.eq(p.toast,false)
 end)
 
-ct.test("a failed collection constructor returns to the registered Ace tree",function(ctx)
+ct.test("a failed collection constructor recovers inside Materials",function(ctx)
     local lib=LibStub("LibThatThat-1.0")
     local make=lib.NewCollectionBrowser
     lib.NewCollectionBrowser=function() return nil,"unsupported" end
     local o=ctx.ns.Options
     o.OpenMaterial({profession="blacksmithing",itemID=12360})
     lib.NewCollectionBrowser=make
-    ctx.ok(not o.window.frame:IsShown())
-    local dialog=LibStub("AceConfigDialog-3.0")
-    ctx.eq(dialog.Status.KeepThat.status.groups.selected,"materials\001blacksmithing\001i12360")
+    ctx.ok(o.window.frame:IsShown() and o.window.status)
+    ctx.ok(not LibStub("AceConfigDialog-3.0").OpenFrames.KeepThat)
+    ctx.ok(o.window.Retry())
+    ctx.ok(o.window.collection)
 end)
 
 ct.test("percent edits validate input and discard drafts on Escape or scope change",function(ctx)
@@ -470,11 +470,11 @@ ct.test("percent edits validate input and discard drafts on Escape or scope chan
     ns.Options.Open("appearance")
     local w=ns.Options.window
     local row=w.appearance.editor.rows.scale
-    local box=row.input
+    local box=row.inputs.value
     local function draft(text)
         box:SetFocus()
-        box:GetScript("OnEditFocusGained")(box)
         box:SetText(text)
+        box:GetScript("OnTextChanged")(box,true)
     end
     local function press(key) box:GetScript(key)(box) end
     draft("201")
@@ -492,4 +492,291 @@ ct.test("percent edits validate input and discard drafts on Escape or scope chan
     press("OnEnterPressed")
     ctx.eq(p.toastScale,0.51)
     ctx.eq(db.profile.toastScale,1)
+end)
+
+ct.test("Appearance initializes numeric sliders without changing the lock",function(ctx)
+    local ns=ctx.ns
+    local create=CreateFrame
+    local invalid
+    CreateFrame=function(kind,...)
+        local frame=create(kind,...)
+        if kind=="Slider" then
+            local set=frame.SetValue
+            frame.SetValue=function(self,v)
+                if type(v)~="number" then invalid=type(v);error("numeric slider required") end
+                return set(self,v)
+            end
+        end
+        return frame
+    end
+    local o=ns.Options
+    local p=ns.addon.db.profile
+    p.toast=true
+    p.toastLocked=true
+    o.Open("home")
+    o.Open("appearance")
+    CreateFrame=create
+    ctx.eq(invalid,nil,"slider initialized with non-number")
+    ctx.ok(o.window.frame:IsShown() and not LibStub("AceConfigDialog-3.0").OpenFrames.KeepThat)
+    ctx.eq(p.toastLocked,true)
+end)
+
+ct.test("Use LTT recovery on embedded Ace failure",function(ctx)
+    local o=ctx.ns.Options
+    local w=o.window
+    local dialog=LibStub("AceConfigDialog-3.0")
+    local open=dialog.Open
+    local count=0
+    dialog.Open=function(self,app,container,...)
+      if app=="KeepThat" and container then count=count+1;error("broken pane") end
+      return open(self,app,container,...)
+    end
+    o.Open("advanced")
+    ctx.eq(w.id,"advanced")
+    ctx.ok(tostring(o.fallbackReason):find("broken pane"))
+    ctx.ok(w.frame:IsShown() and not dialog.OpenFrames.KeepThat)
+    w.Refresh()
+    w.frame:SetSize(480,340)
+    ctx.eq(count,1)
+    w.Retry()
+    ctx.eq(count,2)
+    dialog.Open=open
+    ctx.ok(w.Retry())
+    ctx.ok(w.frame:IsShown() and not dialog.OpenFrames.KeepThat)
+    o.Open("appearance")
+    ctx.eq(w.id,"appearance")
+    ctx.ok(w==o.window and w.frame:IsShown() and not dialog.OpenFrames.KeepThat)
+    w.frame:GetScript("OnKeyDown")(w.frame,"ESCAPE")
+    ctx.eq(w.frame:IsShown(),false)
+end)
+ct.test("Custom Appearance failure stays in the shared window",function(ctx)
+    local o=ctx.ns.Options
+    local w=o.window
+    local lib=LibStub("LibThatThat-1.0")
+    local make=lib.NewAppearanceEditor
+    local calls=0
+    lib.NewAppearanceEditor=function() calls=calls+1;error("editor sentinel") end
+    o.Open("appearance")
+    ctx.ok(w.frame:IsShown() and not LibStub("AceConfigDialog-3.0").OpenFrames.KeepThat)
+    ctx.eq(w.id,"appearance")
+    w.Refresh()
+    w.frame:SetSize(480,340)
+    ctx.eq(calls,1)
+    w.Retry()
+    ctx.eq(calls,2)
+    lib.NewAppearanceEditor=make
+    ctx.ok(w.Retry())
+    ctx.ok(w.appearance and w.frame:IsShown())
+    ctx.ok(tostring(o.fallbackReason):find("editor sentinel"),tostring(o.fallbackReason))
+end)
+
+ct.test("LTT renders the saved layers at both scale limits without profile writes",function(ctx)
+    local ns=ctx.ns
+    local p=ns.addon.db.profile
+    p.toast=true
+    p.toastBackgroundOpacity=0
+    p.toastIconOpacity=0.4
+    p.toastTextOpacity=0.7
+    for _,scale in ipairs({0.5,1,2}) do
+        p.toastScale=scale
+        ns.Options.Open("appearance")
+        local view=ns.Options.window
+        ctx.ok(not view.status,tostring(ns.Options.fallbackReason))
+        ctx.eq(view.appearance.editor.rows.scale.inputs.value:GetText(),tostring(scale*100))
+        ctx.eq(p.toastScale,scale)
+        ctx.ok(ns.Toast.Demo())
+        ctx.eq(#ns.Toast.samples,3)
+        ctx.eq(p.toastBackgroundOpacity,0)
+        ctx.eq(p.toastIconOpacity,0.4)
+        ctx.eq(p.toastTextOpacity,0.7)
+        ns.Options.Close()
+    end
+end)
+
+ct.test("Appearance retries refresh and resize errors using the current profile",function(ctx)
+    local ns=ctx.ns
+    local o=ns.Options
+    local w=o.window
+    o.Open("appearance")
+    for _,phase in ipairs({"refresh","resize"}) do
+        local arg=o.Tree().args.appearance.args.scale
+        local get=arg.get
+        local calls=0
+        arg.get=function() calls=calls+1; error("range failure") end
+        if phase=="refresh" then w.Refresh() else w.frame:GetScript("OnSizeChanged")(w.frame,580,430) end
+        ctx.ok(w.status and w.frame:IsShown(),phase)
+        ctx.ok(ns.Log.Report():find("range failure",1,true))
+        local summary=ns.Log.SupportReport()
+        ctx.ok(summary:find("options appearance "..phase,1,true))
+        ctx.ok(not summary:find("range failure",1,true))
+        ctx.eq(calls,1)
+        w.Refresh()
+        ctx.eq(calls,1)
+        arg.get=get
+        ns.addon.db.profile.toastScale=1.73
+        w.Retry()
+        ctx.ok(not w.status)
+        ctx.eq(w.appearance.editor.rows.scale.inputs.value:GetText(),"173")
+        ctx.ok(not LibStub("AceConfigDialog-3.0").OpenFrames.KeepThat)
+    end
+end)
+
+ct.test("LTT color fields ignore cancelled and stale choices and write accepted RGB once",function(ctx)
+    local ns=ctx.ns
+    local lib=LibStub("LibThatThat-1.0")
+    local make,appearance=lib.NewNotificationPreview
+    lib.NewNotificationPreview=function(parent,opts)
+        appearance=opts.appearance
+        return make(parent,opts)
+    end
+    local pick=lib.PickColor
+    local accept,cancelled,preview
+    lib.PickColor=function(_,apply,show)
+        accept,preview=apply,show
+        return true,function() cancelled=true end
+    end
+    local o=ns.Options
+    o.Open("appearance")
+    local option=o.Tree().args.appearance.args.color_background
+    local writes,set=0,option.set
+    option.set=function(...) writes=writes+1; set(...) end
+    local field=o.window.appearance.editor.rows.color
+    field.control:Click()
+    local original=ns.addon.db.profile.colors.background.r
+    preview({0.6,0.4,0.5},false)
+    ctx.eq(appearance().color[1],0.6)
+    ctx.eq(ns.addon.db.profile.colors.background.r,original)
+    ctx.eq(writes,0)
+    preview({0,0,0},true)
+    ctx.eq(appearance().color[1],original)
+    local stale=accept
+    -- Deliver the field hide explicitly. The simulator hides only the parent scroll frame.
+    field.frame:Hide()
+    o.Open("profiles")
+    ctx.ok(cancelled)
+    stale({0.2,0.3,0.4})
+    ctx.eq(writes,0)
+    o.Open("appearance")
+    field.frame:Show()
+    field.control:Click()
+    accept({0.2,0.3,0.4})
+    accept({0.3,0.4,0.5})
+    ctx.eq(writes,1)
+    ctx.eq(ns.addon.db.profile.colors.background.r,0.2)
+    field.control:Click()
+    ns.addon.db:SetProfile("Other")
+    accept({0.1,0.5,0.7})
+    ctx.eq(writes,1)
+    lib.PickColor,lib.NewNotificationPreview=pick,make
+end)
+
+ct.test("Each shared Appearance range makes one independent write",function(ctx)
+    local ns=ctx.ns
+    local p=ns.addon.db.profile
+    p.toast,p.toastLocked=true,false
+    p.toastBackgroundOpacity,p.toastIconOpacity,p.toastTextOpacity=0,0.4,0.7
+    local o=ns.Options
+    local writes={}
+    local ranges={
+        {"background","backgroundOpacity","toastBackgroundOpacity",35},
+        {"icon","iconOpacity","toastIconOpacity",0},
+        {"text","textOpacity","toastTextOpacity",25},
+        {"scale","scale","toastScale",200},
+    }
+    local expected={}
+    for i,r in ipairs(ranges) do
+        local arg=o.Tree().args.appearance.args[r[2]]
+        local set=arg.set
+        arg.set=function(...) writes[#writes+1]=i;return set(...) end
+        expected[i]=p[r[3]]
+    end
+    o.Open("home")
+    o.Open("appearance")
+    ctx.eq(#writes,0)
+    for i,r in ipairs(ranges) do
+        local slider=o.window.appearance.editor.rows[r[1]].slider
+        slider:GetScript("OnValueChanged")(slider,r[4])
+        expected[i]=r[4]/100
+        ctx.eq(#writes,i)
+        ctx.eq(writes[i],i)
+        for j,other in ipairs(ranges) do ctx.eq(p[other[3]],expected[j],other[1]) end
+        ctx.eq(p.toastLocked,false)
+    end
+end)
+
+ct.test("Profiles owns the confirmed scope action and refreshes once per switch",function(ctx)
+    local ns=ctx.ns
+    local db,o=ns.addon.db,ns.Options
+    o.Open("profiles")
+    local w=o.window
+    local old,changes=ns.Presentation.Refresh,0
+    ns.Presentation.Refresh=function() changes=changes+1; old() end
+    local function switch(accept)
+        widget(w,"switchScope"):Fire("OnClick")
+        ctx.ok(w.scopeDialog.frame:IsShown())
+        w.scopeDialog[accept and "confirm" or "cancel"]:Click()
+    end
+    switch(false)
+    ctx.eq(changes,0)
+    switch(true)
+    ctx.eq(db:GetCurrentProfile(),db.keys.char)
+    ctx.eq(changes,1)
+    w.Refresh()
+    switch(true)
+    ctx.eq(db:GetCurrentProfile(),"Default")
+    ctx.eq(changes,2)
+    ns.Presentation.Refresh=old
+end)
+
+ct.test("An unavailable AceDBOptions leaves other settings accessible",function(ctx)
+    local ns=ctx.ns
+    local lib=LibStub("AceDBOptions-3.0")
+    local get=lib.GetOptionsTable
+    lib.GetOptionsTable=nil
+    local o=ns.Options
+    o.Open("profiles")
+    local args=o.Tree().args.profiles.args
+    ctx.ok(args.unavailable and args.unavailable.name:find("AceDBOptions",1,true))
+    ctx.eq(args.switchScope,nil)
+    ctx.eq(args.charProfile,nil)
+    o.Open("appearance")
+    ctx.ok(o.window.appearance and not o.window.status)
+    lib.GetOptionsTable=get
+end)
+
+ct.test("Home leaves a disabled card untouched and the other card usable",function(ctx)
+    local ns=ctx.ns
+    local args=ns.Options.Tree().args.home.args
+    local calls=0
+    args.endgame.disabled=function() return true end
+    args.endgame.set=function() calls=calls+1 end
+    ns.Options.Open("home")
+    local w=ns.Options.window
+    local deck=w.pane.cards[widget(w,"endgame")]
+    deck.buttons[1]:Click()
+    ctx.eq(calls,0)
+    deck.buttons[2]:Click()
+    ctx.eq(ns.addon.db.profile.leveling,true)
+    ctx.eq(calls,0)
+end)
+
+ct.test("background opacity accepts 0 and 80 and rejects 101 without a write",function(ctx)
+    local ns=ctx.ns
+    local p=ns.addon.db.profile
+    p.toast=true
+    local field=ns.Options.Tree().args.appearance.args.backgroundOpacity
+    local set,writes=field.set,0
+    field.set=function(...) writes=writes+1; return set(...) end
+    ns.Options.Open("home")
+    ns.Options.Open("appearance")
+    local box=ns.Options.window.appearance.editor.rows.background.inputs.value
+    ctx.eq(writes,0)
+    for i,text in ipairs({"0","80","101"}) do
+        box:SetFocus()
+        box:SetText(text)
+        box:GetScript("OnTextChanged")(box,true)
+        box:GetScript("OnEnterPressed")(box)
+        ctx.eq(writes,math.min(i,2))
+        ctx.eq(p.toastBackgroundOpacity,i==1 and 0 or 0.8)
+    end
 end)

@@ -102,12 +102,12 @@ sections:
     assertions:
     - kind: log
       source: debug
-      pattern: ^%[checkthat%] run hook registered$
+      pattern: ^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[checkthat%] run hook registered$
       scope: run
       label: KeepThat registered its run hook at login
     - kind: log
       source: debug
-      pattern: '^%[testsettings%] on: run .+, kept$'
+      pattern: '^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[testsettings%] on: run .+, kept$'
       scope: run
       label: Test settings stayed on for this run after the reload
     - kind: log
@@ -138,7 +138,7 @@ sections:
     assertions:
     - kind: log
       source: debug
-      pattern: ^%[options%] opened home$
+      pattern: ^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[options%] opened home$
       scope: attempt
       label: KeepThat opened its window on Home
     timeout: 10
@@ -163,7 +163,7 @@ sections:
     assertions:
     - kind: log
       source: debug
-      pattern: ^%[options%] launcher closed the game's Options and opened materials$
+      pattern: ^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[options%] launcher closed the game's Options and opened materials$
       scope: attempt
       label: The launcher closed the game's Options and opened Materials
   - id: kt.s6.3
@@ -203,7 +203,7 @@ sections:
     assertions:
     - kind: log
       source: debug
-      pattern: ^%[toast%] move done at %u+ %-?%d+ %-?%d+$
+      pattern: ^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[toast%] move done at %u+ %-?%d+ %-?%d+$
       scope: attempt
       label: KeepThat saved the new toast position
   - id: kt.s6.5
@@ -249,15 +249,15 @@ sections:
       commands:
       - /kt log
     expect:
-    - The full report is selected when the window opens.
+    - The support summary is selected.
+    - Only counts appear for missing banks and mailboxes.
     - Ctrl+C copies the report.
     - Escape closes the window.
     - Press Pass.
     verify:
     - player
     - reviewer
-    reviewer: the copied report starts with KeepThat <version>, client <client> and lists the packaged and active library versions, the settings, the integration
-      states, the failures, and Test settings with state = on and run = <the run id>.
+    reviewer: the selected summary includes version, client, library versions, source counts and test mode. It excludes names, run IDs and history.
 - id: s7
   title: Cohesive presentation
   steps:

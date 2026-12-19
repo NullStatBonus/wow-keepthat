@@ -6,7 +6,7 @@ Defines the `/kt` commands: settings pages, help and status topics, the allowlis
 ## Requirements
 
 ### Requirement: Common command discovery
-The addon SHALL provide `/kt settings [page]`, `status [topic]`, `help [topic]`, `demo`, `preview [kind]`, `get <key>`, `set <key> <value>`, `debug on|off`, `log` and `log clear`. Status topics SHALL include `stock`, which lists each character in scope with a bank or mailbox not counted, and what is missing. Existing valid commands and bare-command behavior SHALL remain, except demo side effects explicitly superseded by visual-preview. Help, About and README SHALL document demo.
+The addon SHALL provide the same commands under `/kt` and `/keepthat`, including settings, status, help, demo, preview, get, set, debug, log and log clear. Existing commands SHALL remain available. Bare status gives a short summary and status all retains full detail. Stock status identifies each missing source by character. Demo effects follow visual-preview. Help, About and README SHALL document demo.
 
 #### Scenario: Legacy entry point
 - **WHEN** `/kt` or an existing valid domain command is used
@@ -26,7 +26,7 @@ The addon SHALL provide `/kt settings [page]`, `status [topic]`, `help [topic]`,
 
 #### Scenario: Topic help and status
 - **WHEN** help or status is requested
-- **THEN** help groups appearance, diagnostics and domain topics and rejects unknown topics with valid choices; status reports scope, effective values and feature availability
+- **THEN** help groups appearance, diagnostics and domain topics and rejects unknown topics with valid choices; bare status reports scope, both category choices, stock coverage and directions in at most three messages. Status all retains the complete values and integration status
 
 #### Scenario: Stock status
 - **WHEN** `/kt status stock` is used while Bankmule's mailbox and Hunter's bank are not counted
@@ -35,6 +35,14 @@ The addon SHALL provide `/kt settings [page]`, `status [topic]`, `help [topic]`,
 #### Scenario: Log purpose
 - **WHEN** log or log clear is used
 - **THEN** log opens a copyable report; new log clear confirms irreversible diagnostic-only clearing and never clears gameplay data
+
+#### Scenario: One local response path
+- **WHEN** either alias produces a message
+- **THEN** the addon uses one local bracketed title and escapes literal pipes once without sending chat
+
+#### Scenario: Recording and scope changes
+- **WHEN** the profile changes with a clear request pending
+- **THEN** the request expires even if the original profile returns. Recording follows the active profile and retains up to 300 global strings. Session failures remain available while recording is off.
 
 ### Requirement: Allowlisted setting registry
 Public keys SHALL be stable identifiers independent of SavedVariables paths. Entries SHALL declare type, enum/bounds, scope, getter, setter and refresh callback. UI and CLI SHALL share validation and effects. Arbitrary Lua paths or executable input SHALL be rejected. Get SHALL be read-only; invalid, missing or surplus input SHALL not write. New setters SHALL give one concise acknowledgement; valid legacy commands SHALL remain compatible.

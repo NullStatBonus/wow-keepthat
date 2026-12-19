@@ -34,7 +34,7 @@ Hold **Shift** for details.
 - **Leveling materials** show skill ranges, estimated requirements and bag counts. Guides can disagree. Multiple professions and characters draw from the same stock.
 
 
-Release Shift and the tooltip goes back to the single line. The line shows on item tooltips everywhere the game shows them: bags, bank, merchant, auction house, loot, mail, trade, chat item links, and recipe reagents, and only once per tooltip. Colors can be changed in **Appearance**, and **Tooltip line** on **Home** turns the line off (on by default). Changes take effect on the next tooltip without a reload.
+Release Shift to return to the single line. If a tooltip cannot refresh in place, hover over the item again. The line shows on item tooltips everywhere the game shows them: bags, bank, merchant, auction house, loot, mail, trade, chat item links, and recipe reagents, and only once per tooltip. Colors can be changed in **Appearance**, and **Tooltip line** on **Home** turns the line off (on by default). Changes take effect on the next tooltip without a reload.
 
 ### Loot toast (optional)
 
@@ -69,7 +69,7 @@ KeepThat remembers what each of your characters has in bags, bank, and mailbox a
 
 - `/kt status stock` shows `Stock: 3 characters on <Realm> (<Faction>).`, then one line per character whose bank or mailbox is not counted (`<Name>: bank not counted.`, `mailbox not counted.`, or `bank and mailbox not counted.`), or `Every bank and mailbox is counted.`
 - While any bank or mailbox is not counted, the item page hides "Still to get" because the total could be too low.
-- **Login reminder** (on **Home**, on by default; `/kt set stock.reminder off` turns it off): once per session, at login and after a `/reload`, prints a chat line such as `KeepThat: 2 characters have a bank or mailbox not counted. /kt status stock lists them.` It stays silent when every bank and mailbox is counted.
+- **Login reminder** (on **Home**, on by default; `/kt set stock.reminder off` turns it off): once per session, at login and after a `/reload`, prints a chat line such as `[KeepThat] 2 characters have a bank or mailbox not counted. /kt status stock lists them.` It stays silent when every bank and mailbox is counted.
 
 See [FAQ & Troubleshooting](faq.md#stock-across-characters) for ruleset details, mail limits, and 90-day expiry.
 
@@ -81,7 +81,7 @@ Test settings give a test run known settings and keep yours safe. `/kt testsetti
 - **Swapped:** every setting on Home, Materials, Integrations and Appearance, including the toast position. They live in a profile named `KeepThat Test`, which is deleted when test settings turn off. The profile switch is disabled while test settings are on. Your own profile is unchanged, so a change made during a run does not stay.
 - **Kept:** your stock counts, recipe records, the debug log and Auctionator's shopping lists. Your profile choice comes back with your settings.
 - Test settings you turn on by hand stay on, across logins, until `/kt testsettings off`. A run that starts while they are on takes them over and turns them off at its end.
-- `/kt log` shows `Test settings:` with `state = on` or `off` and `run = <run id>`, `by hand` or `(none)`. See [docs/contracts.md](contracts.md) for the log lines.
+- `/kt log` shows whether test settings are on. Run IDs stay local. See [docs/contracts.md](contracts.md) for the log lines.
 
 ## Optional integrations
 
@@ -106,7 +106,7 @@ With Auctionator installed, KeepThat can turn the materials you still need into 
 - Without Auctionator, or with an Auctionator version whose interface has changed, the export control is disabled and says why. Nothing errors.
 - **Estimate leveling cost** (**Integrations** page, in the "Auctionator options" box under Auctionator, off by default) adds a gold estimate for the leveling materials you still need. It shows on each profession page above the Shopping list section, and while you hold Shift over a leveling material its leveling details also show the cost of the quantity you still need. One setting turns on both.
 - The estimate uses prices from Auctionator's last scan. It is a guide, not a promised price or quantity. A price Auctionator does not have, or that is older than about 21 days, counts as unknown, never as zero. With any unknown price the page says "At least" (rounded down) and how many materials could not be priced; if no price is known it shows no amount. Materials with no count are unknown too. In the tooltip, the cost line sits directly below the count.
-- If an Auctionator price function is missing or fails, only the estimate stops for the session and `/kt log` records why. The export keeps working.
+- If an Auctionator price function is missing or fails, only the estimate stops for the session and `/kt log` shows the integration state. The export keeps working.
 
 ### DFL Profession Journal (WoW Forever)
 
@@ -114,14 +114,14 @@ When DFL Profession Journal is installed, its leveling route counts as one more 
 
 - Materials its route uses become leveling materials, and its counts take part in the range shown. If it needs more of a material from your current skill than any built-in guide, the top of the range is its count, and the Shift details name "DFL Profession Journal".
 - KeepThat reads Profession Journal's own route each session and never copies or saves it.
-- If Profession Journal's data cannot be read or has an unexpected shape (for example after one of its updates), KeepThat quietly uses only the built-in guides, shows no error, and `/kt log` records why.
+- If Profession Journal's data cannot be read or has an unexpected shape (for example after one of its updates), KeepThat quietly uses only the built-in guides, shows no error, and `/kt log` shows the integration state.
 - It can be turned off on the **Integrations** page without a reload.
 
 ## Settings pages
 
 For reusable layout and interaction decisions, see [DESIGN.md](../DESIGN.md).
 
-Type `/kt` or choose **Open KeepThat** under **Options > AddOns > KeepThat**. Each Blizzard page opens its matching page in the standalone window. The title shows whether you are changing shared, character or test settings. Changes apply without a reload. Select **Switch profile** to change between shared settings and this character. Use **Profiles** for named profiles.
+Type `/kt` or choose **Open KeepThat** under **Options > AddOns > KeepThat**. Each Blizzard page opens its matching page in the standalone window. The title shows the active profile or test mode. Changes apply without a reload. Open **Profiles** and select **Switch profile** to switch between Default and this character. Use the profile list for named settings.
 
 Drag the title area to move the window or the lower corner to resize it. Press **Alt+Up** or **Alt+Down** to change pages. A page menu replaces the sidebar in narrow or short windows. Press **Escape** outside combat to close the window.
 
@@ -136,16 +136,16 @@ Open **Materials** or use `/kt find <name>`. Search by part of a name and press 
 
 A plus sign after a quantity means the count is incomplete. A question mark means the quantity is unknown. A dash means there is no target. Right-click the item summary for actions. Hold Shift over it for more details. A category change applies to this item across professions in the current profile. Shopping lists use the whole profession, independent of search.
 
-If the shared browser is unavailable, the original Ace tree and its search and item links remain available.
+If a page fails to load, select **Retry** or choose another page. The settings window stays open.
 
 ### Page reference
 
 - **Home:** the selected cards have a checked box and a gold edge. Choose what to mark and where to show it. Endgame and tooltips start on; leveling, loot toasts, and icon tint start off. Choose bags, bank, and merchant for icon tint. **Login reminder** (on by default) tells you at login when a character's bank or mailbox is not counted in your stock. **Recipe order**, under Tooltip line, sorts the recipe lines in Shift details: **Learned first** (default), **Not learned first**, or **Highest skill first** (greyed out while the tooltip line is off).
 - **Materials:** organized by profession, then material, following what you mark on Home. A small square in each tint color shows whether a material is for endgame, leveling, or both. Each material page shows its icon and name (in quality color), **Keep for endgame** / **Keep for leveling** toggles, what it is used for, how many you still need, every recipe that uses it, your stock (`Your stock`: `55 owned - 20 on this character, 35 on your other characters`, then a line per character such as `Bankmule: 30 in the bank (3 days ago)`), and a button that copies its Wowhead link. Search by part of an item name at the top and press Enter; **Clear search** works from any profession page, and search lasts only for the session. Each profession page can export its endgame or leveling list to Auctionator, and with **Estimate leveling cost** on it shows the estimated cost of the leveling list. Refreshing the list keeps your selected item if it still matches. Materials added by an update start on; ones you turned off stay off.
 - **Integrations:** Baganator, Bagnon, EllesmereUI Bags, Auctionator, and DFL Profession Journal, each describing what it contributes, its detected status, and a toggle. Under Auctionator, in an "Auctionator options" box, **Estimate leveling cost** (off by default) shows the leveling cost estimate on profession pages and in the Shift tooltip (greyed out with a reason when Auctionator cannot be used). Integrations are not yet available on Classic Era.
-- **Appearance:** choose category and background colors, icon tint strength, separate **Background opacity**, **Text opacity** and **Icon opacity** (0–100%), and **Scale** (50–200%). Enter a percentage and press Enter to apply or Escape to discard. Choose a loot sample and select **Preview loot**, even with live loot off. Unlock the position and select **Move**. Drag the sample and select **Done** to save. Cancel, Escape, locking, closing or changing profiles discards the move. **Reset position** changes only the anchor.
-- **Profiles:** choose **Default** for account-wide settings, your character for individual settings, or a named profile. Type a new name to start with defaults. Selecting a profile retains the previous one. **Copy From** replaces the active settings with a copy. **Reset Profile** restores defaults for the active profile. **Delete a Profile** removes a different profile. Check the selected name before confirming, especially when other characters use the same profile. Profile management is unavailable during test settings.
-- **Advanced:** Select **Clear log** to erase diagnostics after confirmation. record debug information and open the debug report.
+- **Appearance:** choose category and background colors, icon tint strength, separate **Background opacity**, **Text opacity** and **Icon opacity** (0–100%), and **Scale** (50–200%). The sample previews color changes while the picker is open. Cancel to keep the saved color. Enter a percentage and press Enter to apply or Escape to discard. Choose a sound and channel. Select **Play** to hear it. Choose a loot sample and select **Preview loot**, even with live loot off. Unlock the position and select **Move**. Drag the sample and select **Done** to save. Cancel, Escape, locking, closing or changing profiles discards the move. **Reset position** changes only the anchor.
+- **Profiles:** choose **Default** for account-wide settings, your character for individual settings, or a named profile. Type a new name to start with defaults. Selecting a profile retains the previous one. **Copy From** replaces the active settings with a copy. **Reset Profile** restores defaults for the active profile. **Delete a Profile** removes a different profile. Check the selected name before confirming, especially when other characters use the same profile. Profile management is unavailable during test settings. If AceDBOptions is missing, the page explains which library to restore. Other settings remain available.
+- **Advanced:** Turn on recording to keep up to 300 lines locally. **Show debug report** opens a support summary. Review it before copying. **Clear log** removes diagnostics after confirmation. Changing profiles cancels the request.
 - **About:** see the addon version and the embedded and active LibThatThat versions. Select **Library versions** to expand the Ace3 list. A newer active version can come from another addon. The source shown belongs to the packaged file. Use **Advanced → Show debug report** for full revisions and file hashes. Press Ctrl+C to copy the selected report or Escape to close it.
 
 ## Where the data comes from

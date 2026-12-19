@@ -109,7 +109,7 @@ ct.test("a login writes a line that differs every time", function(ctx)
     ctx.fire("PLAYER_LOGIN")
     local log = KeepThatDB.global.log
     local found
-    for _, line in ipairs(log) do if line:find("^%[core%] login %d+%.%d+%.%d+ %a+ session=%d+$") then found = line end end
+    for _, line in ipairs(log) do if line:find("^%d%d:%d%d:%d%d %[KeepThat%] %[DEBUG%] %[core%] login %d+%.%d+%.%d+ %a+ session=%d+$") then found = line end end
     ctx.eq(found ~= nil, true, "the login line is in the log")
 end)
 -- CheckThat.Commands (api 4): KeepThat declares its slash prefixes at login (issue #55). ct test has already

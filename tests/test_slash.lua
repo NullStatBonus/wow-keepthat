@@ -84,7 +84,7 @@ local matches, selected, query = {}, nil, nil
 local findDeps = { find = function(q) query = q; return matches end,
     openMaterial = function(result) selected = result end }
 eq(ns.Slash.Run("find", findDeps)[1], "Usage: /kt find <name>", "find without argument gives usage")
-eq(ns.Slash.Run("find missing", findDeps)[1], 'No materials match "missing".', "find none")
+eq(ns.Slash.Run("find missing", findDeps)[1], 'No materials match. Try another name.', "find none")
 matches = { { name = "Arcanite Bar", categoryName = "Endgame materials", professionName = "Blacksmithing" } }
 eq(#ns.Slash.Run(" FIND Arcanite ", findDeps), 0, "one match prints nothing")
 eq(query, "Arcanite", "find preserves query")
