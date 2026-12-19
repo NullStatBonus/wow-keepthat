@@ -4,8 +4,292 @@ if type(stub) ~= "table" or type(stub.minor) ~= "number" or not (stub.minor >= 2
     or type(stub.libs) ~= "table" or type(stub.minors) ~= "table" then
     return nil, "LibStub 2 required"
 end
-local lib = stub:NewLibrary("LibThatThat-1.0", 11)
+local lib = stub:NewLibrary("LibThatThat-1.0", 12)
 if not lib then return end
+
+local function invoke(fn, ...)
+    local ok, result = pcall(fn, ...)
+    if not ok then return nil, result or "callback" end
+    if result == false then return nil, "rejected" end
+    return true, result
+end
+
+local function labelText(value)
+    return type(value) == "string" and value:find("%S") and not value:find("[%c%[%]]")
+end
+
+-- Strings are raw localized text. Only the host can vouch for a game link.
+function lib.FormatChatLine(title, ...)
+    local color = "8ee6c2"
+    if type(title) == "table" then
+        if rawget(title, "style") ~= nil then return nil, "style" end
+        if rawget(title, "color") ~= nil then color = rawget(title, "color") end
+        title = rawget(title, "title")
+        if color ~= false and (type(color) ~= "string" or not color:match("^%x%x%x%x%x%x$")) then
+            return nil, "color"
+        end
+    end
+    if not labelText(title) then return nil, "title" end
+    local parts, visible = {}, false
+    for i = 1, select("#", ...) do
+        local part = select(i, ...)
+        if type(part) == "string" then
+            if part:find("%c") then return nil, "text" end
+            parts[i] = part:gsub("|", "||")
+            visible = visible or part:find("%S")
+        elseif type(part) == "table" then
+            local link = rawget(part, "link")
+            if type(link) ~= "string" or link:find("%c") then return nil, "link" end
+            local bare = link:match("^|c%x%x%x%x%x%x%x%x(.-)|r$") or link
+            if not bare:match("^|H%a[%w_]*:[^|]+|h%[[^|]+%]|h$") then return nil, "link" end
+            parts[i], visible = link, true
+        else
+            return nil, "text"
+        end
+    end
+    if not visible then return nil, "empty" end
+    local header = "[" .. title:gsub("|", "||") .. "]"
+    if color then header = "|cff" .. color .. header .. "|r" end
+    return header .. " " .. table.concat(parts)
+end
+
+-- The display stamp is local time. A separate host clock, when supplied,
+-- retains its original time base for consumers of {t, msg} evidence.
+local function logStamp()
+    return date("%H:%M:%S")
+end
+
+local function logLimit(n)
+    return type(n) == "number" and n >= 1 and n < math.huge and n == math.floor(n)
+end
+
+local function readLogOption(option)
+    if type(option) ~= "function" then return option end
+    local ok, value = pcall(option)
+    if ok then return value end
+end
+
+local ranks = {TRACE=1, DEBUG=2, INFO=3, WARN=4, ERROR=5, FATAL=6, OFF=7}
+local function logLevel(value)
+    if type(value) == "string" then
+        local name = value:upper()
+        if ranks[name] then return name end
+    end
+end
+
+function lib.NewLogger(host)
+    if type(host) ~= "table" or not labelText(host.addon) or host.addon:find("|",1,true) then
+        return nil, "addon"
+    end
+    if type(host.entries) ~= "table" and type(host.entries) ~= "function" then return nil, "entries" end
+    if host.limit ~= nil and type(host.limit) ~= "function" and not logLimit(host.limit) then return nil, "limit" end
+    for _, key in ipairs({"clock", "timestamp", "onChange", "onError", "setDebug"}) do
+        if host[key] ~= nil and type(host[key]) ~= "function" then return nil, key end
+    end
+    for _, key in ipairs({"recording", "debug"}) do
+        if host[key] ~= nil and type(host[key]) ~= "boolean" and type(host[key]) ~= "function" then
+            return nil, key
+        end
+    end
+    if host.setDebug and type(host.debug) ~= "function" then return nil, "debug" end
+
+    local log, notifying, pending = {}, false, nil
+    local bound = type(host.debug) == "function"
+    local minimum = (host.debug and "DEBUG" or "INFO")
+    if host.level ~= nil then
+        minimum = logLevel(host.level)
+        if not minimum then return nil, "level" end
+    end
+    local capacity = host.limit or 300
+    local prefix = " [" .. host.addon .. "] "
+    local function notify(fn, ...)
+        if not fn then return end
+        notifying = true
+        pcall(fn, ...)
+        notifying = false
+    end
+    function log.Entries()
+        local entries = readLogOption(host.entries)
+        if type(entries) ~= "table" then return nil, "entries" end
+        return entries
+    end
+    function log.Count()
+        local list, why = log.Entries()
+        if not list then return nil, why end
+        return #list
+    end
+    function log.Lines(n)
+        if n ~= nil and n ~= 0 and not logLimit(n) then return nil, "limit" end
+        local list, why = log.Entries()
+        if not list then return nil, why end
+        local lines = {}
+        for i = math.max(1, #list - (n or #list) + 1), #list do
+            local item = list[i]
+            if type(item) == "table" then item = rawget(item, "msg") end
+            if type(item) ~= "string" then return nil, "entry" end
+            lines[#lines + 1] = item
+        end
+        return lines
+    end
+    function log.GetLevel()
+        if bound and ranks[minimum] <= ranks.DEBUG and readLogOption(host.debug) ~= true then return "INFO" end
+        return minimum
+    end
+    function log.SetLevel(value)
+        if notifying then return nil, "busy" end
+        local name = logLevel(value)
+        if not name then return nil, "level" end
+        minimum = name
+        return log.GetLevel()
+    end
+    local function allowed(name)
+        if ranks[name] < ranks[minimum] then return false end
+        return ranks[name] > ranks.DEBUG or not bound or readLogOption(host.debug) == true
+    end
+    local function recording()
+        return host.recording == nil or readLogOption(host.recording) == true
+    end
+    function log.IsEnabled(value)
+        local name = value == nil and "DEBUG" or logLevel(value)
+        return name ~= nil and name ~= "OFF" and allowed(name) and recording()
+    end
+    function log.GetLimit()
+        local n = readLogOption(capacity)
+        if not logLimit(n) then return nil, "limit" end
+        return n
+    end
+    local function update(action, entry, expected)
+        if notifying then return nil, "busy" end
+        local list = log.Entries()
+        if not list then return nil, "entries" end
+        if expected and not rawequal(list, expected) then return nil, "stale" end
+        local limit = log.GetLimit()
+        if not limit then return nil, "limit" end
+        local count = #list
+        if action == "clear" then limit, pending = 0, nil end
+        local drop = count + (entry and 1 or 0) - limit
+        if drop > 0 then
+            for i = 1, count - drop do list[i] = list[i + drop] end
+            for i = count, count - drop + 1, -1 do list[i] = nil end
+        elseif not entry then
+            return true
+        end
+        if entry then list[#list + 1] = entry end
+        notify(host.onChange, action)
+        return true
+    end
+    function log.Trim() return update("trim") end
+    function log.Clear() return update("clear") end
+    function log.SetLimit(n)
+        if type(capacity) == "function" or not logLimit(n) then return nil, "limit" end
+        local old = capacity
+        capacity = n
+        local ok, why = log.Trim()
+        if not ok then capacity = old end
+        return ok, why
+    end
+
+    local function prepare(level, area, text, ...)
+        if notifying then return nil, "busy" end
+        if not level or level == "OFF" then return nil, "level" end
+        if not allowed(level) then return false, "disabled" end
+        if not labelText(area) or area:find("|",1,true) then return nil, "area" end
+        if type(text) ~= "string" then return nil, "message" end
+        if select("#", ...) > 0 then
+            local ok, formatted = pcall(string.format, text, ...)
+            if ok then text = formatted end
+        end
+        if not text:find("%S") or text:find("%c") then return nil, "message" end
+        if level == "ERROR" or level == "FATAL" then notify(host.onError, area, text, level) end
+        if not recording() then return false, "disabled" end
+        local stamp = readLogOption(host.timestamp or logStamp)
+        if type(stamp) ~= "string" or not stamp:match("^[0-2]%d:[0-5]%d:[0-5]%d$")
+            or stamp:sub(1,2) > "23" then return nil, "timestamp" end
+        local line = stamp .. prefix .. "[" .. level .. "] [" .. area .. "] " .. text
+        if host.clock then
+            local t = readLogOption(host.clock)
+            if type(t) ~= "number" or not (t >= 0 and t < math.huge) then return nil, "clock" end
+            return {t=t, msg=line}
+        end
+        return line
+    end
+    local function write(...)
+        local entry, why = prepare(...)
+        if not entry then return entry, why end
+        return update("append", entry)
+    end
+    function log.Log(level, ...) return write(logLevel(level), ...) end
+    function log.Trace(...) return write("TRACE", ...) end
+    function log.Debug(...) return write("DEBUG", ...) end
+    function log.Info(...) return write("INFO", ...) end
+    function log.Warn(...) return write("WARN", ...) end
+    function log.Error(...) return write("ERROR", ...) end
+    function log.Fatal(...) return write("FATAL", ...) end
+    function log.Add(...) return log.Debug("Log", ...) end
+    log.Record, log.Failure = log.Info, log.Error
+
+    -- Only opt in when the host owns a switch with these evidence markers.
+    function log.SetDebug(on)
+        if notifying then return nil, "busy" end
+        if type(on) ~= "boolean" or (bound and not host.setDebug) then return nil, "setDebug" end
+        -- Sample the old recording gate before a stop, but don't publish a
+        -- successful stop marker until the host confirms the state change.
+        local entry, why, previous
+        if not on then
+            entry, why = prepare("DEBUG", "Log", "debug log turned off")
+            if entry then previous = log.Entries() end
+        end
+        if bound then
+            notifying = true
+            local changed = pcall(host.setDebug, on)
+            notifying = false
+            if not changed or readLogOption(host.debug) ~= on then return nil, "setDebug" end
+        end
+        if on and ranks[minimum] > ranks.DEBUG then minimum = "DEBUG"
+        elseif not bound and not on and ranks[minimum] <= ranks.DEBUG then minimum = "INFO" end
+        if on then entry, why = prepare("DEBUG", "Log", "debug log turned on") end
+        if entry == nil then return nil, why end
+        if not entry then return on end
+        if not on and not previous then return nil, "entries" end
+        local ok, why = update("append", entry, previous)
+        if ok == nil then return nil, why end
+        return on
+    end
+
+    -- Hosts register aliases, supply localized UI and issue the sole reply.
+    function log.HandleCommand(input, actions)
+        if notifying then return nil, "busy" end
+        if type(input) ~= "string" or input:find("%c") then return nil, "usage" end
+        local cmd = input:lower():match("^%s*(.-)%s*$"):gsub("%s+", " ")
+        if cmd == "debug on" or cmd == "debug off" then
+            local state, why = log.SetDebug(cmd == "debug on")
+            if state == nil then return nil, why end
+            return true, state
+        end
+        if cmd ~= "log" and cmd ~= "log clear" then return nil, "usage" end
+        if type(actions) ~= "table" then return nil, "actions" end
+        if cmd == "log" then
+            if type(actions.show) ~= "function" then return nil, "show" end
+            return invoke(actions.show, log)
+        end
+        if type(actions.confirmClear) ~= "function" then return nil, "confirmClear" end
+        local list, why = log.Entries()
+        if not list then return nil, why end
+        local token = {}
+        pending = token
+        local function cancel()
+            if pending == token then pending = nil end
+        end
+        local ok, reason = invoke(actions.confirmClear, function()
+            if pending ~= token then return nil, "stale" end
+            pending = nil
+            return update("clear", nil, list)
+        end, cancel)
+        if not ok then cancel() end
+        return ok, reason
+    end
+    return log
+end
 
 local roles = { "fill", "edge", "accent", "text", "icon" }
 local function level(n)
@@ -48,13 +332,6 @@ function lib.ApplySurface(targets, background, text, icon)
     local ok, result, reason = pcall(paint, targets, background, text, icon)
     if not ok then return nil, result end
     return result, reason
-end
-
-local function invoke(fn, ...)
-    local ok, result = pcall(fn, ...)
-    if not ok then return nil, result or "callback" end
-    if result == false then return nil, "rejected" end
-    return true, result
 end
 
 function lib.NewMove(host)

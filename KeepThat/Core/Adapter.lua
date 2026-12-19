@@ -227,7 +227,12 @@ function A.CloseGameSettings()
 end
 
 -- Native confirmation, with no write when unavailable or cancelled.
-function A.ConfirmClearLog(accept)
+function A.LocalMessage(text)
+    local frame = A.Resolve("DEFAULT_CHAT_FRAME")
+    if frame then A.Call("DEFAULT_CHAT_FRAME.AddMessage", frame, text) end
+end
+
+function A.ConfirmClearLog(accept, cancel)
     local lib = ns.Libraries
     if lib and lib.Has and lib.Has("NewConfirmation","NewStatus") then
         A.clearDialog = A.clearDialog or lib.Call("NewConfirmation", A.Resolve("UIParent"))
@@ -246,7 +251,7 @@ function A.ConfirmClearLog(accept)
                 title=ns.L["Clear debug log?"], summary=ns.L["Clear %d recorded lines and all diagnostic failures?"]:format(count),
                 label=ns.L["Warning"], reason=ns.L["This cannot be undone. Your settings and items stay unchanged."],
                 confirmTitle=ns.L["Clear log"], cancelTitle=ns.L["Cancel"], canConfirm=eligible,
-                confirm=function() if eligible() then accept() end end,
+                confirm=function() if eligible() then accept() end end, cancel=cancel,
             })
             if ok and (opened or reason == "busy") then return true end
             if dialog.Close then pcall(dialog.Close) end
@@ -257,7 +262,7 @@ function A.ConfirmClearLog(accept)
     dialogs.KEEPTHAT_CLEAR_LOG = {
         text = ns.L["Clear recorded diagnostics? Gameplay data and settings are retained."],
         button1 = ns.L["Clear"], button2 = ns.L["Cancel"],
-        OnAccept = function() accept() end, timeout = 0, whileDead = true, hideOnEscape = true,
+        OnAccept = function() accept() end, OnCancel = cancel, timeout = 0, whileDead = true, hideOnEscape = true,
         preferredIndex = 3,
     }
     return A.Call("StaticPopup_Show", "KEEPTHAT_CLEAR_LOG") ~= nil

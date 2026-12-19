@@ -26,9 +26,9 @@ ct.test("the settings card toggles and About rereads active library versions", f
         ctx.ok((about.title:GetText()..about.detail:GetText()):find(pin.major, 1, true))
         ctx.ok(report:find(pin.sha256, 1, true))
     end
-    LibStub:NewLibrary("LibThatThat-1.0", 12)
+    LibStub:NewLibrary("LibThatThat-1.0", 13)
     ns.Options.Open("home")
     ns.Options.Open("about")
-    ctx.ok(about.title:GetText():find("active 12", 1, true))
-    ctx.ok(ns.Log.Report():find("active=12 status=newer", 1, true))
+    ctx.ok(about.title:GetText():find("active 13", 1, true))
+    ctx.ok(ns.Log.Report():find("active=13 status=newer", 1, true))
 end)

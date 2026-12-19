@@ -606,6 +606,9 @@ ct.test("Appearance retries refresh and resize errors using the current profile"
         if phase=="refresh" then w.Refresh() else w.frame:GetScript("OnSizeChanged")(w.frame,580,430) end
         ctx.ok(w.status and w.frame:IsShown(),phase)
         ctx.ok(ns.Log.Report():find("range failure",1,true))
+        local summary=ns.Log.SupportReport()
+        ctx.ok(summary:find("options appearance "..phase,1,true))
+        ctx.ok(not summary:find("range failure",1,true))
         ctx.eq(calls,1)
         w.Refresh()
         ctx.eq(calls,1)
@@ -755,4 +758,25 @@ ct.test("Home leaves a disabled card untouched and the other card usable",functi
     deck.buttons[2]:Click()
     ctx.eq(ns.addon.db.profile.leveling,true)
     ctx.eq(calls,0)
+end)
+
+ct.test("background opacity accepts 0 and 80 and rejects 101 without a write",function(ctx)
+    local ns=ctx.ns
+    local p=ns.addon.db.profile
+    p.toast=true
+    local field=ns.Options.Tree().args.appearance.args.backgroundOpacity
+    local set,writes=field.set,0
+    field.set=function(...) writes=writes+1; return set(...) end
+    ns.Options.Open("home")
+    ns.Options.Open("appearance")
+    local box=ns.Options.window.appearance.editor.rows.background.inputs.value
+    ctx.eq(writes,0)
+    for i,text in ipairs({"0","80","101"}) do
+        box:SetFocus()
+        box:SetText(text)
+        box:GetScript("OnTextChanged")(box,true)
+        box:GetScript("OnEnterPressed")(box)
+        ctx.eq(writes,math.min(i,2))
+        ctx.eq(p.toastBackgroundOpacity,i==1 and 0 or 0.8)
+    end
 end)

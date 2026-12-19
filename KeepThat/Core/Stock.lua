@@ -389,7 +389,7 @@ end
 
 function R.Counted()
     local sc, now = scope()
-    if not sc then return 0 end
+    if not sc then return nil end
     local n = 0
     for _, c in pairs(sc) do
         if now - (c.seen or 0) < ns.Stock.EXPIRY then n = n + 1 end
@@ -404,7 +404,7 @@ function R.State()
     return {
         version = store().version,
         characters = R.Counted(),
-        missing = R.Missing() or {},
+        missing = R.Missing(),
         unavailable = {
             bank = type(character.bank) == "table" and character.bank.unavailable == true,
             mail = type(character.mail) == "table" and character.mail.unavailable == true,

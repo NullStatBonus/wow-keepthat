@@ -140,7 +140,7 @@ sections:
     assertions:
     - kind: log
       source: debug
-      pattern: ^%[core%] login %d+%.%d+%.%d+ %a+ session=%d+$
+      pattern: ^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[core%] login %d+%.%d+%.%d+ %a+ session=%d+$
       scope: attempt
       label: KeepThat logged its login after the reload, so the saved debug setting survived
     - kind: log
@@ -208,8 +208,8 @@ sections:
       source: debug
       scope: attempt
       sequence:
-      - pattern: '^%[demo%] started: toasts=3 tooltip=true tint=true$'
-      - pattern: ^%[demo%] ended$
+      - pattern: '^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[demo%] started: toasts=3 tooltip=true tint=true$'
+      - pattern: ^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[demo%] ended$
       diagnostic: true
       label: The demo logged its start and its end
     covers:
@@ -240,7 +240,7 @@ sections:
       label: The KeepThat window is on screen on Home
     - kind: log
       source: debug
-      pattern: ^%[options%] opened home$
+      pattern: ^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[options%] opened home$
       scope: attempt
       diagnostic: true
       label: KeepThat logged that it opened Home

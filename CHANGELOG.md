@@ -3,6 +3,8 @@
 ## 1.0.0
 
 - New: **KeepThat marks more WoW Forever materials**, including Death Lotus and Fel Leather.
+- Changed: `/kt status` shows a summary. Use `/kt status all` for the full list.
+- Changed: The support report excludes names and recorded lines.
 - Changed: **Profiles** now includes the shortcut to switch between Default and character settings.
 - Changed: Preview colors before you save them.
 - Changed: Hold Shift to see stock first and recipe details below it.

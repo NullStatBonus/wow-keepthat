@@ -501,6 +501,7 @@ eq(current, "Pauly - Realm", "switches to the character's profile")
 ns.Options.SetCharacterProfile(false)
 eq(current, "Default", "and back to Default")
 eq(ns.invalidated, before, "AceDB callbacks own invalidation")
+H.load("Debug/Log.lua", ns)
 ns.Options.Advanced(6).args.debug.set(nil, true)
 eq(ns.addon.db.profile.debug, true, "debug toggle writes the profile")
 

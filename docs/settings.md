@@ -69,7 +69,7 @@ KeepThat remembers what each of your characters has in bags, bank, and mailbox a
 
 - `/kt status stock` shows `Stock: 3 characters on <Realm> (<Faction>).`, then one line per character whose bank or mailbox is not counted (`<Name>: bank not counted.`, `mailbox not counted.`, or `bank and mailbox not counted.`), or `Every bank and mailbox is counted.`
 - While any bank or mailbox is not counted, the item page hides "Still to get" because the total could be too low.
-- **Login reminder** (on **Home**, on by default; `/kt set stock.reminder off` turns it off): once per session, at login and after a `/reload`, prints a chat line such as `KeepThat: 2 characters have a bank or mailbox not counted. /kt status stock lists them.` It stays silent when every bank and mailbox is counted.
+- **Login reminder** (on **Home**, on by default; `/kt set stock.reminder off` turns it off): once per session, at login and after a `/reload`, prints a chat line such as `[KeepThat] 2 characters have a bank or mailbox not counted. /kt status stock lists them.` It stays silent when every bank and mailbox is counted.
 
 See [FAQ & Troubleshooting](faq.md#stock-across-characters) for ruleset details, mail limits, and 90-day expiry.
 
@@ -81,7 +81,7 @@ Test settings give a test run known settings and keep yours safe. `/kt testsetti
 - **Swapped:** every setting on Home, Materials, Integrations and Appearance, including the toast position. They live in a profile named `KeepThat Test`, which is deleted when test settings turn off. The profile switch is disabled while test settings are on. Your own profile is unchanged, so a change made during a run does not stay.
 - **Kept:** your stock counts, recipe records, the debug log and Auctionator's shopping lists. Your profile choice comes back with your settings.
 - Test settings you turn on by hand stay on, across logins, until `/kt testsettings off`. A run that starts while they are on takes them over and turns them off at its end.
-- `/kt log` shows `Test settings:` with `state = on` or `off` and `run = <run id>`, `by hand` or `(none)`. See [docs/contracts.md](contracts.md) for the log lines.
+- `/kt log` shows whether test settings are on. Run IDs stay local. See [docs/contracts.md](contracts.md) for the log lines.
 
 ## Optional integrations
 
@@ -106,7 +106,7 @@ With Auctionator installed, KeepThat can turn the materials you still need into 
 - Without Auctionator, or with an Auctionator version whose interface has changed, the export control is disabled and says why. Nothing errors.
 - **Estimate leveling cost** (**Integrations** page, in the "Auctionator options" box under Auctionator, off by default) adds a gold estimate for the leveling materials you still need. It shows on each profession page above the Shopping list section, and while you hold Shift over a leveling material its leveling details also show the cost of the quantity you still need. One setting turns on both.
 - The estimate uses prices from Auctionator's last scan. It is a guide, not a promised price or quantity. A price Auctionator does not have, or that is older than about 21 days, counts as unknown, never as zero. With any unknown price the page says "At least" (rounded down) and how many materials could not be priced; if no price is known it shows no amount. Materials with no count are unknown too. In the tooltip, the cost line sits directly below the count.
-- If an Auctionator price function is missing or fails, only the estimate stops for the session and `/kt log` records why. The export keeps working.
+- If an Auctionator price function is missing or fails, only the estimate stops for the session and `/kt log` shows the integration state. The export keeps working.
 
 ### DFL Profession Journal (WoW Forever)
 
@@ -114,7 +114,7 @@ When DFL Profession Journal is installed, its leveling route counts as one more 
 
 - Materials its route uses become leveling materials, and its counts take part in the range shown. If it needs more of a material from your current skill than any built-in guide, the top of the range is its count, and the Shift details name "DFL Profession Journal".
 - KeepThat reads Profession Journal's own route each session and never copies or saves it.
-- If Profession Journal's data cannot be read or has an unexpected shape (for example after one of its updates), KeepThat quietly uses only the built-in guides, shows no error, and `/kt log` records why.
+- If Profession Journal's data cannot be read or has an unexpected shape (for example after one of its updates), KeepThat quietly uses only the built-in guides, shows no error, and `/kt log` shows the integration state.
 - It can be turned off on the **Integrations** page without a reload.
 
 ## Settings pages
@@ -145,7 +145,7 @@ If a page fails to load, select **Retry** or choose another page. The settings w
 - **Integrations:** Baganator, Bagnon, EllesmereUI Bags, Auctionator, and DFL Profession Journal, each describing what it contributes, its detected status, and a toggle. Under Auctionator, in an "Auctionator options" box, **Estimate leveling cost** (off by default) shows the leveling cost estimate on profession pages and in the Shift tooltip (greyed out with a reason when Auctionator cannot be used). Integrations are not yet available on Classic Era.
 - **Appearance:** choose category and background colors, icon tint strength, separate **Background opacity**, **Text opacity** and **Icon opacity** (0–100%), and **Scale** (50–200%). The sample previews color changes while the picker is open. Cancel to keep the saved color. Enter a percentage and press Enter to apply or Escape to discard. Choose a sound and channel. Select **Play** to hear it. Choose a loot sample and select **Preview loot**, even with live loot off. Unlock the position and select **Move**. Drag the sample and select **Done** to save. Cancel, Escape, locking, closing or changing profiles discards the move. **Reset position** changes only the anchor.
 - **Profiles:** choose **Default** for account-wide settings, your character for individual settings, or a named profile. Type a new name to start with defaults. Selecting a profile retains the previous one. **Copy From** replaces the active settings with a copy. **Reset Profile** restores defaults for the active profile. **Delete a Profile** removes a different profile. Check the selected name before confirming, especially when other characters use the same profile. Profile management is unavailable during test settings. If AceDBOptions is missing, the page explains which library to restore. Other settings remain available.
-- **Advanced:** Select **Clear log** to erase diagnostics after confirmation. record debug information and open the debug report.
+- **Advanced:** Turn on recording to keep up to 300 lines locally. **Show debug report** opens a support summary. Review it before copying. **Clear log** removes diagnostics after confirmation. Changing profiles cancels the request.
 - **About:** see the addon version and the embedded and active LibThatThat versions. Select **Library versions** to expand the Ace3 list. A newer active version can come from another addon. The source shown belongs to the packaged file. Use **Advanced → Show debug report** for full revisions and file hashes. Press Ctrl+C to copy the selected report or Escape to close it.
 
 ## Where the data comes from

@@ -103,12 +103,12 @@ sections:
     assertions:
     - kind: log
       source: debug
-      pattern: ^%[checkthat%] run hook registered$
+      pattern: ^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[checkthat%] run hook registered$
       scope: run
       label: KeepThat registered its run hook at login
     - kind: log
       source: debug
-      pattern: '^%[testsettings%] on: run .+, kept$'
+      pattern: '^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[testsettings%] on: run .+, kept$'
       scope: run
       label: Test settings stayed on for this run after the reload
     - kind: log
@@ -143,7 +143,7 @@ sections:
     assertions:
     - kind: log
       source: debug
-      pattern: '^%[auctionator%] export tailoring leveling: [1-9]%d* items$'
+      pattern: '^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[auctionator%] export tailoring leveling: [1-9]%d* items$'
       scope: attempt
       label: KeepThat wrote the Tailoring Leveling list
     - kind: fact
@@ -191,8 +191,8 @@ sections:
       source: debug
       scope: attempt
       sequence:
-      - pattern: ^%[auctionator%] estimate on$
-      - pattern: '^%[auctionator%] estimate tailoring: %d+ copper, %d+ priced, %d+ unknown$'
+      - pattern: ^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[auctionator%] estimate on$
+      - pattern: '^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[auctionator%] estimate tailoring: %d+ copper, %d+ priced, %d+ unknown$'
       label: Turning the estimate on writes a new Tailoring estimate
     - kind: fact
       source: facts
@@ -244,12 +244,12 @@ sections:
     assertions:
     - kind: log
       source: debug
-      pattern: '^%[stock%] bank counted: %d+ materials$'
+      pattern: '^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[stock%] bank counted: %d+ materials$'
       scope: attempt
       label: KeepThat counted the bank
     - kind: log
       source: debug
-      pattern: '^%[stock%] mailbox counted: %d+ materials$'
+      pattern: '^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[stock%] mailbox counted: %d+ materials$'
       scope: attempt
       label: KeepThat counted the mailbox
   - id: kt.s8.2
@@ -324,7 +324,7 @@ sections:
     assertions:
     - kind: log
       source: debug
-      pattern: '^%[skills%] .*collapsed headers: [^(]'
+      pattern: '^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[skills%] .*collapsed headers: [^(]'
       scope: attempt
     clients:
     - classic-era
@@ -350,8 +350,8 @@ sections:
       source: debug
       scope: attempt
       sequence:
-      - pattern: '^%[professionjournal%] off: 0 materials listed'
-      - pattern: '^%[professionjournal%] on: [1-9]%d* materials listed'
+      - pattern: '^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[professionjournal%] off: 0 materials listed'
+      - pattern: '^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[professionjournal%] on: [1-9]%d* materials listed'
       label: The Profession Journal materials leave and come back
     - kind: fact
       source: facts
@@ -386,12 +386,12 @@ sections:
     assertions:
     - kind: log
       source: debug
-      pattern: ^%[recipes%] tailoring complete=true known=%d+
+      pattern: ^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[recipes%] tailoring complete=true known=%d+
       scope: attempt
       label: KeepThat recorded the Tailoring recipes
     - kind: log
       source: debug
-      pattern: '^%[recipes%] recipe probe: tailoring source=.* stale=0 .*mismatches=0 '
+      pattern: '^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[recipes%] recipe probe: tailoring source=.* stale=0 .*mismatches=0 '
       scope: attempt
       label: A recipe read matched the game with nothing stale
     reload: after_action

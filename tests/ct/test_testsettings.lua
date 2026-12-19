@@ -184,7 +184,7 @@ end)
 local function logged(prefix)
     local n = 0
     for _, line in ipairs(KeepThatDB.global.log or {}) do
-        if line:sub(1, #prefix) == prefix then n = n + 1 end
+        if line:gsub("^%d%d:%d%d:%d%d %[KeepThat%] %[DEBUG%] ", ""):sub(1, #prefix) == prefix then n = n + 1 end
     end
     return n
 end

@@ -85,9 +85,12 @@ H.load("Options/Options.lua", ns)
 H.load("Core/Slash.lua", ns)
 ns.version, ns.client = "fixture", "era"
 ns.addon = { db = { profile = ns.defaults.profile, global = { log = { "[toast] shown 12360" } } } }
-local report = ns.Log.Report()
+ns.addon.db.profile.custom = { note = "SecretProfile|pipe" }
+ns.addon.db.global.log[1] = "SecretOldHistory"
+local report = ns.Log.SupportReport()
+eq(report:find("Secret"), nil, "no private values on either copy path")
 local function log()
-    ns.Slash.Run("log", { show = ns.Export.Show, report = ns.Log.Report })
+    ns.Slash.Run("log", { show = ns.Export.Show, report = ns.Log.SupportReport })
     eq(made[#made].text, report, "original report")
 end
 log()
@@ -131,6 +134,6 @@ log()
 eq(made[#made-1].width, nil, "creation failure falls back")
 log()
 eq(made[#made-1].width, 640, "next report recovers")
-eq(ns.Log.Report(), report, "report unchanged")
+eq(ns.Log.SupportReport(), report, "report unchanged")
 LibStub = saved
 H.done()

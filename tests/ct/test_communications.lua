@@ -1,0 +1,118 @@
+local ct = ...
+
+ct.test("both aliases use one local prefix and leave identities out of support copy", function(ctx)
+    local ns = ctx.ns
+    local db = ns.addon.db
+    db:SetProfile("SecretProfile")
+    db.profile.custom = { nested = "SecretAccount|pipe" }
+    db.profile.debug = false
+    local history = db.global.log
+    history[1] = "SecretHistory"
+    ns.Log.Failure("options", "SecretError")
+    local missing = {{ name="SecretBank|pipe", bank=true }, { name="SecretMail", mail=true }}
+    local st = { characters=2, missing=missing, unavailable={bank=false, mail=true} }
+    ns.StockRecorder.Identity = function() return "SecretName", "SecretRealm", "Alliance" end
+    ns.StockRecorder.State = function() return st end
+    ns.StockRecorder.Counted = function() return st.characters end
+    ns.StockRecorder.Missing = function() return missing end
+    for _, alias in ipairs({"/kt ", "/keepthat "}) do
+        local start = #ctx.said()
+        ctx.slash(alias.."status")
+        local lines = ctx.said()
+        ctx.eq(#lines-start,3)
+        ctx.ok(lines[start+1]:find("Named profile",1,true))
+        ctx.ok(lines[start+2]:find("unavailable",1,true))
+        local before = #lines
+        ctx.slash(alias.."status all")
+        ctx.eq(#ctx.said()-before,#ns.Presentation.Status("all"))
+        ctx.slash(alias.."status stock")
+        local detail = table.concat(ctx.said(),"\n")
+        ctx.ok(detail:find("SecretBank||pipe",1,true))
+        ctx.ok(detail:find("SecretMail",1,true))
+        ctx.slash(alias.."status SecretUnknown")
+        for i=start+1,#ctx.said() do
+            local line = ctx.said()[i]
+            local _, n = line:gsub("%[KeepThat%]", "")
+            ctx.eq(n,1,line)
+            ctx.ok(not line:find("SecretUnknown"))
+        end
+    end
+    local function check(_, text, kind)
+        ctx.eq(kind,"diagnostics")
+        ctx.eq(text,ns.Log.SupportReport())
+        ctx.ok(not text:find("Secret"))
+        ctx.ok(text:find("Bank: missing=1, unavailable=off",1,true))
+        ctx.ok(text:find("Mailbox: missing=1, unavailable=on",1,true))
+        ctx.ok(text:find("Last failure: options",1,true))
+    end
+    local copies=0
+    ns.Export.Show=function(...) copies=copies+1;check(...) end
+    ctx.slash("/kt log")
+    ns.Options.Advanced(1).args.report.func()
+    ctx.eq(copies,2)
+    ctx.eq(history[1],"SecretHistory")
+    st={characters=0,missing={},unavailable={bank=false,mail=false}}
+    ctx.ok(ns.Log.SupportReport():find("Bank: missing=0",1,true))
+    st=nil
+    ctx.ok(ns.Log.SupportReport():find("Bank: missing=unknown",1,true))
+    ctx.eq(#ctx.sent(),0)
+end)
+
+ct.test("live recording, cancellation, stale confirmation, rollover and reload",function(ctx)
+    local ns=ctx.ns
+    local db=ns.addon.db
+    local lines=db.global.log
+    db.profile.debug=false
+    lines[1]="[old] before"
+    local failures=#ns.Log.failures
+    ns.Log.Failure("core","off")
+    ctx.eq(#lines,1)
+    ctx.eq(#ns.Log.failures,failures+1)
+    ctx.slash("/kt debug on")
+    ctx.eq(lines[1],"[old] before")
+    ctx.ok(db.profile.debug)
+    ns.Log.Record("core","literal |pipe")
+    ctx.ok(lines[#lines]:match("^%d%d:%d%d:%d%d %[%w+%] %[DEBUG%] %[core%] literal |pipe$"))
+    for i=1,305 do ns.Log.Record("core",tostring(i)) end
+    ctx.eq(#lines,300)
+    ctx.ok(lines[1]:match(" 6$"))
+    ctx.slash("/kt debug off")
+    ctx.slash("/kt log clear")
+    local dialog=ns.Adapter.clearDialog
+    dialog.cancel:Click()
+    ctx.eq(#lines,300)
+    local old=db:GetCurrentProfile()
+    ctx.slash("/kt log clear")
+    db:SetProfile("Second")
+    db:SetProfile(old)
+    dialog.confirm:Click()
+    ctx.eq(#lines,300)
+    ctx.reload()
+    ctx.eq(#KeepThatDB.global.log,300)
+    ctx.slash("/keepthat log clear")
+    ctx.ns.Adapter.clearDialog.confirm:Click()
+    ctx.eq(#KeepThatDB.global.log,0)
+    ctx.eq(#ctx.ns.Log.failures,0)
+    ctx.eq(#ctx.sent(),0)
+end)
+
+ct.test("status tracks both category controls without changing the Materials search",function(ctx)
+    local ns=ctx.ns
+    local o=ns.Options
+    o.OpenSearch("Arcanite Bar",o.Find("Arcanite Bar"))
+    local home=o.Tree().args.home.args
+    for _, pair in ipairs({{true,true},{false,true},{false,false},{true,false}}) do
+        home.endgame.set(nil,pair[1])
+        home.leveling.set(nil,pair[2])
+        ctx.advance(0.1)
+        ctx.eq(o.window.collection.query,"Arcanite Bar")
+        local status=ns.Presentation.Status("")
+        ctx.ok(status[1]:find(pair[1] and "Endgame on" or "Endgame off",1,true))
+        ctx.ok(status[1]:find(pair[2] and "Leveling on" or "Leveling off",1,true))
+    end
+    ctx.slash("/kt testsettings on")
+    ctx.ok(ns.Presentation.Status("")[1]:find("Test settings",1,true))
+    ctx.slash("/kt testsettings off")
+    ctx.eq(ns.Presentation.Scope(),"Shared settings")
+    ctx.eq(#ctx.sent(),0)
+end)

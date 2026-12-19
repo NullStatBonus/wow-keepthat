@@ -1280,18 +1280,18 @@ function Options.Advanced(order)
     add(g, "debug", {
         type = "toggle", width = "full", name = L["Record debug information"],
         get = function() return profile().debug end,
-        set = function(_, value) profile().debug = value and true or false; changed() end,
+        set = function(_, value) ns.Log.SetDebug(value == true); changed() end,
     })
     note(g, "debugHelp", grey(L["Turn recording on. Repeat the problem. Open the report. Press Ctrl+A, then Ctrl+C to copy it. Turn recording off."]))
     add(g,"clear",{type="execute",name=L["Clear log"],
         disabled=function() return #db().global.log==0 and #ns.Log.failures==0 end,
         func=function()
-            ns.Adapter.ConfirmClearLog(function() ns.Log.Clear(); Options.NotifyChange() end)
+            ns.Log.ConfirmClear(Options.NotifyChange)
         end})
     note(g, "clearHelp", grey(L["Use /kt log clear to clear diagnostics after confirmation. Settings and material choices stay the same."]))
     add(g, "report", {
         type = "execute", width = 1.5, name = L["Show debug report"],
-        func = function() ns.Export.Show(L["KeepThat debug report"], ns.Log.Report(), "diagnostics") end,
+        func = function() ns.Export.Show(L["KeepThat debug report"], ns.Log.SupportReport(), "diagnostics") end,
     })
     return g
 end
@@ -1574,6 +1574,7 @@ ns.Start(function(addon)
     local dialog = LibStub("AceConfigDialog-3.0")
     -- A profile switch (or reset) changes every setting at once.
     local function refresh()
+        ns.Log.CancelClear()
         if ns.Toast then ns.Toast.CancelMove() end
         ns.Presentation.Migrate(addon.db.profile)
         ns.Presentation.Refresh()
