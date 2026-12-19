@@ -76,6 +76,7 @@ S.restore()
 local saved = LibStub
 LibStub = nil
 dofile("KeepThat/Libs/LibStub/LibStub.lua")
+H.load("Libs/LibThatThat-1.0/Versions.lua", ns)
 local gui = LibStub:NewLibrary("AceGUI-3.0", 1)
 gui.Create, gui.Release = AceGUI.Create, AceGUI.Release
 H.load("Core/Defaults.lua", ns)
@@ -90,6 +91,7 @@ ns.addon.db.global.log[1] = "SecretOldHistory"
 local report = ns.Log.SupportReport()
 eq(report:find("Secret"), nil, "no private values on either copy path")
 local function log()
+    report = ns.Log.SupportReport()
     ns.Slash.Run("log", { show = ns.Export.Show, report = ns.Log.SupportReport })
     eq(made[#made].text, report, "original report")
 end
@@ -126,6 +128,24 @@ eq(made[#made-1].width, 640, "probe uses shared export")
 eq(made[#made].text, "probe", "probe payload")
 ns.Export.Show("Item", "https://www.wowhead.com/classic/item=12360", "quick")
 eq(made[#made-1].width,440,"short links use the shared single-line copy window")
+local quick = made[#made]
+eq(quick.kind, "EditBox", "one line")
+eq(quick.text, "https://www.wowhead.com/classic/item=12360", "only this item")
+quick.editBox.scripts.OnEnterPressed()
+eq(quick.text, "", "Enter clears the link")
+local unicode = "Étoffe × 2\n布料 × 3"
+ns.Export.Show("List", unicode, "export")
+local list = made[#made]
+eq(list.text, unicode, "Unicode and line breaks")
+eq(#list.highlighted, 0, "all lines selected")
+list.editBox.scripts.OnEscapePressed()
+eq(list.text, "", "Escape clears the report")
+local provider = LibStub("LibThatThat-1.0")
+local create = provider.NewCopyWindow
+provider.NewCopyWindow = nil
+log()
+eq(made[#made-1].width, nil, "partial provider falls back")
+provider.NewCopyWindow = create
 gui.Create = function()
     gui.Create = AceGUI.Create
     error("first frame unavailable")

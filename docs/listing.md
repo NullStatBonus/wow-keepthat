@@ -70,7 +70,7 @@ Leveling starts off. Turn on **Leveling materials** on Home to see those marks. 
 - **Stock across characters:** Hold Shift for the combined count and each character’s share. A plus sign means the count is incomplete.
 - **SellThat support** lets SellThat check which whole stacks KeepThat marks before a vendor sale on either client.
 - **Icon tint (off by default):** Lightly tints marked items in your bags, bank, and merchant window—including the **buyback tab**, so you can catch a valuable mat you sold by mistake.
-- **Settings:** Preview loot alerts and sounds. See which profile you are editing. Choose endgame and leveling materials separately and use the color key to browse them.
+- **Settings:** Preview loot alerts and sounds. Retry a failed sample from the same page. See which profile you are editing. Choose endgame and leveling materials separately and use the color key to browse them.
 - **Loot toast (off by default):** A compact pop-up with a category stripe when you loot a marked material, showing the item icon, count, and whether it's for endgame or leveling. Plays a customizable game sound (auction house opening by default, or None). Choose a background color and adjust background, text and icon opacity separately, scale it, preview it, and drag it anywhere on your screen before locking it in place.
 - **Your choice, item by item:** Browse materials in Tree, compare shortages in Ledger or inspect icons in Gallery, turn any item on or off, search by name (or `/kt find <name>`), and copy Wowhead links with one click.
 

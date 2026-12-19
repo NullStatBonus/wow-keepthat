@@ -3,11 +3,11 @@ package main
 import rego.v1
 
 # Reviewed XML order, all loaded scripts, generated metadata and both notices.
-package_hash := "f53e2efa8bdc8a5f166c20f5a5a38bf9b111b9d3c423373126eac20b9ea51fec"
+package_hash := "3146f9309e788aeb745e6727297063c6ec72bf36a034e8ac046bbe90d10a050f"
 
-line(active, status) := sprintf("LibThatThat-1.0 embedded=12 active=%s status=%s embeddedRevision=c29cbf81587cf04475aa098e9bb1f8f3fbab5b09 embeddedSHA256=2834d4e826bfec49f652c3c6bb7cd9cff872112a1d0e35eea0377be5317f3467 activeSource=unknown", [active, status])
+line(active, status) := sprintf("LibThatThat-1.0 embedded=14 active=%s status=%s embeddedRevision=5de0f3eff1ec62d9abef9588ea747061f5dd2f89 embeddedSHA256=3a47386530f27582d15a8d10a259287b20f522233ee6a10e15d812c4cdb2d213 activeSource=unknown", [active, status])
 
-expected := [line("13", "newer"), line("12", "matching"), line("13", "newer"), line("2", "older"), line("unknown", "missing")]
+expected := [line("15", "newer"), line("14", "matching"), line("15", "newer"), line("2", "older"), line("unknown", "missing")]
 
 valid if {
     input.package == package_hash

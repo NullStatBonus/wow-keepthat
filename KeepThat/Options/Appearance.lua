@@ -8,20 +8,19 @@ end
 local function build(body, view)
     local args = Options.Tree().args.appearance.args
     local state = { sounds={} }
-    local errorMessage
-    local function errorText(message)
-        errorMessage = message
-        Options.NotifyChange()
+    local errorMessage, failedSample
+    local function errorText(message, sample)
+        errorMessage, failedSample = message, sample
+        if state.reflow then state.reflow() end
     end
-    local draft,owner
+    local draft,owner = nil,profile()
     local function color(key)
         local option = args["color_"..key]
         return { kind="color", title=option.name, scope=profile, pick=true,
             get=function() return {option.get()} end,
             previewColor=function(rgb,done)
-                draft,owner=nil,nil
+                draft=nil
                 if not done then
-                    owner=profile()
                     draft=setmetatable({[key]={r=rgb[1],g=rgb[2],b=rgb[3]}},{__index=owner.colors})
                 end
                 if state.reflow then state.reflow() end
@@ -59,7 +58,7 @@ local function build(body, view)
         local found = false
         state.muted = ns.Adapter.SoundMuted(profile().toastSoundChannel)
         for i, item in ipairs(ns.Sounds.Entries(ns.Adapter.SoundPacks())) do
-            list[i]={id=item.key,title=item.label,silent=item.key=="none" or state.muted}
+            list[i]={id=item.key,title=item.label,silent=item.key=="none"}
             if item.key==profile().toastSound then found=true end
         end
         state.missing = not found
@@ -68,6 +67,13 @@ local function build(body, view)
         end
     end
     local channel = args.toastSoundChannel
+    local function showSample(item)
+        if ns.Toast.Demo(1,tonumber(item.id)) then errorText(nil)
+        else errorText(L["Check the display settings and try again."],item) end
+    end
+    local function retry()
+        if failedSample and owner==profile() then showSample(failedSample) end
+    end
     local function preview(parent)
         state.preview = assert(lib.Call("NewNotificationPreview",parent,{
             channels={{id="Master",title=channel.values.Master},{id="SFX",title=channel.values.SFX}},
@@ -82,14 +88,14 @@ local function build(body, view)
             end,
             samples=samples, sounds=state.sounds, scope=profile,
             strings={channel=channel.name,sample=L["Sample"],enabled=L["Loot toast"],sound=L["Sound"],muted=L["Live loot is off. You can still preview."],
-                play=L["Play"],preview=L["Preview loot"]},
+                silent=L["Select a sound to enable Play."],play=L["Play"],preview=L["Preview loot"]},
             get=function(k)
                 if k=="enabled" then return profile().toast end
                 if k=="channel" then return channel.get() end
                 return profile().toastSound
             end,
             set=function(k,v)
-                errorMessage=nil
+                errorMessage,failedSample=nil,nil
                 if k=="enabled" then Options.Tree().args.home.args.toast.set(nil,v)
                 elseif k=="channel" then channel.set(nil,v)
                 else args.toastSound.set(nil,v) end
@@ -99,7 +105,7 @@ local function build(body, view)
                 if args.playSound.func() then errorText(nil)
                 else errorText(L["Sound could not play. Check the channel and sound pack."]) end
             end,
-            preview=function(item) ns.Toast.Demo(1,tonumber(item.id)) end,
+            preview=showSample,
         }))
         return state.preview
     end
@@ -138,10 +144,20 @@ local function build(body, view)
         {visible=message,create=function(parent)
             local status=assert(lib.Call("NewStatus",parent))
             return {frame=status.frame,Refresh=function(width)
-                return status.Render(width,errorMessage and "error" or "warning",L["Appearance"],message())
+                if failedSample then
+                    return status.Render(width,"error",L["Preview failed"],message(),L["Retry"],retry)
+                end
+                if errorMessage then return status.Render(width,"error",L["Playback failed"],message()) end
+                return status.Render(width,"warning",L["Warning"],message())
             end}
         end},
         {create=editor},
+        {visible=lockReason,create=function(parent)
+            local status=assert(lib.Call("NewStatus",parent))
+            return {frame=status.frame,Refresh=function(width)
+                return status.Render(width,"warning",L["Position locked"],lockReason())
+            end}
+        end},
         {visible=function() return not ns.Toast.move end,disabled=lockReason,actions={
             {title=L["Reset position"],run=ns.Toast.ResetPosition},
             {title=L["Move"],run=position.move.func}}},
@@ -155,7 +171,7 @@ local function build(body, view)
     function state.layout(width)
         state.reflow=view.Guard(view.Refresh)
         sounds()
-        if owner~=profile() then draft,owner=nil,nil end
+        if owner~=profile() then draft,owner,errorMessage,failedSample=nil,profile(),nil,nil end
         local colors=draft or profile().colors
         for i,index in ipairs(order) do
             local sample,entry=samples[i],ns.Toast.DEMO[index]

@@ -188,18 +188,18 @@ ct.test("Appearance uses independent layers, silent samples and a single move se
     ctx.eq(p.toastIconOpacity,0.3)
     ctx.eq(p.toastTextOpacity,0.8)
     local before=p.toastPosition
-    page.form.rows[5].buttons[2]:Click()
+    page.form.rows[6].buttons[2]:Click()
     ctx.ok(ns.Toast.move)
     ns.Toast.CancelMove()
     ctx.eq(ns.Toast.move,nil)
     ctx.eq(p.toastPosition,before)
-    page.form.rows[5].buttons[2]:Click()
     page.form.rows[6].buttons[2]:Click()
+    page.form.rows[7].buttons[2]:Click()
     ctx.eq(ns.Toast.move,nil)
-    page.form.rows[5].buttons[1]:Click()
+    page.form.rows[6].buttons[1]:Click()
     ctx.eq(p.toastScale,1.9)
     ctx.eq(p.toastIconOpacity,0.3)
-    page.form.rows[5].buttons[2]:Click()
+    page.form.rows[6].buttons[2]:Click()
     w.Close()
     ctx.eq(ns.Toast.move,nil)
 end)
@@ -385,7 +385,7 @@ ct.test("scope action cancels movement and rejects stale owners",function(ctx)
     o.Open("appearance")
     local w=o.window
     local db=ns.addon.db
-    w.appearance.form.rows[5].buttons[2]:Click()
+    w.appearance.form.rows[6].buttons[2]:Click()
     ctx.ok(ns.Toast.move)
     o.SwitchScope()
     local dialog=w.scopeDialog
@@ -714,6 +714,9 @@ ct.test("Profiles owns the confirmed scope action and refreshes once per switch"
     local function switch(accept)
         widget(w,"switchScope"):Fire("OnClick")
         ctx.ok(w.scopeDialog.frame:IsShown())
+        local frame=w.scopeDialog.frame
+        frame:GetScript("OnKeyDown")(frame,"ENTER")
+        ctx.ok(frame:IsShown())
         w.scopeDialog[accept and "confirm" or "cancel"]:Click()
     end
     switch(false)
@@ -779,4 +782,58 @@ ct.test("background opacity accepts 0 and 80 and rejects 101 without a write",fu
         ctx.eq(writes,math.min(i,2))
         ctx.eq(p.toastBackgroundOpacity,i==1 and 0 or 0.8)
     end
+end)
+
+ct.test("Appearance explains blocked actions and retries a silent preview",function(ctx)
+    local ns=ctx.ns
+    local o,p=ns.Options,ns.addon.db.profile
+    local lib=assert(ns.LTTProvider(14,"NewStatus","SetButtonStyle"))
+    local create=lib.NewStatus
+    local notices={}
+    lib.NewStatus=function(parent)
+        local view=create(parent)
+        local render=view.Render
+        view.Render=function(width,kind,title,message,...)
+            notices[message]={kind,title,view.button}
+            return render(width,kind,title,message,...)
+        end
+        return view
+    end
+    local calls,muted=0,false
+    ns.Adapter.SoundMuted=function() return muted end
+    ns.Adapter.PlaySound=function() calls=calls+1;return false end
+    p.toast,p.toastLocked=false,true
+    o.Open("appearance")
+    local w=o.window
+    local preview=w.appearance.preview
+    local function blocked(text)
+        notices={}
+        w.Refresh()
+        ctx.eq(notices[text][1],"warning")
+        preview.play:Click()
+        ctx.eq(calls,0)
+    end
+    blocked("Loot toast is off. You can still preview without sound.")
+    ctx.eq(notices["Clear Lock position to move or reset the toast."][2],"Position locked")
+    p.toast,p.toastSound=true,"missing:pack"
+    blocked("Load the sound pack or choose another sound.")
+    ctx.eq(p.toastSound,"missing:pack")
+    p.toastSound,muted=ns.Sounds.default,true
+    blocked("The selected channel is muted. Check your sound settings.")
+    muted=false
+    w.Refresh()
+    preview.play:Click()
+    ctx.eq(calls,1)
+    ctx.eq(notices["Sound could not play. Check the channel and sound pack."][1],"error")
+    local demo=ns.Toast.Demo
+    ns.Toast.Demo=function() return false end
+    preview.preview:Click()
+    ns.Toast.Demo=demo
+    local notice=notices["Check the display settings and try again."]
+    ctx.eq(notice[2],"Preview failed")
+    notice[3]:Click()
+    ctx.eq(#ns.Toast.samples,1)
+    ctx.eq(calls,1)
+    ctx.ok(o.window==w and not w.status and p.toastLocked)
+    lib.NewStatus=create
 end)

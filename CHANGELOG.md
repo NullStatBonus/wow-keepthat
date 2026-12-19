@@ -6,10 +6,12 @@
 - Changed: `/kt status` shows a summary. Use `/kt status all` for the full list.
 - Changed: The support report excludes names and recorded lines.
 - Changed: **Profiles** now includes the shortcut to switch between Default and character settings.
+- Changed: Buttons show clearer feedback when you point to them or use the keyboard.
 - Changed: Preview colors before you save them.
 - Changed: Hold Shift to see stock first and recipe details below it.
 - Changed: Materials opens a profession you know when possible.
 - Changed: Classic Era shows one notice for unavailable integrations.
+- Fixed: Failed loot previews gave no feedback. You can now retry the sample in Appearance.
 - Fixed: **Appearance** could open a second settings window. You can now retry a page in the same window.
 - Fixed: CheckThat could miss failures when KeepThat switched test settings.
 - Fixed: Shopping lists previously included both crafted materials and the ingredients to make them.
