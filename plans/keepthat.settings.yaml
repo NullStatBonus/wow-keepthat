@@ -249,7 +249,8 @@ sections:
       commands:
       - /kt log
     expect:
-    - The support summary is selected. It shows no character names or log lines.
+    - The support summary is selected.
+    - Only counts appear for missing banks and mailboxes.
     - Ctrl+C copies the report.
     - Escape closes the window.
     - Press Pass.
