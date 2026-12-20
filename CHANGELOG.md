@@ -3,6 +3,7 @@
 ## 1.0.0
 
 - New: **KeepThat marks more WoW Forever materials**, including Death Lotus and Fel Leather.
+- Changed: **Icon tint strength** now defaults to 50%.
 - Changed: **Shopping lists** now groups Auctionator exports and estimates by profession in Materials.
 - Changed: `/kt status` shows a summary. Use `/kt status all` for the full list.
 - Changed: The support report excludes names and recorded lines.

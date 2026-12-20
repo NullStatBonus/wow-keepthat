@@ -169,7 +169,7 @@ function Options.Appearance(order)
     add(g, "maskOpacity", { type = "range", width = 1.5, name = L["Icon tint strength"],
         min = 0, max = 1, step = 0.05, isPercent = true,
         disabled = function() return not profile().mask end,
-        get = function() return profile().maskOpacity or 0.15 end,
+        get = function() return profile().maskOpacity or ns.defaults.profile.maskOpacity end,
         set = function(_, v) profile().maskOpacity = v; changed() end })
     note(g, "maskHelp", grey(L["Icon tint is off. Turn it on in Home to change strength."]), function() return profile().mask end)
     gap(g, "toastGap")

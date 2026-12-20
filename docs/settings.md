@@ -52,7 +52,7 @@ Turn on **Icon tint** on **Home** (off by default) to tint the icons of marked m
 
 - Endgame materials are tinted purple, and leveling materials green. Both colors can be changed in **Appearance**.
 - An item that is both uses the endgame color.
-- The tint starts at 15%, so the icon, its stack count, and its quality border stay readable.
+- Tint strength starts at 50%. Adjust it in **Appearance**.
 
 **Show marks in** picks where the tint appears: bags, bank, and the merchant window (including its buyback tab, so you can spot a material you sold by mistake). All three are on by default. The auction house, mail, loot, and trade windows are not tinted in this version; the tooltip line still shows there.
 

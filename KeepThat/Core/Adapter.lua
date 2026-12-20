@@ -271,7 +271,7 @@ end
 -- A private tint sample. Never attaches to an inventory button or changes its classification.
 local tintSample, tintLayers
 local function paintSample(tint, p)
-    local alpha = p.maskOpacity or 0.15
+    local alpha = p.maskOpacity or ns.defaults.profile.maskOpacity
     local c = p.colors.endgame
     if rawget(tint,"Update") then return tint.Update({color={c.r,c.g,c.b},opacity=alpha,blend="ADD"}) end
     if alpha == 0 then tint:Hide(); return end

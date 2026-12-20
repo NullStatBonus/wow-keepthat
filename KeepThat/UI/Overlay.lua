@@ -13,7 +13,6 @@
 local _, ns = ...
 
 local Overlay = {
-    ALPHA = 0.15,    -- moderate, so the icon, its count and its quality border stay readable
     SUBLEVEL = 1,
 }
 ns.Overlay = Overlay
@@ -66,7 +65,7 @@ end
 local function paint(button, rec)
     local c = colorFor(rec)
     local opacity = profile().maskOpacity
-    local alpha = type(opacity)=="number" and math.max(0,math.min(1,opacity)) or Overlay.ALPHA
+    local alpha = type(opacity)=="number" and math.max(0,math.min(1,opacity)) or ns.defaults.profile.maskOpacity
     if not c or alpha==0 then release(rec); return end
     local lib = ns.LTTProvider and ns.LTTProvider(11,"NewIconOverlay")
     if lib then

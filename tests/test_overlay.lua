@@ -55,7 +55,7 @@ local t = O.TextureFor(b)
 eq(t ~= nil and t.shown, true, "an endgame item in bags is tinted")
 eq(t.r, purple.r, "in the endgame color")
 eq(t.blend, "ADD", "with ADD blend")
-eq(t.a, 0.15, "15 percent tint")
+eq(t.a, 0.5, "50 percent default tint")
 eq(t.anchor, b.icon, "over the icon")
 eq(t.layer, "ARTWORK", "on the button below the count and border")
 eq(b.created, 1, "one texture")
@@ -138,7 +138,7 @@ active.bagnon = false; O.Refresh()
 eq(O.TextureFor(o).shown, false, "an owner turned off hides its buttons")
 eq(t.shown, true, "and others are unaffected")
 
--- Tint strength follows the "Icon tint strength" setting (OLED: dimmable); 0.15 by default.
+-- Tint strength follows the "Icon tint strength" setting (OLED: dimmable).
 profile.maskOpacity = 0.2
 O.Refresh()
 local probe = fakeButton()
@@ -149,6 +149,8 @@ profile.maskOpacity = 0
 O.Refresh()
 eq(tex.shown, false, "zero hides tint")
 profile.maskOpacity = nil
+O.Refresh()
+eq(O.TextureFor(probe).a, 0.5, "missing strength uses the default")
 
 -- A classify error is contained
 ns.Context.Classify = function() error("boom") end

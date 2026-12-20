@@ -14,7 +14,7 @@ ns.defaults = {
         toastLocked = false,
         toastSound = "auction",  -- Model/Sounds.lua key; "none" is silent
         toastSoundChannel = "Master", -- or "SFX"
-        maskOpacity = 0.15,       -- icon tint strength (OLED: dimmable)
+        maskOpacity = 0.5,        -- icon tint strength (OLED: dimmable)
         mask = false,            -- icon tint
         colors = {
             background = { r = 0, g = 0, b = 0 },

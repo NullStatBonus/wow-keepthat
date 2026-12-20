@@ -11,7 +11,7 @@ KeepThat SHALL show profile scope, help and selected choices in the settings tre
 #### Scenario: New profile
 - **WHEN** a new profile displays a loot stack
 - **THEN** panels use an 80 percent black background, inset stripe, 28 unit icon and 8 unit gaps
-- **AND** enabled bag tints default to 15 percent
+- **AND** enabled bag tints default to 50 percent
 
 #### Scenario: Material review
 - **WHEN** a player browses materials or holds Shift on a marked item
