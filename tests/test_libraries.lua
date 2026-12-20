@@ -4,7 +4,7 @@ local eq = H.eq
 local major = "LibThatThat-1.0"
 
 for _, client in ipairs({ "era", "forever" }) do
-    for _, first in ipairs({ 14, 15, 16, false }) do
+    for _, first in ipairs({ 15, 16, 17, false }) do
         LibStub = nil
         local ns = H.locale({ version = "fixture", client = client, Start = function() end })
         H.load("Libs/LibStub/LibStub.lua", ns)
@@ -27,17 +27,21 @@ for _, client in ipairs({ "era", "forever" }) do
                 pin.major, pin.minor, active, status, pin.revision, pin.sha256)
             eq(report:find(line, 1, true) ~= nil, true, "diagnostic matches About without attributing active source")
         end
-        check(1, first == 16 and 16 or 15, first == 16 and "newer" or "matching")
-        eq(ns.Libraries.Has("NewCollectionPage", "NewCollectionBrowser"), not first or first < 15, "inspect the active helpers")
+        check(1, first == 17 and 17 or 16, first == 17 and "newer" or "matching")
+        eq(ns.Libraries.Has("NewCollectionPage", "NewCollectionBrowser"), not first or first < 16, "inspect the active helpers")
         eq(ns.Libraries.Has("NewCollectionBrowser", "missing"), false, "every helper is required")
         for i = 2, #pins do
             check(i, "unknown", "missing")
             LibStub:NewLibrary(pins[i].major, pins[i].minor)
             check(i, pins[i].minor, "matching")
         end
-        LibStub:NewLibrary(major, 16)
-        check(1, 16, "newer")
-        check(1, 16, "newer")
+        LibStub:NewLibrary(major, 17)
+        check(1, 17, "newer")
+        check(1, 17, "newer")
+        LibStub.minors[major] = 15
+        LibStub.libs[major].NewProfilesPage = function() error("wrong provider") end
+        eq(ns.Libraries.Has("NewProfilesPage"),false,"older provider cannot mount Profiles")
+        eq(ns.Libraries.Call("NewProfilesPage",{}),nil,"ignore an older provider's profile method")
         LibStub.minors[major] = 5
         eq(ns.Libraries.Has("NewCollectionBrowser"), false, "minor 5 uses Ace")
         LibStub.minors[major] = 2

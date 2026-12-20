@@ -1,4 +1,4 @@
--- The settings pages (spec settings). Each page is a pure function that returns an AceConfig group, so
+-- The settings pages (spec settings). Registered pages return AceConfig groups, so
 -- tests can build and drive them without the game. Every setter ends in ns.Context.Invalidate(), so a
 -- change shows on the next tooltip, toast or bag refresh without a reload.
 local _, ns = ...
@@ -1306,71 +1306,87 @@ end
 
 local function db() return ns.addon and ns.addon.db end
 
-function Options.CharacterProfileOn()
-    local d = db()
-    return d ~= nil and d.keys and d:GetCurrentProfile() == d.keys.char or false
-end
-
 local function testing()
     return ns.TestSettings and ns.TestSettings.State() == "on" or false
 end
 
-function Options.SetCharacterProfile(on)
-    if testing() then return end
-    local d = db()
-    if not d then return end
-    if ns.Toast then ns.Toast.CancelMove() end
-    d:SetProfile(on and d.keys.char or "Default")
+-- Keep the raw AceDB keys. Each profile callback invalidates pending decisions,
+-- including a switch away and back to the same name.
+local profilesPage, profileOwner = nil, {}
+local function reserved(key)
+    return key:lower() == "keepthat test"
 end
 
--- AceDBOptions shares its definitions across addons. Wrap only our own controls.
-local aceProfiles
-function Options.Profiles(order)
-    local g = page(L["Profiles"], order)
-    if testing() then
-        text(g, "testing", L["Profile changes are unavailable while test settings are on."])
-        return g
+local function readProfiles()
+    local d = db()
+    if not d or not d.sv or not d.keys or not d.keys.char or not d.sv.profileKeys
+        or (ns.Libraries and not ns.Libraries.Has("NewProfilesPage")) then
+        return nil, L["Profile management is unavailable. Check the installed libraries and reload."]
     end
-    if aceProfiles then return aceProfiles end
-    local source = ns.Libraries and ns.Libraries.Call and ns.Libraries.Call("ProfileOptions", db())
-    if type(source) == "table" and source.handler and source.args and source.args.new
-        and source.args.choose and source.args.copyfrom and source.args.reset and source.args.delete then
-        local args, handler = g.args, source.handler
-        local reserved = ns.TestSettings.PROFILE
-        g.handler = setmetatable({}, { __index = handler })
-        function g.handler:ListProfiles(info)
-            local values = handler.ListProfiles(self, info)
-            values[reserved] = nil
-            return values
-        end
-        for _,method in ipairs({"SetProfile","CopyProfile","DeleteProfile"}) do
-            g.handler[method] = function(self,info,value)
-                if testing() or value==reserved then return end
-                return handler[method](self,info,value)
-            end
-        end
-        add(g,"switchScope",{type="execute",name=L["Switch profile"],width="full",
-            desc=L["Switch between Default and this character without copying settings."],
-            func=function() Options.SwitchScope() end})
-        for id, option in pairs(source.args) do
-            local copy = {}
-            for key, value in pairs(option) do copy[key] = value end
-            args[id] = copy
-        end
-        local validate = args.new.validate
-        args.new.validate = function(info, value)
-            if value == reserved then return L["KeepThat Test is reserved for test settings."] end
-            return validate(info, value)
-        end
-        args.choose.confirm, args.choose.confirmText = true, L["Switch profiles? Your current settings will be saved."]
-        args.copyfrom.confirm, args.copyfrom.confirmText = true, L["Replace this profile with a copy of the selected profile?"]
-        args.reset.confirm, args.reset.confirmText = true, L["Reset the current profile to its default settings?"]
-        aceProfiles = g
-        return g
+    local active, char, sv = d:GetCurrentProfile(), d.keys.char, d.sv
+    if testing() or reserved(active) then
+        return nil, L["Profile changes are unavailable while test settings are on. Type /kt testsettings off to restore your settings."]
     end
-    text(g,"unavailable",L["Profile management requires AceDBOptions-3.0. Check the installed libraries and reload."])
-    return g
+    local names, deletable = {}, {}
+    for key, value in pairs(sv.profiles or {}) do
+        if type(key) == "string" and type(value) == "table" and not reserved(key) then
+            names[#names + 1] = key
+            if key ~= active and key ~= "Default" and key ~= char then deletable[key] = true end
+        end
+    end
+    for character, assigned in pairs(sv.profileKeys) do
+        deletable[character], deletable[assigned] = nil, nil
+    end
+    -- Another character in a test run still needs its original profile for Restore.
+    for character, data in pairs(sv.char or {}) do
+        deletable[character] = nil
+        local marker = type(data) == "table" and data.testSettings
+        if type(marker) == "table" and marker.profile then deletable[marker.profile] = nil end
+    end
+    if profileOwner.db ~= d then profileOwner = { db=d } end
+    return {owner=profileOwner, active=active, character=char, default="Default",
+        names=names, deletable=deletable}
 end
+
+local function applyProfile(op, key, from)
+    local state, reason = readProfiles()
+    if not state then return false, reason end
+    local changedReason = L["Profile changed. Cancel and try again."]
+    if state.active ~= from or type(key) ~= "string" then return false, changedReason end
+    if reserved(key) then return false, L["KeepThat Test is reserved for test settings."] end
+    local d = db()
+    local saved = d.sv.profiles and type(d.sv.profiles[key]) == "table"
+    if op == "create" then
+        local name = key:lower()
+        if key == "" or key:find("^%s") or key:find("%s$") or key:find("[|%c]")
+            or select(2,key:gsub("[^\128-\191]","")) > 50 then
+            return false, L["Enter a name of 1 to 50 characters without vertical bars."]
+        end
+        if name == "default" or name == from:lower() or name == state.character:lower() then
+            return false, L["Choose a unique profile name."]
+        end
+        for _, other in ipairs(state.names) do
+            if other:lower() == name then return false, L["Choose a unique profile name."] end
+        end
+        for character, assigned in pairs(d.sv.profileKeys) do
+            if key == character or key == assigned then return false, L["Choose a unique profile name."] end
+        end
+        d:SetProfile(key)
+    elseif op == "switch" and key ~= from and (saved or key == state.character or key == state.default) then
+        d:SetProfile(key)
+    elseif op == "reset" and key == from then
+        d:ResetProfile()
+    elseif op == "copy" and saved and key ~= from then
+        d:CopyProfile(key)
+    elseif op == "delete" and state.deletable[key] then
+        d:DeleteProfile(key)
+    else
+        return false, changedReason
+    end
+    return true
+end
+
+Options.ProfileActions = {read=readProfiles, apply=applyProfile}
 
 function Options.Advanced(order)
     local g = page(L["Advanced"], order)
@@ -1460,7 +1476,7 @@ function Options.Build()
         args = {
             home = Options.Home(1), materials = Options.Materials(2),
             integrations = Options.Integrations(3), appearance = Options.Appearance(4),
-            advanced = Options.Advanced(5), profiles = Options.Profiles(6), about = Options.About(7),
+            advanced = Options.Advanced(5), about = Options.About(7),
         },
     }
 end
@@ -1500,6 +1516,10 @@ function Options.Open(pageName)
         ns.addon:Print(L["KeepThat settings are unavailable. Check the installed libraries and reload."])
         return false
     end
+    if id == "profiles" and (not profilesPage or not ns.Libraries.Has("NewProfilesPage")) then
+        ns.addon:Print(L["Profile management is unavailable. Check the installed libraries and reload."])
+        return false
+    end
     Options.window.Open(id)
     if ns.Log then ns.Log.Record("options", "opened " .. id) end
 end
@@ -1521,33 +1541,6 @@ local function providerPages(pages)
         table.insert(pages,i+2,entry)
         ns.Presentation.pages[entry.id] = true
     end
-end
-
--- The Profiles shortcut switches only between Default and this character.
--- AceDBOptions keeps its own confirmations for named profiles and copies.
-function Options.SwitchScope()
-    if testing() then return end
-    local window = Options.window
-    if not window then return end
-    local dialog = window.scopeDialog or ns.Libraries.Call("NewConfirmation",window.frame)
-    if not dialog then
-        ns.addon:Print(L["Confirmation is unavailable. Select a profile from the list instead."])
-        return
-    end
-    window.scopeDialog = dialog
-    window.OnLeave(dialog.Close,"scope")
-    local owner, character = profile(), not Options.CharacterProfileOn()
-    local function ready()
-        return not testing() and sharedOpen() and owner == profile(), L["Profile changed. Cancel and try again."]
-    end
-    local ok, opened, reason = pcall(dialog.Open,{
-        title=character and L["Use character settings?"] or L["Use shared settings?"],
-        summary=L["Both profiles keep their values. No settings are copied."],
-        label=L["Profile"], reason=L["Unsaved edits and toast movement will be discarded."],
-        confirmTitle=L["Switch profile"], cancelTitle=L["Cancel"], canConfirm=ready,
-        confirm=function() if ready() then Options.SetCharacterProfile(character) end end,
-    })
-    if not ok or (not opened and reason ~= "busy") then Options.Open("profiles") end
 end
 
 local function sharedWindow(pages)
@@ -1572,7 +1565,7 @@ local function sharedWindow(pages)
     if Options.AppearancePage then pages[4].render = Options.AppearancePage() end
     providerPages(pages)
     local window, reason = ns.Libraries.Call("NewSettingsWindow", {
-        app = APP, title = L["KeepThat"], icon = "Interface\\AddOns\\KeepThat\\Media\\icon.tga",
+        app = APP, title = L["KeepThat"], addonTitle = L["Addon"], icon = "Interface\\AddOns\\KeepThat\\Media\\icon.tga",
         rgb = { 0, 0, 0 }, pages = pages,
         scope = function()
             if testing() then return ns.Presentation.Scope() end
@@ -1626,13 +1619,12 @@ local function browserTree(root)
 end
 
 -- Journal changes invalidate both layouts together.
-local built, builtWith, browser, testMode
+local built, builtWith, browser
 function Options.Tree()
     local PJ = ns.ProfessionJournal
     -- A refreshed journal can return a new route through the same function.
     local with = ns.Context.extra and PJ and PJ.On and PJ.On() and ns.Context.Get() or false
-    if not built or with ~= builtWith or testMode ~= testing() then
-        testMode = testing()
+    if not built or with ~= builtWith then
         built, builtWith, browser = Options.Build(), with, nil
     end
     if sharedOpen() then
@@ -1651,10 +1643,12 @@ ns.Start(function(addon)
         { id = "integrations", title = L["Integrations"], help = L["Connect your other addons"] },
         { id = "appearance", title = L["Appearance"], group = L["Display"], help = L["Make recommendations easy to read"] },
         { id = "advanced", title = L["Advanced"], group = L["Addon"], help = L["Troubleshooting"] },
-        { id = "profiles", path={"profiles"}, title = L["Profiles"], help = L["Manage saved settings"] },
         { id = "about", render=aboutPage(), title = L["About"], help = L["Library versions and commands"] },
     }
     local launchers = {unpack(pages)}
+    table.insert(launchers, #launchers, {id="profiles", title=L["Profiles"]})
+    profilesPage = ns.Libraries and ns.Libraries.Call("NewProfilesPage", Options.ProfileActions)
+    if profilesPage then table.insert(pages, #pages, profilesPage) end
     local function updateMaterials()
         if sharedOpen() and Options.window.id == "materials" then Options.NotifyChange() end
     end
@@ -1672,6 +1666,7 @@ ns.Start(function(addon)
     local dialog = LibStub("AceConfigDialog-3.0")
     -- A profile switch (or reset) changes every setting at once.
     local function refresh()
+        profileOwner = {}
         ns.Log.CancelClear()
         if ns.Toast then ns.Toast.CancelMove() end
         ns.Presentation.Migrate(addon.db.profile)

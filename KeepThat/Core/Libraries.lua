@@ -9,8 +9,13 @@ local function get(major)
     if ok and type(lib) == "table" and type(minor) == "number" then return lib, minor end
 end
 
+local function minimum(method)
+    return method == "NewProfilesPage" and 16 or 11
+end
+
 function B.Has(...)
-    if ns.LTTProvider then return ns.LTTProvider(11,...) ~= nil end
+    if ns.LTTProvider then return ns.LTTProvider(minimum(...),...) ~= nil end
+    if (...) == "NewProfilesPage" then return false end
     local lib, minor = get("LibThatThat-1.0")
     if not lib or minor < 6 then return false end
     for i = 1, select("#", ...) do
@@ -21,7 +26,8 @@ end
 
 function B.Call(method, ...)
     local lib, minor
-    if ns.LTTProvider then lib,minor = ns.LTTProvider(11,method)
+    if ns.LTTProvider then lib,minor = ns.LTTProvider(minimum(method),method)
+    elseif method == "NewProfilesPage" then return
     else lib,minor = get("LibThatThat-1.0") end
     if lib and minor >= 4 and type(lib[method])=="function" then
         local ok, value, extra = pcall(lib[method], ...)

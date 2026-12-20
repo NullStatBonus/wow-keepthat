@@ -487,20 +487,41 @@ era.Adapter.RecipeRecordable = function() return false end
 eq(era.Options.Home(1).args.recipeOrder.hidden(), true, "no learned sort when unsupported")
 eq(ip.args.status_baganator, nil, "the message shows once, not under every addon")
 
--- Missing AceDBOptions leaves profile data intact.
-local current, switched = "Default", {}
-ns.addon.db.GetCurrentProfile = function() return current end
-ns.addon.db.SetProfile = function(_, p) current = p; switched[#switched + 1] = p end
-ns.addon.db.keys = { char = "Pauly - Realm" }
-local adv = ns.Options.Profiles(5)
-eq(adv.args.charProfile,nil,"no second profile manager")
-eq(ns.Options.CharacterProfileOn(), false, "starts on the account profile")
-before = ns.invalidated
-ns.Options.SetCharacterProfile(true)
-eq(current, "Pauly - Realm", "switches to the character's profile")
-ns.Options.SetCharacterProfile(false)
-eq(current, "Default", "and back to Default")
-eq(ns.invalidated, before, "AceDB callbacks own invalidation")
+-- The shared page reads raw keys and rechecks permissions at the write boundary.
+do
+    local d = ns.addon.db
+    local char, active = "Smith - Realm", "Default"
+    local writes = 0
+    d.keys = { char = char }
+    d.sv = { profiles = { Default={}, Craft={}, Used={}, Restore={}, ["KeepThat Test"]={}, ["Alt - Realm"]={} },
+        profileKeys = { [char]=active, ["Alt - Realm"]="Used" },
+        char = { ["Tester - Realm"]={testSettings={profile="Restore"}} } }
+    d.GetCurrentProfile = function() return active end
+    d.SetProfile = function(_, key) active=key; writes=writes+1 end
+    local actions = ns.Options.ProfileActions
+    local a = actions.read()
+    eq(a.active,active,"shared profile")
+    eq(a.character,char,"personal key")
+    eq(a.deletable.Craft,true,"unused named profile")
+    for _,key in ipairs({"Default","Used","Alt - Realm","Restore","KeepThat Test"}) do
+        eq(a.deletable[key],nil,"protected "..key)
+        eq(actions.apply("delete",key,active),false,"cannot delete "..key)
+    end
+    eq(#a.names,5,"hidden test profile")
+    for _,key in ipairs({"KeepThat Test","keepthat test","craft","Default",char,"","a|b",string.rep("x",51)}) do
+        eq(actions.apply("create",key,active),false,"invalid or duplicate name")
+    end
+    eq(actions.apply("copy","KeepThat Test",active),false,"no test source")
+    eq(actions.apply("switch","KeepThat Test",active),false,"no test target")
+    d.sv.profileKeys.Other="Craft"
+    eq(actions.apply("delete","Craft",active),false,"recheck assignments")
+    eq(actions.apply("switch",char,"Old"),false,"no stale source")
+    eq(writes,0,"reading and refusals never write")
+    eq(actions.apply("switch",char,active),true,"switch to unsaved personal key")
+    eq(active,char,"personal scope")
+    eq(actions.apply("switch","Default",active),true,"return to shared")
+    eq(writes,2,"one setter per switch")
+end
 H.load("Debug/Log.lua", ns)
 ns.Options.Advanced(6).args.debug.set(nil, true)
 eq(ns.addon.db.profile.debug, true, "debug toggle writes the profile")
@@ -587,7 +608,7 @@ end
 eq(plainName(contextual.args.advanced.args.scope), ns.Presentation.Scope(), "Advanced scope")
 eq(contextual.args.home.args.endgame.descStyle, "inline", "choice outcome is visible")
 eq(contextual.args.home.args.leveling.descStyle, "inline", "leveling choice outcome is visible")
-eq(contextual.args.profiles.args.unavailable.name:find("AceDBOptions",1,true)~=nil,true,"missing library is explained")
+eq(contextual.args.profiles,nil,"no registered Ace profile group")
 local appearance = contextual.args.appearance.args
 ns.addon.db.profile.toast = false
 eq(appearance.toastHelp.hidden(), false, "disabled toast has visible next step")

@@ -7,7 +7,8 @@
 - Changed: **Shopping lists** now groups Auctionator exports and estimates by profession in Materials.
 - Changed: `/kt status` shows a summary. Use `/kt status all` for the full list.
 - Changed: The support report excludes names and recorded lines.
-- Changed: **Profiles** now includes the shortcut to switch between Default and character settings.
+- Changed: **Profiles** now shows one confirmation for each switch, copy, reset or deletion.
+- Changed: You can delete only unused named profiles.
 - Changed: Buttons show clearer feedback when you point to them or use the keyboard.
 - Changed: Preview colors before you save them.
 - Changed: Hold Shift to see stock first and recipe details below it.

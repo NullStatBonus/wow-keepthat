@@ -4,13 +4,13 @@ What the game and other addons actually provide, as measured with `/kt probe` (t
 
 ## Settings and library versions
 
-LibThatThat 1.0.15 supplies the default Raised Steel action states and the shared copy window. KeepThat omits `buttonStyle`. It checks for the requested constructor on each call. Older providers retain their existing controls. Single-line links close on Enter. Reports preserve line breaks and close on Escape. Neither key writes to the system clipboard.
+LibThatThat 1.0.16 supplies the default Raised Steel action states and the shared copy window. KeepThat omits `buttonStyle`. It checks for the requested constructor on each call. Older providers retain their existing controls. Single-line links close on Enter. Reports preserve line breaks and close on Escape. Neither key writes to the system clipboard.
 
 LibThatThat minor 15 installs a tracker key handler only after deliberate row focus. Escape, refresh and hide remove it. LibStub keeps the first provider of an equal minor. The report identifies the packaged source only. Materials keeps immediate filtering and uses no minor 15 options.
 
-Materials uses LibThatThat 1.0.15 `NewControl`, `NewDrawer`, `NewForm` and `NewStatus` for shopping lists. The drawer measures its parent when it opens. KeepThat limits that parent to the visible page height until the drawer closes. The collection remains mounted. Availability and export checks use the existing Auctionator contract.
+Materials uses LibThatThat 1.0.16 `NewControl`, `NewDrawer`, `NewForm` and `NewStatus` for shopping lists. The drawer measures its parent when it opens. KeepThat limits that parent to the visible page height until the drawer closes. The collection remains mounted. Availability and export checks use the existing Auctionator contract.
 
-LibThatThat 1.0.15 renders Home cards from registered Ace toggles. KeepThat does not register a checkbox type or patch pooled widgets.
+LibThatThat 1.0.16 renders Home cards from registered Ace toggles. KeepThat does not register a checkbox type or patch pooled widgets.
 
 Both `/kt` and `/keepthat` use one local FormatChatLine dispatch. Bare status gives scope, both categories, stock and directions. The previous full list is available with `status all`. Only `status stock` includes local names. No plan parses the bare reply.
 
@@ -22,7 +22,9 @@ The diagnostic version block follows the summary. Each packaged library has `emb
 
 The shared diagnostic window takes plain report text and a localized hint. Opening another report or a probe replaces it. The fallback uses the original AceGUI window. Probes use the export mode. Short links use quick mode with a single line.
 
-Profiles uses the existing AceDB database through LibThatThat ProfileOptions and AceDBOptions-3.0 minor 17. The host wraps its own option records to confirm replacements and exclude the temporary test name. Reports use a generic scope for named profiles. The confirmed Default and character shortcut is a separate action on Profiles. Missing AceDBOptions leaves a notice on this page. AceDB callbacks own the refresh after a switch.
+LibThatThat 1.0.16 supplies the unchanged `NewProfilesPage` descriptor. The sidebar, compact picker, Blizzard launcher and `/kt settings profiles` share one window. Profiles has no AceConfig group or AceDBOptions dependency. When the helper is missing, direct requests explain the missing feature and other supported settings remain available.
+
+KeepThat reads raw keys from the existing AceDB store. The delete list excludes active, Default, personal, assigned, reserved and pending test restoration keys. A test session locks the page. LibThatThat confirms switch, reset, copy and delete once. KeepThat checks the current owner, scope and permissions before one raw AceDB operation. Profile callbacks invalidate pending decisions, cancel movement and refresh the active settings. No profile data is migrated by this page. Reports retain a generic scope for named profiles.
 
 LibThatThat supplies the native close button. The shared Blizzard audio settings on Era and Forever bind Sound_EnableAllSound and Sound_EnableSFX. KeepThat checks them before a sound preview.
 
@@ -254,9 +256,9 @@ Lock blocks drag, Move, direct anchor save and Reset position. Unlock explicitly
 
 Tooltip preview refinement: choose a random item from the active catalog/routes union. Classify it through the plain model with a private hypothetical skill map at the start of its real route, both categories enabled and no integration callbacks. Native SetItemByID (SetHyperlink fallback) provides item content; uncached items show a catalog name and retry on cache arrival. Live and preview share `Tooltip.Draw`, including per-row ink. Only preview supplies a dummy bag count of 12 and a sample-data footer. The private tooltip is excluded from production hooks to prevent duplicate real classifications.
 
-LibThatThat minor 15 builds the standalone window once after registry setup. The title shows the active profile name outside test mode. NewFeaturePage hosts NewAbout and handles reflow after expansion. VersionReport supplies the active versions and KeepThat retains the existing diagnostic keys. AceConfigDialog owns dispatch, validation and confirmation. Its `confirm` string names a handler method, so the profile switch uses `confirm = true` and localized `confirmText`. The shared controller owns navigation and retry. A page error records the page, phase and cause in the report. Missing libraries leave the settings window unavailable.
+LibThatThat minor 16 builds the standalone window once after registry setup. The title shows the active profile name outside test mode. NewFeaturePage hosts NewAbout and handles reflow after expansion. VersionReport supplies the active versions and KeepThat retains the existing diagnostic keys. AceConfigDialog dispatches registered controls outside Profiles. The shared controller owns navigation and retry. A page error records the page, phase and cause in the report. Missing libraries leave the settings window unavailable.
 
-The minor 15 provider supplies NewCollectionPage and NewCollectionBrowser. The current profile saves only a deliberate materialView choice (tree, ledger or gallery). Missing or invalid choices display Tree. A path uses the profession and item key. Marks use the category and numeric item ID. Only complete stock permits a numeric shortage. Registered Ace controls still own item edits, shopping lists and link copy. Blizzard categories contain launchers only.
+The minor 16 provider supplies NewCollectionPage and NewCollectionBrowser. The current profile saves only a deliberate materialView choice (tree, ledger or gallery). Missing or invalid choices display Tree. A path uses the profession and item key. Marks use the category and numeric item ID. Only complete stock permits a numeric shortage. Registered Ace controls still own item edits, shopping lists and link copy. Blizzard categories contain launchers only.
 
 NewForm arranges Appearance. NewAppearanceEditor receives typed descriptors, exact percentage entry and the Ace color picker. NewNotificationPreview includes NewSoundPicker. Only Play auditions a sound. Preview, mover and loot use NewToastStack. KeepThat owns count changes, session suppression, vertical movement and admission after classification.
 

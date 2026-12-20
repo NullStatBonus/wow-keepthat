@@ -92,7 +92,7 @@ If any optional addon is missing or changes, KeepThat turns off only that integr
 - Counts follow the free guides above. Your own route may need more or less, so a range shows how much the guides agree.
 - Forever includes shared Era reagents and selected Forever recipes. The lists do not cover every endgame use.
 - Cross-character stock counts a character after it logs in once and you open its bank and mailbox there. Only characters on the same realm and faction are counted. `/kt status stock` lists any missing banks or mailboxes.
-- **Profiles** lets you create, switch, copy, reset or delete settings profiles. New characters start with the shared Default profile.
+- **Profiles** lets you switch, create, copy or reset settings and delete unused named profiles. New characters start with the shared Default profile.
 
 **Documentation:** [Settings & Setup](https://github.com/NullStatBonus/wow-keepthat/blob/main/docs/settings.md) · [Commands](https://github.com/NullStatBonus/wow-keepthat/blob/main/docs/commands.md) · [FAQ & Troubleshooting](https://github.com/NullStatBonus/wow-keepthat/blob/main/docs/faq.md)
 

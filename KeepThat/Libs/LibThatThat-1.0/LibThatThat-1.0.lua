@@ -4,7 +4,7 @@ if type(stub) ~= "table" or type(stub.minor) ~= "number" or not (stub.minor >= 2
     or type(stub.libs) ~= "table" or type(stub.minors) ~= "table" then
     return nil, "LibStub 2 required"
 end
-local lib = stub:NewLibrary("LibThatThat-1.0", 15)
+local lib = stub:NewLibrary("LibThatThat-1.0", 16)
 if not lib then return end
 
 local function invoke(fn, ...)
@@ -2077,6 +2077,15 @@ local function windowFrame(host,view)
     return f,surface
 end
 
+-- Reserved routes never delegate to a registered group or a legacy opener.
+local profiles={renderers=setmetatable({},{__mode="k"})}
+local function profileRoute(id,path)
+    if type(id)=="string" and id:lower()=="profiles" then return true end
+    for _,key in ipairs(path or {}) do
+        if key:lower()=="profiles" then return true end
+    end
+end
+
 local function buildWindow(host, gui, registry, dialog, view, navigation, firstAddon, addonTitle)
     registerPane(gui)
     local f,surface=windowFrame(host,view)
@@ -2260,7 +2269,11 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         unmark()
         local previous = scope:GetText()
         local w = layout(page)
-        if page.render then
+        local renderPage=page.render
+        if profileRoute(page.id,page.path) and not profiles.renderers[renderPage] then
+            error("NewProfilesPage required")
+        end
+        if renderPage then
             if not bodies[page] then
                 local scroll,body = viewport(area)
                 bodies[page] = {scroll=scroll,body=body}
@@ -2271,7 +2284,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
             place(s,area,0,0,w-26,area:GetHeight())
             s:Show()
             body:SetWidth(w-26)
-            local height = page.render(body,w-26,view,area:GetHeight())
+            local height = renderPage(body,w-26,view,area:GetHeight())
             assert(atLeast(height,0),"page height")
             body:SetHeight(math.max(1,height))
             s:SetVerticalScroll(math.max(0,math.min(offset,height-area:GetHeight())))
@@ -2290,6 +2303,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         end
     end
     local function failed(id,reason)
+        if profileRoute(id,pages[id] and pages[id].path) then return nil,"NewProfilesPage required" end
         view.Close()
         if host.fallback then host.fallback(id,reason) end
         return nil,reason
@@ -2556,7 +2570,13 @@ function lib.NewSettingsWindow(host)
     local dialog = stub:GetLibrary("AceConfigDialog-3.0",true)
     if not gui or not gui.RegisterAsContainer or not registry or not registry.GetOptionsTable or not registry.RegisterCallback
         or not registry.UnregisterCallback or not dialog or not dialog.Open then return nil,"Ace3" end
-    for _,page in ipairs(host.pages) do
+    for i,page in ipairs(navigation) do
+        if page.path and type(page.path)~="table" then return nil,"path" end
+        for _,key in ipairs(page.path or {}) do if not validText(key) then return nil,"path" end end
+        if profileRoute(page.id,page.path) then
+            page=profiles.mount(page)
+            navigation[i]=page
+        end
         if page.targets then
             if page.legacy or not entriesValid(page.targets) then return nil,"targets" end
             for _,target in ipairs(page.targets) do
@@ -2569,8 +2589,6 @@ function lib.NewSettingsWindow(host)
                 for _,key in ipairs(target.aliases or {}) do if not validText(key) then return nil,"alias" end end
             end
         end
-        if page.path and type(page.path)~="table" then return nil,"path" end
-        for _,key in ipairs(page.path or {}) do if not validText(key) then return nil,"path" end end
         if page.render and type(page.render)~="function" then return nil,"render" end
         if page.cards and not entriesValid(page.cards,"description") then return nil,"cards" end
         if not page.render and not page.legacy and not registry:GetOptionsTable(host.app) then
@@ -6792,5 +6810,319 @@ do
             if paste and text~="" then v.SetDraft("") end
         end)
         return v
+    end
+end
+
+-- One layout and one decision owner. The host supplies raw profile names and
+-- operations, never an AceConfig control, popup or settings database.
+do
+    local translations={
+        deDE={
+            ["Profiles"]="Profile",
+            ["Choose shared settings or keep separate settings for this character."]="Verwende gemeinsame Einstellungen oder eigene für diesen Charakter.",
+            ["Current Profile"]="Aktuelles Profil", ["Switch profile"]="Profil wechseln",
+            ["Switch to the shared %s profile."]="Zum gemeinsamen Profil %s wechseln.",
+            ["Switch to %s."]="Zu %s wechseln.", ["Reset Profile"]="Profil zurücksetzen",
+            ["Restore the current profile to addon defaults."]="Das aktuelle Profil auf die Standardwerte des Addons zurücksetzen.",
+            ["Choose a profile"]="Profil auswählen", ["New"]="Neu", ["Profile name"]="Profilname", ["Okay"]="Okay",
+            ["Create a profile with default settings and switch to it."]="Ein Profil mit Standardwerten erstellen und zu diesem wechseln.",
+            ["Existing Profiles"]="Vorhandene Profile",
+            ["Changes apply to every character using this profile."]="Änderungen gelten für alle Charaktere mit diesem Profil.",
+            ["Manage profiles"]="Profile verwalten", ["Copy From"]="Kopieren von",
+            ["Replace the current settings with a copy from another profile."]="Aktuelle Einstellungen durch eine Kopie eines anderen Profils ersetzen.",
+            ["Delete a Profile"]="Profil löschen", ["Delete Profile"]="Profil löschen",
+            ["Only unused named profiles can be deleted."]="Nur ungenutzte benannte Profile können gelöscht werden.",
+            ["There are no unused profiles to delete."]="Es gibt keine ungenutzten Profile zum Löschen.",
+            ["None available"]="Keine verfügbar", ["Cancel"]="Abbrechen", ["Warning"]="Warnung",
+            ["Reset Profile?"]="Profil zurücksetzen?", ["Restore “%s” to addon defaults?"]="„%s“ auf die Standardwerte des Addons zurücksetzen?",
+            ["All characters using this profile will lose its current settings. This cannot be undone."]="Alle Charaktere mit diesem Profil verlieren die aktuellen Einstellungen. Dies kann nicht rückgängig gemacht werden.",
+            ["Delete a Profile?"]="Profil löschen?", ["Permanently delete “%s”?"]="„%s“ dauerhaft löschen?",
+            ["All settings saved in this profile will be lost. This cannot be undone."]="Alle Einstellungen dieses Profils gehen unwiderruflich verloren.",
+            ["Replace settings?"]="Einstellungen ersetzen?", ["Copy settings from “%s” into “%s”?"]="Einstellungen von „%s“ nach „%s“ kopieren?",
+            ["This replaces the current settings for everyone using this profile."]="Dies ersetzt die Einstellungen für alle Charaktere mit diesem Profil.",
+            ["Switch profiles?"]="Profil wechseln?", ["Switch from “%s” to “%s”?"]="Von „%s“ zu „%s“ wechseln?",
+            ["Both profiles keep their values. No settings are copied."]="Beide Profile bleiben erhalten. Es werden keine Einstellungen kopiert.",
+            ["Profile management is unavailable."]="Profilverwaltung ist nicht verfügbar.",
+            ["Profile changed. Select it again."]="Profil geändert. Bitte erneut auswählen.",
+            ["Choose a unique profile name."]="Wähle einen eindeutigen Profilnamen.",
+            ["Enter a name of 1 to 50 characters without vertical bars."]="Gib einen Namen mit 1 bis 50 Zeichen ohne senkrechte Striche ein.",
+            ["Profile updated."]="Profil aktualisiert.", ["Profile change failed."]="Profiländerung fehlgeschlagen.",
+        },
+    }
+    local function t(text)
+        local locale=translations[GetLocale()]
+        return locale and locale[text] or text
+    end
+    local function display(name)
+        return (name:gsub("|","||"))
+    end
+    local function read(host)
+        local ok,s,reason=pcall(host.read)
+        if not ok or type(s)~="table" or not s.owner or not validText(s.active)
+            or not validText(s.character) or type(s.names)~="table"
+            or (s.default~=nil and not validText(s.default)) then
+            return nil,ok and validText(reason) and reason or t("Profile management is unavailable.")
+        end
+        local base=s.default or "Default"
+        local state={owner=s.owner,active=s.active,character=s.character,default=base,
+            shortcut=s.active==s.character and base or s.character,
+            names={},existing={},copy={},delete={},deletable={}}
+        local function add(key,saved)
+            if not validText(key) or state.names[key] then return end
+            state.names[key]=true
+            local item={id=key,title=display(key)}
+            table.insert(state.existing,item)
+            if saved and key~=s.active then
+                table.insert(state.copy,item)
+                if key~=base and key~=s.character and type(s.deletable)=="table" and s.deletable[key]==true then
+                    state.deletable[key]=true
+                    table.insert(state.delete,item)
+                end
+            end
+        end
+        for _,key in ipairs(s.names) do add(key,true) end
+        add(s.active)
+        add(base)
+        add(s.character)
+        for _,list in ipairs({state.existing,state.copy,state.delete}) do
+            table.sort(list,function(a,b)return a.id<b.id end)
+        end
+        return state
+    end
+
+    local function build(host,body,window)
+        local p={rows={},groups={}}
+        local state,busy
+        local prompt=assert(lib.NewConfirmation(window.frame))
+        p.question=prompt
+        local feedback=label(body,"GameFontHighlight","",0,0,1)
+        local function notify(msg,error)
+            feedback:SetText(msg or "")
+            if error then feedback:SetTextColor(1,.55,.61) else feedback:SetTextColor(.55,.9,.72) end
+        end
+        local function refresh()
+            if window.profiles==p and body:IsVisible() then window.Refresh() end
+        end
+        local function allowed(op,key,origin)
+            local s=read(host)
+            if not s or window.profiles~=p or not body:IsVisible() or origin.owner~=s.owner
+                or origin.active~=s.active or origin.character~=s.character or origin.default~=s.default then
+                return false,t("Profile changed. Select it again.")
+            end
+            if op=="create" then
+                if not validText(key) or key:find("[|%c]") or select(2,key:gsub("[^\128-\191]",""))>50 then
+                    return false,t("Enter a name of 1 to 50 characters without vertical bars.")
+                end
+                for other in pairs(s.names) do
+                    if other:lower()==key:lower() then return false,t("Choose a unique profile name.") end
+                end
+            elseif op=="copy" then
+                for _,item in ipairs(s.copy) do if item.id==key then return true end end
+                return false,t("Profile changed. Select it again.")
+            elseif (op=="switch" and (not s.names[key] or key==s.active))
+                or (op=="delete" and not s.deletable[key])
+                or (op=="reset" and key~=s.active) then
+                return false,t("Profile changed. Select it again.")
+            end
+            return true
+        end
+        local function request(op,key)
+            if busy or not state or prompt.frame:IsShown() then return end
+            local origin=state
+            local function check()return allowed(op,key,origin)end
+            local function perform()
+                local ready,why=check()
+                if not ready then notify(why,true);refresh();return end
+                busy=true
+                local ok,done,reason=pcall(host.apply,op,key,origin.active)
+                busy=false
+                if window.profiles~=p then return end
+                if ok and done==true then
+                    p.input:SetText("")
+                    p.input:ClearFocus()
+                    notify(t("Profile updated."))
+                else
+                    notify(ok and validText(reason) and reason or t("Profile change failed."),true)
+                end
+                refresh()
+            end
+            if op=="create" then perform();return end
+            local title,summary,warning,accept
+            local name,active=display(key),display(origin.active)
+            if op=="reset" then
+                title,accept=t("Reset Profile?"),t("Reset Profile")
+                summary=t("Restore “%s” to addon defaults?"):format(active)
+                warning=t("All characters using this profile will lose its current settings. This cannot be undone.")
+            elseif op=="delete" then
+                title,accept=t("Delete a Profile?"),t("Delete Profile")
+                summary=t("Permanently delete “%s”?"):format(name)
+                warning=t("All settings saved in this profile will be lost. This cannot be undone.")
+            elseif op=="copy" then
+                title,accept=t("Replace settings?"),t("Copy From")
+                summary=t("Copy settings from “%s” into “%s”?"):format(name,active)
+                warning=t("This replaces the current settings for everyone using this profile.")
+            else
+                title,accept=t("Switch profiles?"),t("Switch profile")
+                summary=t("Switch from “%s” to “%s”?"):format(active,name)
+                warning=t("Both profiles keep their values. No settings are copied.")
+            end
+            p.input:ClearFocus()
+            prompt.Open({title=title,summary=summary,label=t("Warning"),reason=warning,
+                cancelTitle=t("Cancel"),confirmTitle=accept,canConfirm=check,confirm=perform})
+        end
+
+        for i,title in ipairs({"Current Profile","Choose a profile","Manage profiles"}) do
+            local group=CreateFrame("Frame",nil,body)
+            color(group,.133,.157,.176,1)
+            group.heading=label(body,"GameFontNormalLarge",t(title),0,0,1)
+            group.line=group:CreateTexture(nil,"BORDER")
+            group.line:SetColorTexture(.23,.27,.30,1)
+            p.groups[i]=group
+        end
+        local function row(id,title,help,options)
+            local group=p.groups[math.ceil((#p.rows+1)/2)]
+            local r={title=label(group,"GameFontHighlight",t(title),0,0,1),
+                hint=label(group,"GameFontHighlightSmall",t(help),0,0,1),options=options}
+            r.hint:SetTextColor(.74,.78,.81)
+            options.buttonStyle="steel"
+            r.control=assert(lib.NewControl(group,options))
+            p[id]=r.control
+            table.insert(p.rows,r)
+        end
+        local function button(title,fn)
+            return {kind="button",title=t(title),run=fn}
+        end
+        local empty={{id="empty",title=t("None available")}}
+        local function menu(id,op)
+            return {kind="dropdown",choices=empty,title=t("Choose a profile"),
+                get=function()return state and id=="existing" and state.active or nil end,
+                set=function(key)request(op,key)end,
+                disabled=function()if not state or #state[id]==0 then return t("None available") end end}
+        end
+        row("switch","","",button("Switch profile",function()if state then request("switch",state.shortcut) end end))
+        row("reset","Reset Profile","Restore the current profile to addon defaults.",
+            button("Reset Profile",function()if state then request("reset",state.active) end end))
+        local edit=inputBox(p.groups[2],true)
+        p.input=edit
+        local placeholder=label(edit,"GameFontDisableSmall",t("Profile name"),6,7,1)
+        edit:SetScript("OnTextChanged",function()placeholder:SetShown(edit:GetText()=="")end)
+        local function create()request("create",edit:GetText():match("^%s*(.-)%s*$"))end
+        edit:SetScript("OnEnterPressed",create)
+        edit:SetScript("OnEscapePressed",function()edit:SetText("");edit:ClearFocus()end)
+        edit:SetScript("OnHide",function()edit:ClearFocus()end)
+        row("create","New","Create a profile with default settings and switch to it.",button("Okay",create))
+        row("existing","Existing Profiles","Changes apply to every character using this profile.",menu("existing","switch"))
+        row("copy","Copy From","Replace the current settings with a copy from another profile.",menu("copy","copy"))
+        row("delete","Delete a Profile","Only unused named profiles can be deleted.",menu("delete","delete"))
+
+        local function layoutRow(r,i,w,y)
+            local inner=w-24
+            local stacked=w<460
+            local cw=stacked and inner or math.min(244,math.floor(inner*.47))
+            local tw=stacked and inner or inner-cw-14
+            local title,hint=r.title,r.hint
+            title:SetWidth(tw)
+            hint:SetWidth(tw)
+            local th=title:GetStringHeight()
+            local textHeight=th+3+hint:GetStringHeight()
+            local control=r.control
+            local bw=i==3 and math.min(70,math.floor(cw*.35)) or
+                (r.options.kind=="button" and math.min(cw,148) or math.min(cw,210))
+            if stacked and i~=3 then bw=cw end
+            local ch=assert(control.Refresh(bw))
+            local height=stacked and textHeight+8+ch or math.max(textHeight,ch)
+            local ty=y+8+(stacked and 0 or (height-textHeight)/2)
+            local cy=y+8+(stacked and textHeight+8 or (height-ch)/2)
+            place(title,title:GetParent(),12,ty,tw,th)
+            place(hint,hint:GetParent(),12,ty+th+3,tw,textHeight-th-3)
+            place(control.frame,control.frame:GetParent(),w-12-bw,cy,bw,ch)
+            if i==3 then
+                local ew=cw-bw-8
+                place(edit,p.groups[2],w-12-cw,cy,ew,ch)
+                placeholder:SetWidth(ew-12)
+            end
+            return y+height+16
+        end
+        function p.leave()
+            prompt.Close()
+            edit:ClearFocus()
+            edit:SetText("")
+            notify()
+            state=nil
+            if window.profiles==p then window.profiles=nil end
+        end
+        function p.render(w)
+            local nextState,why=read(host)
+            if not nextState or not state or state.owner~=nextState.owner or state.active~=nextState.active
+                or state.character~=nextState.character or state.default~=nextState.default then
+                prompt.Close()
+                edit:ClearFocus()
+                edit:SetText("")
+                if not busy then notify() end
+            end
+            state=nextState
+            for _,group in ipairs(p.groups) do
+                group:SetShown(state~=nil)
+                group.heading:SetShown(state~=nil)
+            end
+            if not state then
+                notify(why,true)
+            else
+                p.rows[1].title:SetText(display(state.active))
+                local hint=state.active==state.character and "Switch to the shared %s profile." or "Switch to %s."
+                p.rows[1].hint:SetText(t(hint):format(display(state.shortcut)))
+                p.rows[6].hint:SetText(t(#state.delete==0 and "There are no unused profiles to delete."
+                    or "Only unused named profiles can be deleted."))
+                for i,key in ipairs({"existing","copy","delete"}) do
+                    local options=p.rows[i+3].options
+                    options.choices=#state[key]>0 and state[key] or empty
+                    options.title=t(#state[key]>0 and "Choose a profile" or "None available")
+                end
+                if prompt.frame:IsShown() then prompt.Refresh() end
+            end
+            feedback:SetWidth(w)
+            local y=validText(feedback:GetText()) and feedback:GetStringHeight()+8 or 0
+            if not state then return y end
+            for i,group in ipairs(p.groups) do
+                local heading=group.heading
+                heading:SetWidth(w)
+                local h=heading:GetStringHeight()
+                place(heading,body,0,y,w,h)
+                y=y+h+6
+                local top=layoutRow(p.rows[i*2-1],i*2-1,w,0)
+                place(group.line,group,0,top,w,1)
+                local height=layoutRow(p.rows[i*2],i*2,w,top+1)
+                place(group,body,0,y,w,height)
+                y=y+height+14
+            end
+            return y
+        end
+        return p
+    end
+
+    local function unavailable()return 0 end
+    profiles.renderers[unavailable]=true
+    function profiles.mount(page)
+        local ready=profiles.renderers[page.render]
+        return {id=page.id,title=t("Profiles"),
+            help=ready and t("Choose shared settings or keep separate settings for this character.")
+                or t("Profile management is unavailable."),
+            render=ready and page.render or unavailable,targets=ready and page.targets or nil}
+    end
+
+    function lib.NewProfilesPage(host)
+        if type(host)~="table" or type(host.read)~="function" or type(host.apply)~="function" then
+            return nil,"profiles"
+        end
+        local pages={}
+        local function render(body,width,window)
+            local p=pages[body]
+            if not p then p=build(host,body,window);pages[body]=p end
+            window.profiles=p
+            window.OnLeave(p.leave)
+            return p.render(width)
+        end
+        profiles.renderers[render]=true
+        return profiles.mount({id="profiles",render=render})
     end
 end

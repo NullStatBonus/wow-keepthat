@@ -18,7 +18,7 @@ KeepThat SHALL show profile scope, help and selected choices in the settings tre
 - **THEN** the tree identifies category colors and the tooltip shows the reason before expanded details
 
 ### Requirement: Shared helpers and diagnostics
-KeepThat SHALL bundle verified LibThatThat minor 15, show current library versions on About and in reports and keep Ace ownership of registered options and profiles.
+KeepThat SHALL bundle verified LibThatThat minor 16, show current library versions on About and in reports and keep AceDB storage and use the shared Profiles page exclusively.
 
 #### Scenario: Provider changes
 - **WHEN** another provider upgrades the active minor
@@ -45,7 +45,7 @@ KeepThat SHALL bundle verified LibThatThat minor 15, show current library versio
 - **THEN** the link closes and only the report text is selected
 
 ### Requirement: Standalone Ace3 settings
-KeepThat SHALL open the seven registered pages and provider subpages in a shared settings window with live scope and independent category cards without changing saved values during rendering.
+KeepThat SHALL open the seven pages and provider subpages in a shared settings window with live scope and independent category cards without changing saved values during rendering.
 
 #### Scenario: Category edit
 - **WHEN** a player selects either card
@@ -70,7 +70,7 @@ KeepThat SHALL open the seven registered pages and provider subpages in a shared
 
 #### Scenario: Saved profiles
 - **WHEN** a player opens Profiles
-- **THEN** LibThatThat ProfileOptions uses the existing AceDB store and retains confirmation and test-profile restrictions
+- **THEN** every route uses the unchanged NewProfilesPage descriptor with the existing AceDB store and no Ace dialog
 
 #### Scenario: Item feedback
 - **WHEN** a material is marked
@@ -78,8 +78,14 @@ KeepThat SHALL open the seven registered pages and provider subpages in a shared
 
 #### Scenario: Profile shortcut
 - **WHEN** the player opens Profiles
-- **THEN** a separate confirmed action switches between Default and this character, and the header identifies the active profile
-- **AND** an unavailable AceDBOptions module leaves a notice and other pages accessible
+- **THEN** the shared confirmed action switches between Default and this character, and the header identifies the active profile
+- **AND** a missing NewProfilesPage helper leaves an explanation and other pages accessible
+
+#### Scenario: Profile permissions
+- **WHEN** a player switches, copies, resets or deletes a profile
+- **THEN** LTT asks once and KeepThat rechecks the action before one authorized database operation
+- **AND** cancellation, stale context and test mode leave settings unchanged
+- **AND** shared, personal, assigned, active, reserved and restore profiles cannot be deleted
 
 #### Scenario: Color draft
 - **WHEN** the player previews a color
