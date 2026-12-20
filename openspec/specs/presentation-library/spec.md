@@ -18,7 +18,7 @@ KeepThat SHALL show profile scope, help and selected choices in the settings tre
 - **THEN** the tree identifies category colors and the tooltip shows the reason before expanded details
 
 ### Requirement: Shared helpers and diagnostics
-KeepThat SHALL bundle verified LibThatThat minor 14, show current library versions on About and in reports and keep Ace ownership of registered options and profiles.
+KeepThat SHALL bundle verified LibThatThat minor 15, show current library versions on About and in reports and keep Ace ownership of registered options and profiles.
 
 #### Scenario: Provider changes
 - **WHEN** another provider upgrades the active minor

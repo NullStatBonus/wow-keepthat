@@ -12,6 +12,7 @@
 - Changed: Hold Shift to see stock first and recipe details below it.
 - Changed: Materials opens a profession you know when possible.
 - Changed: Classic Era shows one notice for unavailable integrations.
+- Fixed: An idle tracker could block chat and movement keys.
 - Fixed: Failed loot previews gave no feedback. You can now retry the sample in Appearance.
 - Fixed: **Appearance** could open a second settings window. You can now retry a page in the same window.
 - Fixed: CheckThat could miss failures when KeepThat switched test settings.

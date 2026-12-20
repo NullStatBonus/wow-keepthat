@@ -4,11 +4,11 @@ local eq = H.eq
 local major = "LibThatThat-1.0"
 
 for _, client in ipairs({ "era", "forever" }) do
-    for _, first in ipairs({ true, false }) do
+    for _, first in ipairs({ 14, 15, 16, false }) do
         LibStub = nil
         local ns = H.locale({ version = "fixture", client = client, Start = function() end })
         H.load("Libs/LibStub/LibStub.lua", ns)
-        if first then LibStub:NewLibrary(major, 15) end
+        if first then LibStub:NewLibrary(major, first) end
         H.load("Libs/LibThatThat-1.0/LibThatThat-1.0.lua", ns)
         H.load("Libs/LibThatThat-1.0/Versions.lua", ns)
         for _, file in ipairs({ "Core/Defaults", "Core/Libraries", "Core/Presentation", "Options/Options", "Debug/Log" }) do
@@ -27,8 +27,8 @@ for _, client in ipairs({ "era", "forever" }) do
                 pin.major, pin.minor, active, status, pin.revision, pin.sha256)
             eq(report:find(line, 1, true) ~= nil, true, "diagnostic matches About without attributing active source")
         end
-        check(1, first and 15 or 14, first and "newer" or "matching")
-        eq(ns.Libraries.Has("NewCollectionPage", "NewCollectionBrowser"), not first, "inspect the active helpers")
+        check(1, first == 16 and 16 or 15, first == 16 and "newer" or "matching")
+        eq(ns.Libraries.Has("NewCollectionPage", "NewCollectionBrowser"), not first or first < 15, "inspect the active helpers")
         eq(ns.Libraries.Has("NewCollectionBrowser", "missing"), false, "every helper is required")
         for i = 2, #pins do
             check(i, "unknown", "missing")

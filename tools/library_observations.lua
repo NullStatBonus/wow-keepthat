@@ -8,13 +8,13 @@ end
 for _, first in ipairs({ true, false }) do
     LibStub = nil
     load("Libs/LibStub/LibStub")
-    if first then LibStub:NewLibrary(major, 15) end
+    if first then LibStub:NewLibrary(major, 16) end
     load("Libs/LibThatThat-1.0/LibThatThat-1.0")
     load("Libs/LibThatThat-1.0/Versions")
     load("Core/Libraries")
     observe()
     if not first then
-        LibStub:NewLibrary(major, 15)
+        LibStub:NewLibrary(major, 16)
         observe()
         LibStub.minors[major] = 2
         observe()
