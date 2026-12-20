@@ -3,6 +3,7 @@
 ## 1.0.0
 
 - New: **KeepThat marks more WoW Forever materials**, including Death Lotus and Fel Leather.
+- Changed: **Shopping lists** now groups Auctionator exports and estimates by profession in Materials.
 - Changed: `/kt status` shows a summary. Use `/kt status all` for the full list.
 - Changed: The support report excludes names and recorded lines.
 - Changed: **Profiles** now includes the shortcut to switch between Default and character settings.

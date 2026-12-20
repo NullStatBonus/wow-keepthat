@@ -704,4 +704,56 @@ do
     eq(p.materialView,nil,"inspection is read only")
 end
 
+-- A shopping list belongs to one profession, regardless of the current search.
+do
+    local ns=fresh()
+    ns.addon.db.profile.leveling=true
+    local source=ns.Options.CollectionSource()
+    local function groups() return unpack(source.groups()) end
+    local bs,tailor=groups()
+    eq(#(bs.actions or {}),0,"no disabled export rows without Auctionator")
+    eq(#source.shoppingLists(),0,"no lists without Auctionator")
+    local available, calls, estimates=true,0,0
+    ns.AuctionatorExport={
+        Available=function() return available end,
+        EstimateLines=function(profession)
+            estimates=estimates+1
+            eq(profession,"tailoring","only price a profession with leveling materials")
+            return {"At least 12g.", "One price is unknown."}
+        end,
+        Export=function(profession,category)
+            calls=calls+1
+            eq(profession,"tailoring","whole profession")
+            eq(category,"leveling","correct list")
+            return true,1
+        end,
+    }
+    bs,tailor=groups()
+    eq(#(bs.actions or {}),0,"no export rows with Auctionator")
+    eq(estimates,0,"no pricing while browsing")
+    local smith,sewing=unpack(source.shoppingLists())
+    eq(smith.exportEndgame,true,"endgame action")
+    eq(smith.exportLeveling,false,"only endgame for this profession")
+    eq(smith.summary,nil,"no estimate without a leveling list")
+    eq(sewing.summary,"At least 12g. One price is unknown.","estimate and caveat together")
+    eq(estimates,1,"price once per refresh")
+    eq(sewing.exportLeveling,true,"leveling action")
+    eq(calls,0,"render never writes a shopping list")
+    source.run("exportLeveling","blacksmithing")
+    source.run("exportLeveling","tailoring")
+    eq(calls,1,"dispatch only eligible actions")
+    ns.addon.db.profile.disabled.leveling[LINEN]=true
+    source.run("exportLeveling","tailoring")
+    eq(calls,1,"no empty replacement after the last mark is removed")
+    eq(source.shoppingLists()[2].exportLeveling,false,"unmarked list unavailable")
+    ns.addon.db.profile.disabled.leveling[LINEN]=nil
+    available=false
+    source.run("exportLeveling","tailoring")
+    bs,tailor=groups()
+    eq(calls,1,"stale action rechecks availability")
+    eq(#source.shoppingLists(),0,"integration turned off")
+    eq(#(tailor.actions or {}),0,"no orphaned estimate or exports")
+    eq(estimates,1,"unavailable provider never queried for prices")
+end
+
 H.done()

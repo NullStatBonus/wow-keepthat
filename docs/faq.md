@@ -25,6 +25,7 @@ Edge cases, client differences between **WoW Forever** and **Classic Era**, and 
 
 ## Integrations
 
+- **Missing Shopping lists button:** On WoW Forever, check that Auctionator is installed and enabled under **Integrations**. The button stays hidden on Classic Era and when export is unavailable.
 - **Auctionator cost estimate scope:** the cost estimate covers leveling materials only. Endgame lists have no quantities yet, so they have no estimate.
 - **Auctionator shopping list quantities:** Check your stock with `/kt status stock`. Visit missing banks or mailboxes. Incomplete counts produce searches without quantities. The list buys direct ingredients and skips the raw inputs needed only to craft those ingredients.
 - **DFL Profession Journal fixed route:** Profession Journal's live plan (which changes with your bags and prices) is not used; KeepThat uses its fixed route for your faction so counts stay steady.

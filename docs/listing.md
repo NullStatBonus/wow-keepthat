@@ -48,7 +48,7 @@ Leveling starts off. Turn on **Leveling materials** on Home to see those marks. 
 
 - **Levelers with full bags:** Check which materials your active guides use.
 - **Gatherers & AH sellers:** Even if you don't craft, spot high-demand materials that crafters and raiders buy so you list them on the AH instead of vendoring them.
-- **Profession levelers:** Track how many mats you still need from your current skill to 300, estimate the gold cost with Auctionator, and export a one-click shopping list for only what you're missing.
+- **Profession levelers:** Track how many mats you still need from your current skill to 300, estimate the gold cost with Auctionator, and export a shopping list for only what you're missing.
 - **Altaholics & bank-alt managers:** See your combined stock across bags, bank, and mailbox on the same realm and faction so you stop over-hoarding.
 
 ### Quick start
@@ -80,7 +80,7 @@ Leveling starts off. Turn on **Leveling materials** on Home to see those marks. 
 
 **Optional addon integrations (WoW Forever):**
 - **Baganator, Bagnon, and EllesmereUI Bags:** Show the icon tint directly in your bag addon.
-- **Auctionator:** Export a shopping list of only the materials you still need for a profession, and optionally show a gold cost estimate for leveling materials (from Auctionator's last scan) on profession pages and in the Shift tooltip.
+- **Auctionator:** Open **Materials → Shopping lists** to export a list of only the materials you still need for a profession, and optionally show a gold cost estimate for leveling materials (from Auctionator's last scan) in the drawer and in the Shift tooltip.
 - **DFL Profession Journal:** Adds its leveling route and counts alongside the built-in guides.
 
 If any optional addon is missing or changes, KeepThat turns off only that integration and keeps working with no errors. (Integrations are not yet available on Classic Era; Blizzard bags and bank tinting still work there.)

@@ -338,7 +338,7 @@ When recipe status can be recorded, Home SHALL show a "Recipe order" choice unde
 - **THEN** the choice stays hidden and the saved order is preserved
 
 ### Requirement: Estimate leveling cost setting
-On Forever the Integrations page SHALL give the Auctionator row a toggle, "Estimate leveling cost", in an inline "Auctionator options" box directly below it, off by default. It SHALL turn on both the profession-page estimate and the Shift tooltip cost line, and its help text, shown only while it is enabled, SHALL say so. It SHALL be disabled with a short reason when the estimate cannot work (integration off, Auctionator missing or without prices, or an earlier error). A change SHALL take effect without a reload. The debug report SHALL list its value.
+On Forever the Integrations page SHALL give the Auctionator row a toggle, "Estimate leveling cost", in an inline "Auctionator options" box directly below it, off by default. It SHALL turn on both the Shopping lists estimate and the Shift tooltip cost line, and its help text, shown only while it is enabled, SHALL say so. It SHALL be disabled with a short reason when the estimate cannot work (integration off, Auctionator missing or without prices, or an earlier error). A change SHALL take effect without a reload. The debug report SHALL list its value.
 
 #### Scenario: Default off
 - **WHEN** a player installs the addon or updates from a version without this setting
@@ -346,7 +346,7 @@ On Forever the Integrations page SHALL give the Auctionator row a toggle, "Estim
 
 #### Scenario: Turned on
 - **WHEN** Auctionator is available and the player turns the setting on
-- **THEN** each profession page with leveling materials shows the estimate or stock warning beside the export actions without a reload
+- **THEN** each profession with leveling materials in Shopping lists shows the estimate or stock warning beside the export actions without a reload
 
 #### Scenario: Tooltip follows the setting
 - **WHEN** the player turns the setting on and holds Shift over a direct purchase with complete stock and an outstanding need

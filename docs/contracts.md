@@ -6,6 +6,8 @@ What the game and other addons actually provide, as measured with `/kt probe` (t
 
 LibThatThat 1.0.14 supplies the default Raised Steel action states and the shared copy window. KeepThat omits `buttonStyle`. It checks for the requested constructor on each call. Older providers retain their existing controls. Single-line links close on Enter. Reports preserve line breaks and close on Escape. Neither key writes to the system clipboard.
 
+Materials uses LibThatThat 1.0.14 `NewControl`, `NewDrawer`, `NewForm` and `NewStatus` for shopping lists. The drawer measures its parent when it opens. KeepThat limits that parent to the visible page height until the drawer closes. The collection remains mounted. Availability and export checks use the existing Auctionator contract.
+
 LibThatThat 1.0.14 renders Home cards from registered Ace toggles. KeepThat does not register a checkbox type or patch pooled widgets.
 
 Both `/kt` and `/keepthat` use one local FormatChatLine dispatch. Bare status gives scope, both categories, stock and directions. The previous full list is available with `status all`. Only `status stock` includes local names. No plan parses the bare reply.

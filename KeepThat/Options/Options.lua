@@ -642,6 +642,22 @@ local function visible(flags)
     return (flags.endgame and shown.endgame) or (flags.leveling and shown.leveling) or false
 end
 
+local function shoppingAvailable()
+    local api = ns.AuctionatorExport
+    return api and api.Available and api.Available()
+end
+
+local function estimateLines(profession)
+    local A = ns.AuctionatorExport
+    local lines = A and A.EstimateLines and A.EstimateLines(profession)
+    if lines then return lines end
+    if A and A.Materials and A.Available() then
+        for _, row in ipairs(A.Materials(profession, "leveling")) do
+            if row.uncertain then return { L["Stock is incomplete. Searches with uncertain stock have no quantity or cost."] } end
+        end
+    end
+end
+
 local function professionNode(profession, items, catalog, order)
     local g = { type = "group", name = ns.Wording.Display(profession), order = order, childGroups = "tree", args = {} }
     local ids, count = {}, { endgame = 0, leveling = 0 }
@@ -684,22 +700,10 @@ local function professionNode(profession, items, catalog, order)
     g.args.clearSearch = { type = "execute", width = 1.5, order = 0.26, name = L["Clear search"],
         hidden = function() return not searching() end, func = clearSearch }
     g.args.gap = { type = "description", fontSize = "small", width = "full", order = 0.4, name = " " }
-    -- The leveling cost estimate (spec auctionator-export), above the Shopping list section, only with its
-    -- setting on and something to price. A blank line after it keeps it apart from the section header.
-    local function estimateLines()
-        local A = ns.AuctionatorExport
-        local lines = A and A.EstimateLines and A.EstimateLines(profession)
-        if lines then return lines end
-        if A and A.Materials and A.Available() then
-            for _, row in ipairs(A.Materials(profession, "leveling")) do
-                if row.uncertain then return { L["Stock is incomplete. Searches with uncertain stock have no quantity or cost."] } end
-            end
-        end
-    end
-    local function noEstimate() return count.leveling == 0 or estimateLines() == nil end
+    local function noEstimate() return count.leveling == 0 or estimateLines(profession) == nil end
     g.args.exportEstimate = { type = "description", fontSize = "small", width = "full", order = 0.42,
         hidden = noEstimate,
-        name = function() return neutral(table.concat(estimateLines() or {}, " ")) end }
+        name = function() return neutral(table.concat(estimateLines(profession) or {}, " ")) end }
     g.args.exportEstimateGap = { type = "description", fontSize = "small", width = "full", order = 0.45,
         name = " ", hidden = noEstimate }
     -- Auctionator shopping lists for this profession, one per category (spec auctionator-export).
@@ -713,7 +717,14 @@ local function professionNode(profession, items, catalog, order)
         return { type = "execute", order = order2, width = 1.5,
             name = category == "endgame" and L["Export endgame list"] or L["Export leveling list"],
             hidden = function() return count[category] == 0 end,
-            disabled = function() return not (ns.AuctionatorExport and ns.AuctionatorExport.Available()) end,
+            disabled = function()
+                if not shoppingAvailable() then return true end
+                local disabled = profile().disabled[category]
+                for id, flags in pairs(items) do
+                    if flags[category] and not disabled[id] then return false end
+                end
+                return true
+            end,
             func = function()
                 local ok, detail = ns.AuctionatorExport.Export(profession, category)
                 if ns.addon and ns.addon.Print then
@@ -832,6 +843,21 @@ function Options.CollectionSource()
             if not button.hidden() and not button.disabled() then button.func() end
         end
     end
+    function source.shoppingLists()
+        local lists = {}
+        if not shoppingAvailable() then return lists end
+        for profession,args in pairs(controls) do
+            local list = {id=profession, title=ns.Wording.Display(profession),
+                exportEndgame=not args.exportEndgame.disabled(), exportLeveling=not args.exportLeveling.disabled()}
+            if list.exportLeveling then
+                local lines = estimateLines(profession)
+                if lines then list.summary = table.concat(lines, " ") end
+            end
+            lists[#lists+1] = list
+        end
+        table.sort(lists,function(a,b) return a.title < b.title end)
+        return lists
+    end
     function source.groups()
         if source.clear then source.clear() end
         local ctx = ns.Context.Get()
@@ -846,26 +872,10 @@ function Options.CollectionSource()
             local node = nodes[profession]
             local any = false
             for _, flags in pairs(items) do if visible(flags) then any = true; break end end
+            if node then controls[profession] = node.args end
             if node and any then
-                local args = node.args
-                controls[profession] = args
                 local group = { id = profession, title = ns.Wording.Display(profession), skill = skillFor(profession),
-                    itemsByID = items, actions = {} }
-                if not args.exportEstimate.hidden() then
-                    group.actions[1] = { id = "estimate", label = args.exportEstimate.name(), disabledReason = args.exportEstimate.name() }
-                end
-                for _, key in ipairs({ "exportEndgame", "exportLeveling" }) do
-                    local button = args[key]
-                    if not button.hidden() then
-                        local reason
-                        if button.disabled() then
-                            local A = ns.AuctionatorExport
-                            if A then local _, why = A.Available(); reason = why end
-                            reason = reason or L["Auctionator is needed."]
-                        end
-                        group.actions[#group.actions+1] = { id=key, label=button.name, disabledReason=reason }
-                    end
-                end
+                    itemsByID = items }
                 groups[#groups+1] = group
             end
         end
@@ -931,15 +941,93 @@ function Options.CollectionSource()
     return source
 end
 
+-- The drawer owns its own scroll position. The collection stays mounted underneath.
+local function shoppingDrawer(body, view, source)
+    local lib = ns.Libraries
+    local shop = { forms = {} }
+    local owner, intro, footer, viewportHeight
+    local function professionForm(parent, group)
+        local form
+        local function export(key, title)
+            return { title=title,
+                disabled=function()
+                    if not form.list[key] then return L["No materials are marked for this category."] end
+                end,
+                run=function()
+                    if owner == profile() and shop.drawer.frame:IsVisible() then
+                        source.run(key, group.id)
+                    end
+                end }
+        end
+        form = assert(lib.Call("NewForm",parent,{
+            {heading=group.title},
+            {visible=function() return form.list.summary end, create=function(f)
+                local status = assert(lib.Call("NewStatus",f))
+                return {frame=status.frame, Refresh=function(w)
+                    return status.Render(w,"info",L["Leveling"],form.list.summary)
+                end}
+            end},
+            {actions={export("exportEndgame",L["Export endgame list"]),
+                export("exportLeveling",L["Export leveling list"])}},
+        }))
+        return form
+    end
+    local function render(parent, width)
+        intro = intro or assert(lib.Call("NewStatus",parent))
+        footer = footer or assert(lib.Call("NewStatus",parent))
+        intro.frame:SetPoint("TOPLEFT")
+        local y = intro.Render(width,"info",L["Auctionator"],
+            L["Export marked materials for a whole profession. Search and filters do not change these lists."])
+        for _,form in pairs(shop.forms) do form.frame:Hide() end
+        for _,group in ipairs(source.shoppingLists()) do
+            local form = shop.forms[group.id] or professionForm(parent,group)
+            shop.forms[group.id], form.list = form, group
+            form.frame:SetPoint("TOPLEFT",0,-y-12)
+            form.frame:Show()
+            y = y+12+form.Refresh(width)
+        end
+        footer.frame:SetPoint("TOPLEFT",0,-y-12)
+        return y+12+footer.Render(width,"warning",L["Export"],
+            L["Each export replaces the matching KeepThat list in Auctionator."])
+    end
+    shop.drawer = assert(lib.Call("NewDrawer",body,{back=L["Back"],render=render}))
+    shop.button = assert(lib.Call("NewControl",body,{kind="button",title=L["Shopping lists"],run=function()
+        if not shoppingAvailable() or not body:IsVisible() then return end
+        local browser = view.collection
+        if browser.inspector then browser.inspector.Close() end
+        browser.search:ClearFocus()
+        owner = profile()
+        -- NewDrawer measures its parent synchronously. Limit the outer scroll
+        -- to the visible page until Back restores the full collection.
+        body:SetHeight(viewportHeight)
+        if not shop.drawer.Open("lists",L["Shopping lists"],view.Guard(view.Refresh)) then view.Refresh() end
+    end}))
+    shop.button.frame:SetPoint("TOPRIGHT")
+    function shop.layout(width,height)
+        viewportHeight = height
+        view.OnLeave(shop.drawer.Close,"shopping")
+        local shown = shoppingAvailable()
+        shop.button.frame:SetShown(not not shown)
+        if not shown or owner ~= profile() then shop.drawer.Close() end
+        if not shown then return 0 end
+        return shop.button.Refresh(math.min(width,180))+8
+    end
+    return shop
+end
+
 local function collectionPage()
     local lib = ns.Libraries
     if not lib.Has or not lib.Has("NewCollectionPage","NewCollectionBrowser") then return end
     local source = Options.CollectionSource()
     local render = lib.Call("NewCollectionPage",source)
     if type(render) ~= "function" then return end
-    local cue, status, current, width
+    local cue, status, current, width, top
     return function(body,w,view,h)
         width = w
+        if not view.shopping and shoppingAvailable() and lib.Has("NewDrawer","NewControl","NewForm","NewStatus") then
+            view.shopping = shoppingDrawer(body,view,source)
+        end
+        top = view.shopping and view.shopping.layout(w,h) or 0
         if not source.clear and lib.Has("NewItemCue","NewActionMenu","NewStatus") then
             cue = lib.Call("NewItemCue",body,{
                 select=function() view.collection.Inspect() end,
@@ -954,7 +1042,7 @@ local function collectionPage()
                 if status then
                     local _, off = shownCategories()
                     status.frame:ClearAllPoints()
-                    status.frame:SetPoint("TOPLEFT",0,-(view.collection and view.collection.frame:GetHeight() or 0))
+                    status.frame:SetPoint("TOPLEFT",0,-top-(view.collection and view.collection.frame:GetHeight() or 0))
                     status.Render(width,off and "warning" or "info",L["Marks"],
                         off and L["Both categories are turned off on Home. All materials are shown, but none are marked."] or legend())
                     status.frame:Show()
@@ -963,8 +1051,11 @@ local function collectionPage()
             source.display = function(group,item,detail)
                 current = {group=group.id,id=item.itemID}
                 local actions = {{id="link",title=L["Copy Wowhead link"]}}
-                for _, a in ipairs(group.actions) do
-                    if a.id ~= "estimate" then actions[#actions+1]={id=a.id,title=a.label,disabledReason=a.disabledReason} end
+                if not view.shopping and shoppingAvailable() then
+                    local args = Options.Tree().args.materials.args[group.id].args
+                    for _, key in ipairs({"exportEndgame","exportLeveling"}) do
+                        if not args[key].disabled() then actions[#actions+1]={id=key,title=args[key].name} end
+                    end
                 end
                 local lines = {}
                 for _, k in ipairs({"required","owned","remaining"}) do
@@ -986,15 +1077,22 @@ local function collectionPage()
                     if warning then
                         local x = cue and cueWidth+6 or 0
                         status.frame:ClearAllPoints()
-                        status.frame:SetPoint("TOPLEFT",x,-view.collection.frame:GetHeight())
+                        status.frame:SetPoint("TOPLEFT",x,-top-view.collection.frame:GetHeight())
                         status.Render(width-x,"warning",L["Stock"],L["Remaining quantity unknown."])
                     end
                 end
             end
         end
-        local y = render(body,w,view,math.max(1,h-((cue or status) and 50 or 0)))
+        local y = top+render(body,w,view,math.max(1,h-top-((cue or status) and 50 or 0)))
+        view.collection.frame:SetPoint("TOPLEFT",0,-top)
         if cue then cue.frame:SetPoint("TOPLEFT",0,-y) end
         if cue or status then y = y + math.max(50, status and status.frame:GetHeight() or 0) end
+        -- A short page must scroll inside the drawer, never the covered browser.
+        if view.shopping and view.shopping.drawer.frame:IsShown() then
+            body:SetHeight(h)
+            view.shopping.drawer.Refresh()
+            return h
+        end
         return y
     end
 end

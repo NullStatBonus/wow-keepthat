@@ -837,3 +837,103 @@ ct.test("Appearance explains blocked actions and retries a silent preview",funct
     ctx.ok(o.window==w and not w.status and p.toastLocked)
     lib.NewStatus=create
 end)
+
+ct.test("Shopping lists stay outside material rows and preserve browser state",function(ctx)
+    local ns=ctx.ns
+    local o,w=ns.Options,ns.Options.window
+    local calls,available=0,false
+    ns.addon.db.profile.leveling=true
+    ns.AuctionatorExport={
+        Available=function() return available end,
+        EstimateLines=function() return {"At least 12g."} end,
+        Export=function(profession,category)
+            ctx.eq(profession,"blacksmithing")
+            ctx.eq(category,"endgame")
+            calls=calls+1
+            return true,1
+        end,
+    }
+    o.Open("materials")
+    ctx.ok(not w.shopping or not w.shopping.button.frame:IsShown())
+    available=true
+    w.Refresh()
+    local b,shop=w.collection,w.shopping
+    ctx.ok(shop and shop.button.frame:IsShown(),"Shopping lists launcher")
+    b.SetQuery("Arcanite Bar")
+    ctx.ok(b.Select("blacksmithing","i12360"))
+    local offset=b.scroll:GetVerticalScroll()
+    local function open()
+        shop.button.buttons[1]:Click()
+        ctx.ok(shop.drawer.frame:IsShown())
+    end
+    open()
+    ctx.ok(shop.forms.tailoring.frame:IsShown(),"search does not filter professions")
+    local export=shop.forms.blacksmithing.rows[3].buttons[1]
+    ctx.eq(calls,0)
+    export:Click()
+    ctx.eq(calls,1)
+    shop.drawer.back:Click()
+    ctx.ok(not shop.drawer.frame:IsShown())
+    ctx.eq(b.query,"Arcanite Bar")
+    ctx.eq(b.selected[2],"i12360")
+    ctx.eq(b.scroll:GetVerticalScroll(),offset)
+    open()
+    local f=shop.drawer.frame
+    f:GetScript("OnKeyDown")(f,"ESCAPE")
+    ctx.ok(not f:IsShown() and w.frame:IsShown())
+    for _,mode in ipairs({"ledger","gallery","tree"}) do
+        b.SetMode(mode)
+        open()
+        ctx.eq(shop.forms.blacksmithing.rows[3].buttons[1],export)
+        shop.drawer.Close()
+        ctx.eq(b.mode,mode)
+    end
+    open()
+    available=false
+    export:Click()
+    ctx.eq(calls,1)
+    w.Refresh()
+    ctx.ok(not f:IsShown() and not shop.button.frame:IsShown())
+    available=true
+    w.Refresh()
+    open()
+    o.Open("home")
+    ctx.ok(not f:IsShown())
+end)
+
+ct.test("Shopping lists use the full profession on Forever and stay hidden on Era",function(ctx)
+    local ns=ctx.ns
+    local o,w=ns.Options,ns.Options.window
+    local p=ns.addon.db.profile
+    local lists={}
+    Auctionator={API={v1={
+        ConvertToSearchString=function(_,term) return term.searchString end,
+        CreateShoppingList=function(_,name,items) lists[#lists+1]={name=name,items=items} end,
+    }}}
+    p.integrations.auctionator=true
+    w.frame:SetSize(340,270)
+    o.Open("materials")
+    if ct.client=="era" then
+        ctx.ok(not w.shopping)
+        return
+    end
+    local b,shop=w.collection,w.shopping
+    b.SetQuery("Arcanite Bar")
+    shop.button.buttons[1]:Click()
+    local s=shop.drawer.scroll
+    ctx.ok(s:GetHeight() < 100,"the compact drawer fits the visible page")
+    ctx.ok(s:GetVerticalScrollRange()>0)
+    s:SetVerticalScroll(s:GetVerticalScrollRange())
+    local btn=shop.forms.tailoring.rows[3].buttons[1]
+    btn:Click()
+    ctx.eq(#lists,1)
+    ctx.eq(lists[1].name,"KeepThat: Tailoring Endgame")
+    ctx.ok(#lists[1].items>1,"selection and search do not limit the export")
+    shop.drawer.Close()
+    btn:Click()
+    ctx.eq(#lists,1,"a hidden button cannot export")
+    ctx.eq(b.query,"Arcanite Bar")
+    p.integrations.auctionator=false
+    w.Refresh()
+    ctx.ok(not shop.button.frame:IsShown())
+end)

@@ -130,7 +130,7 @@ sections:
     - Only what is still needed
     action:
       kind: manual
-      text: On Materials, export the Tailoring leveling materials.
+      text: In Materials → Shopping lists, select Export leveling list under Tailoring.
     expect:
     - 'Auctionator''s Shopping tab has a list named KeepThat: Tailoring Leveling.'
     - The list includes a direct ingredient you still need.
@@ -175,9 +175,9 @@ sections:
       text:
       - Open the Integrations page.
       - Turn on Estimate leveling cost.
-      - Open Materials, then Tailoring.
+      - Open Shopping lists in Materials.
     expect:
-    - The page shows the cost for known purchases or explains why an estimate is unavailable.
+    - Tailoring shows a cost for known purchases or explains why an estimate is unavailable.
     - Press Pass.
     notes: The player checks how the estimate appears on Materials.
     verify:
