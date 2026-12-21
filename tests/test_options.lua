@@ -538,12 +538,14 @@ for _, k in ipairs({ "home", "materials", "integrations", "advanced", "about" })
 -- Register one data source and route all seven launcher identities through LTT.
 local registered, selected, opened = {}, {}, 0
 local callbacks = {}
-local notified, launcher, query, path
+local notified, launcher, query, path, missingProfiles
 ns.LTTProvider=function() return {},17 end
 ns.Libraries={Has=function() return false end,Call=function(method,config,options)
     if method=="NewSettingsRegistry" then
         return {Register=function(app,o) registered[app]=o;return true end,
             Notify=function(app) notified=app end}
+    elseif method=="NewProfilesPage" and not missingProfiles then
+        return {id="profiles",title="Profiles"}
     elseif method=="NewSettingsWindow" then
         eq(config.native,true,"requires a native settings window")
         return {frame={IsShown=function() return false end},Close=function() end,
@@ -593,6 +595,10 @@ eq(path,"blacksmithing/i12360","deep link selects the item in the collection")
 ns.Options.OpenSearch("arcanite bar",{})
 eq(query,"arcanite bar","search goes to the shared collection")
 eq(selected[3],"materials","search opens Materials")
+missingProfiles=true
+ns.started[1](ns.addon)
+eq(#launcher.categories,6,"missing Profiles does not suppress unrelated launchers")
+eq(launcher.categories[6].id,"about","About remains last")
 ns.Options.window = nil
 -- Page context follows current scope and feature state, including nested pages.
 local contextual = ns.Options.Build()

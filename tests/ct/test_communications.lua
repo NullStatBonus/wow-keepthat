@@ -142,3 +142,17 @@ ct.test("missing and throwing formatters cannot send an unformatted response",fu
     ctx.slash("/kt status")
     ctx.ok(ctx.said()[n+1]:find("[KeepThat]",1,true))
 end)
+
+ct.test("a damaged embed with only an older formatter still explains missing settings locally",function(ctx)
+    local ns=ctx.ns
+    ns.Options.window=nil
+    LibStub.minors["LibThatThat-1.0"]=16
+    local before=#ctx.said()
+    ctx.slash("/kt")
+    ctx.eq(#ctx.said(),before+1)
+    ctx.ok(ctx.said()[before+1]:find("[KeepThat]",1,true))
+    ctx.ok(ctx.said()[before+1]:find("settings are unavailable",1,true))
+    ctx.eq(ns.Export.Show("Report","private","diagnostics"),false)
+    ctx.eq(#ctx.said(),before+1)
+    ctx.eq(#ctx.sent(),0)
+end)

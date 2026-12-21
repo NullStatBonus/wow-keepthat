@@ -234,7 +234,7 @@ function Slash.Register(addon)
     }
     Slash.deps = deps
     function addon:Print(text)
-        local lib = ns.LTTProvider and ns.LTTProvider(17, "FormatChatLine")
+        local lib = ns.LTTProvider and ns.LTTProvider(12, "FormatChatLine")
         if not lib then return end
         local ok,line = pcall(lib.FormatChatLine,L["KeepThat"],text)
         if ok and type(line)=="string" then ns.Adapter.LocalMessage(line) end

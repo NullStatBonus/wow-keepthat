@@ -1688,9 +1688,11 @@ ns.Start(function(addon)
         { id = "about", render=aboutPage(), title = L["About"], help = L["Library versions and commands"] },
     }
     local launchers = {unpack(pages)}
-    table.insert(launchers, #launchers, {id="profiles", title=L["Profiles"]})
     profilesPage = ns.Libraries and ns.Libraries.Call("NewProfilesPage", Options.ProfileActions)
-    if profilesPage then table.insert(pages, #pages, profilesPage) end
+    if profilesPage then
+        table.insert(pages, #pages, profilesPage)
+        table.insert(launchers, #launchers, {id="profiles", title=L["Profiles"]})
+    end
     local function updateMaterials()
         if sharedOpen() and Options.window.id == "materials" then Options.NotifyChange() end
     end

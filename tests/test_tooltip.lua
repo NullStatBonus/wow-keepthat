@@ -354,7 +354,10 @@ do
     eq(A.ItemCount(1), 5, "Forever C_Item.GetItemCount")
     eq(A.ItemName(1), nil, "an erroring GetItemInfo gives nil")
     eq(A.SpellName(1), "Smelt Thorium", "Forever C_Spell.GetSpellName")
-    eq(A.TooltipItemID({ GetItem = function() return "x", "|Hitem:12360:0|h" end }), 12360, "item ID from link")
+    local tip = { GetItem = function() return "x", "|Hitem:12360:0|h" end,
+        SetHyperlink = function() error("busy") end }
+    eq(A.TooltipItemID(tip), 12360, "item ID from link")
+    eq(A.RefreshTooltip(tip, 12360), false, "failed refresh defers to another owner")
 end
 
 H.done()

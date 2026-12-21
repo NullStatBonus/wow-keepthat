@@ -46,7 +46,7 @@ function A.RefreshTooltip(tooltip,item)
     end
     local okItem, _, link = method(tooltip, "GetItem")
     if okItem and type(link) == "string" and method(tooltip, "SetHyperlink", link) then return true end
-    return nil
+    return false
 end
 
 -- Bag count of an item (bags only, not the bank); nil when unknown.
