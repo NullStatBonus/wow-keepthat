@@ -98,7 +98,7 @@ If any optional addon is missing or changes, KeepThat turns off only that integr
 
 **Documentation:** [Settings & Setup](https://github.com/NullStatBonus/wow-keepthat/blob/main/docs/settings.md) · [Commands](https://github.com/NullStatBonus/wow-keepthat/blob/main/docs/commands.md) · [FAQ & Troubleshooting](https://github.com/NullStatBonus/wow-keepthat/blob/main/docs/faq.md)
 
-**Problems?** Type `/kt debug on`, repeat what went wrong, then type `/kt log`. Review the summary before you copy it. Names and log lines stay local. Use `/kt status stock` to see which characters need a bank or mailbox visit.
+**Problems?** Type `/kt debug on`, repeat what went wrong, then type `/kt log`. Resize the report window to review the summary before copying it. Names and log lines stay local. Use `/kt status stock` to see which characters need a bank or mailbox visit.
 
 Free and open source (MIT). The Ace3 libraries in the addon keep their own license.
 

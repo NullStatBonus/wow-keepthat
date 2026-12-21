@@ -6,7 +6,7 @@ What the game and other addons actually provide, as measured with `/kt probe` (t
 
 KeepThat embeds LibThatThat 1.0.17. It uses the default Raised Steel buttons and the shared native copy window. Enter closes single-line links. Escape closes reports. Only a player copy command writes to the clipboard.
 
-LibThatThat minor 15 installs a tracker key handler only after deliberate row focus. Escape, refresh and hide remove it. LibStub keeps the first provider of an equal minor. The report identifies the packaged source only. Materials keeps immediate filtering and uses no minor 15 options.
+LibThatThat minor 15 installs a tracker key handler only after deliberate row focus. Escape, refresh and hide remove it. LibStub keeps the first provider of an equal minor. An earlier private minor 17 can retain the duplicate compact heading and a smaller copy area. The report identifies the packaged source only. Materials keeps immediate filtering and uses no minor 15 options.
 
 Materials uses `NewCollectionPage`, `NewDrawer`, `NewForm` and `NewStatus`. `Suspend()` releases typing and dismisses the inspector before Shopping lists opens. The one-use return restores only a still-visible item in the same profession and layout. The addon checks Auctionator availability and owns each export.
 

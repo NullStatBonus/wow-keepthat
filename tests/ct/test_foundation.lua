@@ -6,7 +6,7 @@ ct.test("CheckThat reads the installed settings and demo", {
 },function(ctx)
     ctx.fire("PLAYER_LOGIN")
     ctx.run("start",{plan="KeepThat",runId="foundation"})
-    ctx.ok(ctx.entry("version")>=10001,"version")
+    ctx.ok(ctx.entry("version")>=10002,"version")
     ctx.slash("/kt debug on")
     ctx.reload()
     ctx.fire("PLAYER_LOGIN")
