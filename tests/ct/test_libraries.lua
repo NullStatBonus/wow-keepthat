@@ -13,10 +13,14 @@ ct.test("the settings card toggles and About rereads active library versions", f
         about=make(...)
         return about
     end
+    local features=lib.NewFeaturePage
+    lib.NewFeaturePage=function() error("About descriptions must not navigate") end
     ns.Options.Open("about")
+    lib.NewFeaturePage=features
     lib.NewAbout=make
     ctx.ok(about,tostring(ns.Options.fallbackReason))
     ctx.eq(about.detail:IsShown(),false)
+    ctx.ok(about.copyControl,"real support report action")
     about.toggle:Click()
     ctx.ok(about.detail:IsShown())
     local report = ns.Log.Report()

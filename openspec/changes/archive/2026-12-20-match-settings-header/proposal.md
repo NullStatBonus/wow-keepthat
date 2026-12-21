@@ -4,6 +4,8 @@ A literal pipe in an existing profile name can be interpreted as WoW markup. Mat
 
 ## What Changes
 
+Show the same fallback cue in preview and live loot. Keep live loot first, explain preview failures and reserve interactive About actions for real destinations.
+
 Show KeepThat above the labeled active profile. Keep the original key in storage.
 
 ## Capabilities

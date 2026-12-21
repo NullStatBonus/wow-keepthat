@@ -213,11 +213,11 @@ function Options.Appearance(order)
             changed()
         end })
     add(g, "playSound", { type="execute", name=L["Play"],
-        disabled=function() return not profile().toast or not S.Resolve(profile().toastSound, packs()) end,
+        disabled=function() return not profile().toast or g.args.toastSound.get() == S.none end,
         func=function()
-            local key = profile().toastSound
+            local key = g.args.toastSound.get()
             if ns.Adapter.SoundMuted and ns.Adapter.SoundMuted(channel()) then return false end
-            if not profile().toast or key == S.none or not S.Resolve(key, packs()) then return false end
+            if not profile().toast or key == S.none then return false end
             return S.Play(key, channel(), ns.Adapter)
         end })
     add(g, "toastSoundChannel", { type = "select", name = L["Sound channel"],
@@ -230,8 +230,8 @@ function Options.Appearance(order)
     local previews = add(g, "previews", { type = "group", inline = true, name = L["Preview"], args = {} })
     add(previews, "toast", { type = "execute", name = L["Loot toast"], width = 0.8, func = function() ns.Toast.Demo(1, 1) end })
     add(previews, "tooltip", { type = "execute", name = L["Item tooltip"], width = 0.8,
-        desc = L["Hold Shift for sample skills and counts."], func = function() ns.Tooltip.Preview() end })
-    add(previews, "tint", { type = "execute", name = L["Icon tint"], width = 0.8, func = function() ns.Adapter.ShowTintSample(profile()) end })
+        desc = L["Hold Shift for sample skills and counts."], func = function() return ns.Tooltip.Preview() end })
+    add(previews, "tint", { type = "execute", name = L["Icon tint"], width = 0.8, func = function() return ns.Adapter.ShowTintSample(profile()) end })
 
     local position = add(g, "position", { type = "group", inline = true, name = L["Toast position"], args = {} })
     local function moving() return ns.Toast and ns.Toast.move ~= nil end
@@ -1451,29 +1451,30 @@ function Options.About(order)
     return g
 end
 
--- NewFeaturePage owns NewAbout sizing and requests another layout on expansion.
 local function aboutPage()
-    local render,commands,help
+    local about,form
     return function(body,width,view)
-        if not render then
-            local args=Options.Tree().args.about.args
-            local lines={}
-            for _,key in ipairs({"cmd_kt","cmd_find","cmd_demo","cmd_debug","cmd_log",
+        if not about then
+            local tree=Options.Tree().args
+            local args,report=tree.about.args,tree.advanced.args.report
+            local rows={{heading=args.version.name},{description=args.what.name}}
+            for _,key in ipairs({"h_cmds","cmd_kt","cmd_find","cmd_demo","cmd_debug","cmd_log",
                 "h_help","helpAppearance","helpDomain","helpDiagnostics","commandHelp"}) do
-                lines[#lines+1]=args[key].name
+                local item=args[key]
+                rows[#rows+1]=item.type=="header" and {heading=item.name} or {description=item.name}
             end
-            commands=assert(ns.Libraries.Call("NewStatus",body))
-            help=table.concat(lines,"\n")
-            render=assert(ns.Libraries.Call("NewFeaturePage",{
-                {id="home",title=args.version.name,description=args.what.name},
-            },ns.LibThatThatPins,{
+            about=assert(ns.Libraries.Call("NewAbout",body,width,ns.LibThatThatPins,{
                 libraries=L["Library versions"],embedded=L["embedded"],active=L["active"],
                 missing=L["missing"],older=L["older"],newer=L["newer"],matching=L["matching"],
+                copyTitle=report.name,onCopy=report.func,
             }))
+            about.toggle:HookScript("OnClick",function() view.Refresh() end)
+            form=assert(ns.Libraries.Call("NewForm",body,rows))
         end
-        local y=render(body,width,view)+8
-        commands.frame:SetPoint("TOPLEFT",0,-y)
-        return y+commands.Render(width,"info",L["Commands"],help)
+        assert(about.Refresh(width))
+        local y=about.height+8
+        form.frame:SetPoint("TOPLEFT",0,-y)
+        return y+form.Refresh(width)
     end
 end
 

@@ -46,11 +46,11 @@ copied into KeepThat's files or saved variables (its license is All Rights Reser
 
 ## LibThatThat
 
-KeepThat embeds LibThatThat-1.0 minor 17 from the [1.0.17 source pin](https://github.com/NullStatBonus/wow-libthatthat/tree/c67ab344cae402b0512bc0e8d505df4f437d26a0), commit `c67ab344cae402b0512bc0e8d505df4f437d26a0`. Copyright © 2026 NullStatBonus, [MIT license](KeepThat/Libs/LibThatThat-1.0/LICENSE). The existing LibStub 2 public-domain notice remains in its source.
+KeepThat embeds LibThatThat-1.0 minor 17 from the [1.0.17 source pin](https://github.com/NullStatBonus/wow-libthatthat/tree/25f78845b71a269233e51c2d4ec84d479050fb9c), commit `25f78845b71a269233e51c2d4ec84d479050fb9c`. Copyright © 2026 NullStatBonus, [MIT license](KeepThat/Libs/LibThatThat-1.0/LICENSE). The existing LibStub 2 public-domain notice remains in its source.
 
 | File | SHA-256 |
 | --- | --- |
-| LibThatThat-1.0.lua | `4b1cc7055a6ee2d61b7eb65f81a9f5832933bc9caa8498b9b67a475856e4f7f5` |
+| LibThatThat-1.0.lua | `7325a0f5ad6e7ad6b450542527f7b69aafb9c7e53e99bcd00f0d055a9793ed73` |
 | LICENSE | `97c6dbe62f6bdf1e6ef47d2a4a62d23536352e3b8361056fe184a61510d24e36` |
-| Versions.lua (KeepThat) | `ce8911973f3bf0c9a3307e43f8556a31261746994df552232481c2e7d5afefc2` |
+| Versions.lua (KeepThat) | `a72439f3c33070527a0196985944da84faef61f842a151ad10c88a6e5cbbb211` |
 | LibStub.lua | `26401bc42c26d1d1b6f7ad9410aa464edcbe4d32d74ebadeeecd8c0110236f7d` |

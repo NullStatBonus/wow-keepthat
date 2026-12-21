@@ -672,7 +672,12 @@ do
     ns.addon.db.profile.toast = true
     packs = nil
     eq(s.get(), "auction", "missing pack shows Auction open")
-    eq(a.playSound.func(),false,"missing pack does not play a different sound")
+    eq(a.playSound.func(),true,"preview uses the same fallback as live loot")
+    eq(plays[#plays][1],5274,"missing pack previews Auction open")
+    packs = { ["Air Horn"] = "horn.ogg" }
+    eq(s.get(),"lsm:Air Horn","restored pack is selected again")
+    eq(a.playSound.func(),true,"restored pack plays")
+    eq(plays[#plays][1],"horn.ogg","preview recovers the pack")
     eq(ns.addon.db.profile.toastSound, "lsm:Air Horn", "saved choice kept")
 
     -- Channel.

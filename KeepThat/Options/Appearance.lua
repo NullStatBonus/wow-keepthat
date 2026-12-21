@@ -8,9 +8,9 @@ end
 local function build(body, view)
     local args = Options.Tree().args.appearance.args
     local state = { sounds={} }
-    local errorMessage, failedSample
-    local function errorText(message, sample)
-        errorMessage, failedSample = message, sample
+    local errorMessage, failedSample, busy
+    local function errorText(message, sample, waiting)
+        errorMessage, failedSample, busy = message, sample, waiting
         if state.reflow then state.reflow() end
     end
     local draft,owner = nil,profile()
@@ -55,26 +55,25 @@ local function build(body, view)
     local function sounds()
         local list = state.sounds
         for i=#list,1,-1 do list[i]=nil end
-        local found = false
+        local packs=ns.Adapter.SoundPacks()
+        local saved=profile().toastSound or ns.Sounds.default
+        state.missing = ns.Sounds.Effective(saved,packs) ~= saved
         state.muted = ns.Adapter.SoundMuted(profile().toastSoundChannel)
-        for i, item in ipairs(ns.Sounds.Entries(ns.Adapter.SoundPacks())) do
+        for i, item in ipairs(ns.Sounds.Entries(packs)) do
             list[i]={id=item.key,title=item.label,silent=item.key=="none"}
-            if item.key==profile().toastSound then found=true end
-        end
-        state.missing = not found
-        if not found then
-            list[#list+1]={id=profile().toastSound,title=L["Missing sound pack"],disabledReason=L["Load the sound pack or choose another sound."]}
         end
     end
     local channel = args.toastSoundChannel
     local function showSample(item)
-        if ns.Toast.Demo(1,tonumber(item.id)) then errorText(nil)
+        local ok,reason=ns.Toast.Demo(1,tonumber(item.id))
+        if ok then errorText(nil)
+        elseif reason=="busy" then errorText(L["Wait for the current loot notifications to finish."],item,true)
         else errorText(L["Check the display settings and try again."],item) end
     end
     local function retry()
         if failedSample and owner==profile() then showSample(failedSample) end
     end
-    local function preview(parent)
+    local function preview(parent,reflow)
         state.preview = assert(lib.Call("NewNotificationPreview",parent,{
             channels={{id="Master",title=channel.values.Master},{id="SFX",title=channel.values.SFX}},
             muted=function() if state.muted then return L["The selected channel is muted. Check your sound settings."] end end,
@@ -87,12 +86,12 @@ local function build(body, view)
                 return style
             end,
             samples=samples, sounds=state.sounds, scope=profile,
-            strings={channel=channel.name,sample=L["Sample"],enabled=L["Loot toast"],sound=L["Sound"],muted=L["Live loot is off. You can still preview."],
+            strings={channel=channel.name,sample=L["Sample"],enabled=L["Loot toast"],sound=L["Sound"],muted=L["Loot toast is off. You can still preview without sound."],
                 silent=L["Select a sound to enable Play."],play=L["Play"],preview=L["Preview loot"]},
             get=function(k)
                 if k=="enabled" then return profile().toast end
                 if k=="channel" then return channel.get() end
-                return profile().toastSound
+                return args.toastSound.get()
             end,
             set=function(k,v)
                 errorMessage,failedSample=nil,nil
@@ -101,11 +100,10 @@ local function build(body, view)
                 else args.toastSound.set(nil,v) end
             end,
             play=function()
-                if not profile().toast or profile().toastSound == "none" then return end
-                if args.playSound.func() then errorText(nil)
-                else errorText(L["Sound could not play. Check the channel and sound pack."]) end
+                if args.playSound.func() then return true end
+                return false,L["Sound could not play. Check the channel and sound pack."]
             end,
-            preview=showSample,
+            preview=showSample,reflow=reflow,
         }))
         return state.preview
     end
@@ -127,10 +125,13 @@ local function build(body, view)
         return state.editor
     end
     local function message()
-        return errorMessage or (not profile().toast and L["Loot toast is off. You can still preview without sound."])
-            or (profile().toastSound == "none" and L["Select a sound to enable Play."])
-            or (state.missing and L["Load the sound pack or choose another sound."])
-            or (state.muted and L["The selected channel is muted. Check your sound settings."])
+        return errorMessage or (state.missing and L["Play and live loot use Auction open until the sound pack is available."])
+    end
+    local function tryPreview(run,reason)
+        return function()
+            local ok,shown=pcall(run)
+            if ok and shown then errorText(nil) else errorText(reason) end
+        end
     end
     sounds()
     local function lockReason()
@@ -139,18 +140,18 @@ local function build(body, view)
     -- Both sets of controls drive the same NewMove transaction.
     local form=assert(lib.Call("NewForm",body,{
         {create=preview},
-        {actions={{title=L["Item tooltip"],run=args.previews.args.tooltip.func},
-            {title=L["Icon tint"],run=args.previews.args.tint.func}}},
         {visible=message,create=function(parent)
             local status=assert(lib.Call("NewStatus",parent))
             return {frame=status.frame,Refresh=function(width)
                 if failedSample then
-                    return status.Render(width,"error",L["Preview failed"],message(),L["Retry"],retry)
+                    return status.Render(width,busy and "warning" or "error",busy and L["Preview busy"] or L["Preview failed"],message(),L["Retry"],retry)
                 end
-                if errorMessage then return status.Render(width,"error",L["Playback failed"],message()) end
-                return status.Render(width,"warning",L["Warning"],message())
+                if errorMessage then return status.Render(width,"error",L["Preview failed"],message()) end
+                return status.Render(width,"info",L["Missing sound pack"],message())
             end}
         end},
+        {actions={{title=L["Item tooltip"],run=tryPreview(args.previews.args.tooltip.func,L["The item tooltip could not open."])},
+            {title=L["Icon tint"],run=tryPreview(args.previews.args.tint.func,L["The icon tint sample could not open."])}}},
         {create=editor},
         {visible=lockReason,create=function(parent)
             local status=assert(lib.Call("NewStatus",parent))

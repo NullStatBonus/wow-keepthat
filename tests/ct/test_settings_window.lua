@@ -842,9 +842,11 @@ ct.test("Appearance explains blocked actions and retries a silent preview",funct
         end
         return view
     end
-    local calls,muted=0,false
+    local calls,muted,packs={},false,nil
     ns.Adapter.SoundMuted=function() return muted end
-    ns.Adapter.PlaySound=function() calls=calls+1;return false end
+    ns.Adapter.SoundPacks=function() return packs end
+    ns.Adapter.PlaySound=function(id) calls[#calls+1]=id; return true end
+    ns.Adapter.PlaySoundFile=ns.Adapter.PlaySound
     p.toast,p.toastLocked=false,true
     o.Open("appearance")
     local w=o.window
@@ -852,31 +854,50 @@ ct.test("Appearance explains blocked actions and retries a silent preview",funct
     local function blocked(text)
         notices={}
         w.Refresh()
-        ctx.eq(notices[text][1],"warning")
+        ctx.eq(preview.audio.reason,text)
+        ctx.ok(not notices[text],"picker owns the blocked reason")
+        local count=#calls
         preview.play:Click()
-        ctx.eq(calls,0)
+        ctx.eq(#calls,count)
     end
     blocked("Loot toast is off. You can still preview without sound.")
     ctx.eq(notices["Clear Lock position to move or reset the toast."][2],"Position locked")
-    p.toast,p.toastSound=true,"missing:pack"
-    blocked("Load the sound pack or choose another sound.")
-    ctx.eq(p.toastSound,"missing:pack")
+    p.toast,p.toastSound=true,"lsm:Air Horn"
+    w.Refresh()
+    ctx.ok(notices["Play and live loot use Auction open until the sound pack is available."])
+    preview.play:Click()
+    ctx.eq(calls[1],5274)
+    ctx.eq(p.toastSound,"lsm:Air Horn")
+    packs={["Air Horn"]="horn.ogg"}
+    w.Refresh()
+    preview.play:Click()
+    ctx.eq(calls[2],"horn.ogg")
+    p.toastSound="none"
+    blocked("Select a sound to enable Play.")
     p.toastSound,muted=ns.Sounds.default,true
     blocked("The selected channel is muted. Check your sound settings.")
     muted=false
+    ns.Adapter.PlaySound=function() return false end
     w.Refresh()
     preview.play:Click()
-    ctx.eq(calls,1)
-    ctx.eq(notices["Sound could not play. Check the channel and sound pack."][1],"error")
-    local demo=ns.Toast.Demo
-    ns.Toast.Demo=function() return false end
+    ctx.eq(preview.audio.reason,"Sound could not play. Check the channel and sound pack.")
+    local live={itemID=12}
+    ns.Toast.queue[1]=live
     preview.preview:Click()
-    ns.Toast.Demo=demo
-    local notice=notices["Check the display settings and try again."]
-    ctx.eq(notice[2],"Preview failed")
-    notice[3]:Click()
+    ctx.eq(ns.Toast.queue[1],live)
+    local busy=notices["Wait for the current loot notifications to finish."]
+    ctx.eq(busy[2],"Preview busy")
+    ns.Toast.queue[1]=nil
+    busy[3]:Click()
     ctx.eq(#ns.Toast.samples,1)
-    ctx.eq(calls,1)
+    ctx.eq(#calls,2)
+    ns.Tooltip.Preview=function() return false end
+    ns.Adapter.ShowTintSample=function() return false end
+    local previews=w.appearance.form.rows[3].buttons
+    previews[1]:Click()
+    ctx.ok(notices["The item tooltip could not open."])
+    previews[2]:Click()
+    ctx.ok(notices["The icon tint sample could not open."])
     ctx.ok(o.window==w and not w.status and p.toastLocked)
     lib.NewStatus=create
 end)
