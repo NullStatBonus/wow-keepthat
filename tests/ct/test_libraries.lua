@@ -4,7 +4,9 @@ local ct = ...
 ct.test("the settings card toggles and About rereads active library versions", function(ctx)
     local ns = ctx.ns
     ctx.eq(ns.Options.Home(1).args.endgame.dialogControl, nil)
-    ctx.eq(LibStub("AceGUI-3.0"):GetWidgetVersion("KeepThatChoice"), nil)
+    for _,name in ipairs({"AceGUI-3.0","AceConfigDialog-3.0","AceDBOptions-3.0"}) do
+        ctx.eq(LibStub(name,true), nil)
+    end
     local lib=LibStub("LibThatThat-1.0")
     local make,about=lib.NewAbout
     lib.NewAbout=function(...)
@@ -18,7 +20,7 @@ ct.test("the settings card toggles and About rereads active library versions", f
     about.toggle:Click()
     ctx.ok(about.detail:IsShown())
     local report = ns.Log.Report()
-    ctx.eq(#ns.LibThatThatPins, 13)
+    ctx.eq(#ns.LibThatThatPins, 7)
     for i, pin in ipairs(ns.LibThatThatPins) do
         local active, status = ns.Libraries.Row(pin)
         ctx.eq(active, pin.minor, pin.major)

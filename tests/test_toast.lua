@@ -195,7 +195,7 @@ do
 end
 
 -- Codex review fixes: burst arrivals get their own places, heights per anchor, Refresh keeps the
--- glide, real toasts wait behind samples.
+-- glide, real toasts displace samples.
 do
     local p = ns.defaults.profile
     p.toastPosition = { point = "TOP", x = 0, y = -140 }
@@ -230,15 +230,12 @@ do
     eq(older.frame.y, -140 + Toast.SPACING, "and the glide finishes")
     Toast.Tick(10)
 
-    -- A real toast that arrives behind samples starts its life when they clear.
+    -- Samples yield to real loot, including when another sample is requested.
     Toast.Demo(1)
     loot(msg(66, 1))
     local real = Toast.active[1]
-    Toast.Tick(1)
-    eq(real.age, 0, "no aging while samples show")
-    Toast.Tick(Toast.SHOW)
-    eq(#Toast.samples, 0, "samples gone")
-    eq(real.age, 0, "the tick that clears the samples does not age it either")
+    eq(#Toast.samples,0,"real loot retires the sample")
+    eq(Toast.Demo(1),false,"sample cannot hide active loot")
     Toast.Tick(0.15)
     eq(Toast.active[1] == real, true, "still showing")
     eq(Toast.Alpha(real.age), 0.5, "the real toast still fades in")

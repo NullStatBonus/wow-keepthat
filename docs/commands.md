@@ -33,7 +33,7 @@ This page lists every `/kt` slash command and every public setting key supported
 | --- | --- |
 | `/kt debug on` | Starts recording diagnostics. |
 | `/kt debug off` | Stops recording. |
-| `/kt log` | Review a support summary with source counts and the last failure category. Names, raw errors and history stay local. Press Escape while the shared report has focus to close it. |
+| `/kt log` | Review a support summary. If the window fails, use **Retry** on **Advanced**. Names, raw errors and history stay local. Press Escape while the shared report has focus to close it. |
 | `/kt log clear` | Confirms before clearing recorded diagnostics and failures; keeps your gameplay data and settings. |
 
 See [Reporting a problem](faq.md#reporting-a-problem) for step-by-step bug-report instructions.

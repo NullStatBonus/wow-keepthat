@@ -7,7 +7,7 @@ Defines KeepThat's settings pages, their defaults, the per-material review, and 
 ## Requirements
 
 ### Requirement: Settings pages
-The addon SHALL register KeepThat under Options > AddOns with Home, Materials, Integrations, Appearance, Profiles, Advanced and About, in that order, using AceConfig. `/kt` and `/kt settings` SHALL open Home. Appearance SHALL own category colors, icon tint strength, toast opacity/scale, toast sound and channel, and positioning; Home SHALL retain what to mark and where to show it. Profiles SHALL manage the current AceDB database. Advanced SHALL contain diagnostics.
+The addon SHALL register KeepThat under Options > AddOns with Home, Materials, Integrations, Appearance, Advanced, Profiles and About, in that order, using shared launchers. `/kt` and `/kt settings` SHALL open Home. Appearance SHALL own category colors, icon tint strength, toast opacity/scale, toast sound and channel, and positioning; Home SHALL retain what to mark and where to show it. Profiles SHALL manage the current AceDB database. Advanced SHALL contain diagnostics.
 
 #### Scenario: Open settings
 - **WHEN** the player types `/kt` or `/kt settings`
@@ -112,7 +112,7 @@ On Classic Era, the addon SHALL not run any integration with another addon, exce
 - **THEN** the CheckThat integration runs, and the Integrations page still says integrations are not yet available on Classic Era
 
 ### Requirement: Material stock on its page
-Each material page SHALL keep its "Your stock" section. It SHALL give the realm-and-faction total split between this character and the player's other characters, then one line per character holding any: this character first, then the others by count, each other character with the grey age of its oldest counted source. Every holder SHALL be listed, and the page SHALL NOT ask the player to open a bank or mailbox. When nobody holds the material, the section SHALL say the player has none only when the total is complete, and otherwise that none is counted yet.
+Each material page SHALL show "Your stock" with the realm-and-faction total split between this character and others. List every holder on a separate line, this character first, then others by count. Show the age of each other holder's oldest counted source in grey. Do not ask players to open the bank or mailbox. With no holders, show none owned only for complete totals. Otherwise show none counted yet.
 
 #### Scenario: Stock across characters
 - **WHEN** a route still needs 40 Runecloth, this character has 12 in bags and 8 in the bank, Bankmule has 30 in the bank, Hunter has 5 in the mailbox, and every bank and mailbox is counted
@@ -241,11 +241,11 @@ In the game's Settings window, the Materials entry under KeepThat SHALL be a sho
 - **THEN** the other page opens without a noticeable pause
 
 ### Requirement: Materials professions start collapsed
-The original Ace tree SHALL collapse professions when it opens. The shared browser SHALL preserve expanded groups for the session. A deep link SHALL expand the requested path.
+The shared browser SHALL preserve expanded groups for the session. A deep link SHALL expand the requested path.
 
 #### Scenario: Professions start collapsed
-- **WHEN** the player expands Blacksmithing and Tailoring, closes the fallback dialog and opens them again
-- **THEN** Materials lists every profession collapsed
+- **WHEN** the player expands Blacksmithing and Tailoring, closes the inspector and returns to Tree
+- **THEN** Materials preserves the session’s expanded professions
 
 #### Scenario: Find opens one profession
 - **WHEN** the player uses `/kt find` on a name that matches one material under one profession
@@ -296,7 +296,7 @@ Appearance > Loot toast SHALL offer a Sound channel picker with Master and Sound
 - **THEN** new toasts are silent
 
 ### Requirement: Character profile follows the new character name
-When the settings library names a character differently than before (WoW Forever), a per-character profile saved under the earlier name SHALL be moved to the new name once at load, keeping its values and whether the character uses it, but only when no profile exists under the new name and no other character's profile choice still names the earlier profile. Turning "This character" off and on afterwards SHALL return the same settings. An existing profile under the new name SHALL never be overwritten.
+When WoW Forever changes the character name used by the settings library, the addon SHALL move the personal profile once at load. Preserve its values and active choice. Move only when the new name has no profile and no other character references the old one. Never overwrite an existing profile. Turning "This character" off and on SHALL restore the same values.
 
 #### Scenario: Character using its own profile
 - **WHEN** a WoW Forever character uses its own profile saved under the earlier name and logs in
@@ -338,7 +338,7 @@ When recipe status can be recorded, Home SHALL show a "Recipe order" choice unde
 - **THEN** the choice stays hidden and the saved order is preserved
 
 ### Requirement: Estimate leveling cost setting
-On Forever the Integrations page SHALL give the Auctionator row a toggle, "Estimate leveling cost", in an inline "Auctionator options" box directly below it, off by default. It SHALL turn on both the Shopping lists estimate and the Shift tooltip cost line, and its help text, shown only while it is enabled, SHALL say so. It SHALL be disabled with a short reason when the estimate cannot work (integration off, Auctionator missing or without prices, or an earlier error). A change SHALL take effect without a reload. The debug report SHALL list its value.
+On Forever, Integrations SHALL show "Estimate leveling cost" under "Auctionator options" immediately below Auctionator. It starts off. Changes apply immediately to Shopping lists and Shift tooltips. Show help about both while enabled. Disable it and explain why when the integration is off, Auctionator or prices are missing, or an earlier error prevents estimation. Include the value in the debug report.
 
 #### Scenario: Default off
 - **WHEN** a player installs the addon or updates from a version without this setting
@@ -369,11 +369,16 @@ KeepThat SHALL offer Tree by default, Ledger and Gallery with the same professio
 
 #### Scenario: Older provider
 - **WHEN** the active library lacks collection support
-- **THEN** the Ace tree and original search remain available
+- **THEN** the shared window explains the failure and allows Retry or another page
 
 #### Scenario: First Tree visit
 - **WHEN** the player opens Tree without a selection or search
 - **THEN** a learned visible profession opens first, falling back to the first visible group
+
+#### Scenario: Shopping return
+
+- **WHEN** a player opens Shopping lists from a material and returns
+- **THEN** the same browser restores its filter and item without exporting or stealing keyboard focus
 
 ### Requirement: Shared settings controls
 KeepThat SHALL align ordinary fields, group tint locations, offer integration pages and preserve saved settings. The toast SHALL have independent background, text and icon opacity. Only Done saves movement.

@@ -31,6 +31,8 @@ Paste this into the description box (CurseForge and Wago both take Markdown or H
 
 **See why a crafting material matters.**
 
+Choose which materials to keep and where to tint icons. Set Bags, Bank and Merchant separately on Home.
+
 KeepThat marks materials for endgame crafting and profession leveling. Hold **Shift** over a marked item to see stock, recipes and guide estimates.
 
 ### Hoard vs. sell at a glance

@@ -25,7 +25,7 @@ function Log.Writer()
     local lib = ns.LTTProvider and ns.LTTProvider(12, "NewLogger")
     if not lib then return end
     if constructor ~= lib.NewLogger then
-        writer = lib.NewLogger({
+        local ok,logger = pcall(lib.NewLogger,{
             addon = "KeepThat", entries = store, limit = Log.MAX,
             debug = recording, recording = recording,
             -- FAILED belongs to the persisted evidence, not the session failure reason.
@@ -33,7 +33,8 @@ function Log.Writer()
             setDebug = function(on) ns.addon.db.profile.debug = on end,
             onChange = function(action) if action == "clear" then Log.failures = {} end end,
         })
-        constructor = lib.NewLogger
+        if not ok or type(logger)~="table" then return end
+        writer,constructor=logger,lib.NewLogger
     end
     return writer
 end

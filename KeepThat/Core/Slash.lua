@@ -233,12 +233,11 @@ function Slash.Register(addon)
         testSettings = ns.TestSettings,
     }
     Slash.deps = deps
-    local fallback = addon.Print
     function addon:Print(text)
-        local lib = ns.LTTProvider and ns.LTTProvider(12, "FormatChatLine")
-        if not lib then return fallback(self, (text:gsub("|", "||"))) end
-        local line = lib.FormatChatLine(L["KeepThat"], text)
-        if line then ns.Adapter.LocalMessage(line) end
+        local lib = ns.LTTProvider and ns.LTTProvider(17, "FormatChatLine")
+        if not lib then return end
+        local ok,line = pcall(lib.FormatChatLine,L["KeepThat"],text)
+        if ok and type(line)=="string" then ns.Adapter.LocalMessage(line) end
     end
     local function run(args)
         for _, line in ipairs(Slash.Run(args, deps)) do addon:Print(line) end

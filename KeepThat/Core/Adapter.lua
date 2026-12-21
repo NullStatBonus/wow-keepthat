@@ -209,24 +209,6 @@ function A.EventKnown(event)
     return valid and true or false
 end
 
--- Closes the game's Settings window (SettingsPanel, or the older InterfaceOptionsFrame).
--- True when one was asked to close; nil when neither frame exists.
-function A.CloseGameSettings()
-    for _, name in ipairs({ "SettingsPanel", "InterfaceOptionsFrame" }) do
-        local frame = A.Resolve(name)
-        if type(frame) == "table" then
-            if A.Has("HideUIPanel") then
-                A.Call("HideUIPanel", frame)
-            elseif type(frame.Hide) == "function" then
-                pcall(frame.Hide, frame)
-            end
-            return true
-        end
-    end
-    return nil
-end
-
--- Native confirmation, with no write when unavailable or cancelled.
 function A.LocalMessage(text)
     local frame = A.Resolve("DEFAULT_CHAT_FRAME")
     if frame then A.Call("DEFAULT_CHAT_FRAME.AddMessage", frame, text) end
@@ -257,67 +239,56 @@ function A.ConfirmClearLog(accept, cancel)
             if dialog.Close then pcall(dialog.Close) end
         end
     end
-    local dialogs = A.Resolve("StaticPopupDialogs")
-    if type(dialogs) ~= "table" then return false end
-    dialogs.KEEPTHAT_CLEAR_LOG = {
-        text = ns.L["Clear recorded diagnostics? Gameplay data and settings are retained."],
-        button1 = ns.L["Clear"], button2 = ns.L["Cancel"],
-        OnAccept = function() accept() end, OnCancel = cancel, timeout = 0, whileDead = true, hideOnEscape = true,
-        preferredIndex = 3,
-    }
-    return A.Call("StaticPopup_Show", "KEEPTHAT_CLEAR_LOG") ~= nil
+    return false
 end
 
--- A private tint sample. Never attaches to an inventory button or changes its classification.
-local tintSample, tintLayers
-local function paintSample(tint, p)
-    local alpha = p.maskOpacity or ns.defaults.profile.maskOpacity
-    local c = p.colors.endgame
-    if rawget(tint,"Update") then return tint.Update({color={c.r,c.g,c.b},opacity=alpha,blend="ADD"}) end
-    if alpha == 0 then tint:Hide(); return end
-    tint:SetColorTexture(c.r, c.g, c.b, alpha)
-    tint:Show()
+-- Never bind the preview to a real bag button. One cue follows the current
+-- appearance, then retires after four seconds without modifying inventory.
+local panel, layers, cue, owner, done
+local function finishSample()
+    panel:Hide()
+    local callback=done
+    done,owner=nil,nil
+    if callback then pcall(callback) end
 end
+
+local function paintSample(p)
+    local color=p.colors.endgame
+    local alpha=p.maskOpacity or ns.defaults.profile.maskOpacity
+    local h=assert(cue.Bind({id="sample",title=ns.L["Sample — Endgame tint"],
+        badge=("%d%%"):format(math.floor(alpha*100+0.5)),icon=A.ItemIcon(12360) or 134400,
+        overlay={color={color.r,color.g,color.b},opacity=alpha,blend="ADD"}},230))
+    panel:SetSize(246,h+16)
+    ns.Libraries.Call("ApplySurface",layers,p.toastBackgroundOpacity or 0.8,1,1)
+end
+
+function A.RefreshTintSample()
+    if not owner then return end
+    local p=ns.Presentation.Profile()
+    if p~=owner or not pcall(paintSample,p) then finishSample() end
+end
+
 function A.ShowTintSample(p, onEnd)
-    local ok = pcall(function()
-        if not tintSample then
-            local parent = A.Resolve("UIParent")
-            if ns.Libraries then tintSample, tintLayers = ns.Libraries.Call("NewPanel", parent, { 0, 0, 0 }) end
-            tintSample = tintSample or A.Call("CreateFrame", "Frame", nil, parent)
-            if not tintSample then return end
-            tintSample:SetFrameStrata("FULLSCREEN_DIALOG")
-            tintSample:SetSize(180, 64); tintSample:SetPoint("CENTER")
-            local icon = tintSample:CreateTexture(nil, "ARTWORK")
-            icon:SetSize(28, 28); icon:SetPoint("LEFT", 8, 0); icon:SetTexture(134400)
-            local lib = ns.LTTProvider and ns.LTTProvider(11,"NewIconOverlay")
-            if lib then
-                tintSample.tint = assert(lib.NewIconOverlay(icon,{parent=tintSample}))
-            else
-                tintSample.tint = tintSample:CreateTexture(nil, "OVERLAY")
-                tintSample.tint:SetAllPoints(icon); tintSample.tint:SetBlendMode("ADD")
-            end
-            local text = tintSample:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            text:SetPoint("LEFT", 44, 0); text:SetWidth(128); text:SetTextColor(0.667, 0.667, 0.667); text:SetText(ns.L["Sample — Endgame tint"])
-            tintSample:SetScript("OnUpdate", function(self, dt)
-                self.age = self.age + dt
-                if self.age >= 4 then
-                    self:Hide()
-                    local done = self.onEnd
-                    self.onEnd = nil
-                    if done then pcall(done) end
-                else
-                    local current = ns.Presentation and ns.Presentation.Profile() or p
-                    paintSample(self.tint, current)
-                end
+    if not (ns.LTTProvider and ns.LTTProvider(17,"NewItemCue","NewPanel","NewIconOverlay")) then return false end
+    local ok=pcall(function()
+        if not panel then
+            panel,layers=ns.Libraries.Call("NewPanel",A.Resolve("UIParent"),{0,0,0})
+            panel:Hide()
+            panel:SetFrameStrata("FULLSCREEN_DIALOG")
+            panel:SetPoint("CENTER")
+            panel:SetScript("OnUpdate",function(self,dt)
+                self.age=self.age+dt
+                if self.age>=4 then finishSample() end
             end)
         end
-        if tintSample and type(tintLayers) == "table" then
-            ns.Libraries.Call("ApplySurface", tintLayers, p.toastBackgroundOpacity or 0.8, 1, 1)
+        if not cue then
+            cue=assert(ns.Libraries.Call("NewItemCue",panel,{}))
+            cue.frame:SetPoint("TOPLEFT",8,-8)
         end
-        paintSample(tintSample.tint, p)
-        tintSample.age = 0; tintSample.onEnd = onEnd; tintSample:Show()
+        if owner then finishSample() end
+        paintSample(p)
+        panel.age,owner,done=0,p,onEnd
+        panel:Show()
     end)
-    if not (ok and tintSample) then return false end
-    local okShown, shown = pcall(tintSample.IsShown, tintSample)
-    return okShown and shown == true
+    return ok and panel and panel:IsShown() or false
 end

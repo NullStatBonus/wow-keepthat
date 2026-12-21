@@ -9,7 +9,7 @@ KT is the reference implementation. Other addons should adopt the principles whi
 ## 1. Product principles
 
 1. **Explain each decision.** State the page purpose, settings scope and next action. Keep the text short.
-2. **Stay recognizably native.** Use existing Blizzard/Ace controls and tooltip chrome. Do not reskin the game or other addons.
+2. **Stay recognizably native.** Use shared controls and preserve Blizzard tooltip chrome. Do not reskin the game or other addons.
 3. **Keep the interface compact.** Size controls for their contents; use the available width for readable explanations, not oversized sliders and buttons.
 4. **Use color for meaning.** Name the category or warning as well as coloring it. Brand color does not indicate severity.
 5. **Preserve player choices.** Disabled controls retain their values. Appearance changes do not reset gameplay choices. Scope changes do not silently copy settings.
@@ -63,7 +63,7 @@ All dimensions below are logical UI units at normal addon scale, not physical mo
 | Compact item icon | 28 × 28 |
 | Material detail icon | 32 × 32 |
 
-The 12/16-unit values are shared layout tokens, not a claim that every native Ace widget uses those exact margins. KT settings delegate geometry to AceConfig; blank description rows separate sections. Custom toasts use explicit measured geometry.
+The shared layout sets spacing for headings and controls. KeepThat supplies content and field order.
 
 ### Typography
 
@@ -71,10 +71,10 @@ Use client font objects instead of shipping a new font or hard-coding a font fil
 
 | Text role | KT implementation |
 | --- | --- |
-| Settings body | AceConfig medium description → `GameFontHighlight` |
-| Settings help/scope | AceConfig small description → `GameFontHighlightSmall` |
-| Large item/addon title | AceConfig large description → `GameFontHighlightLarge` |
-| Section header | Native AceConfig header; retain its normal styling |
+| Settings body | `GameFontHighlight` |
+| Settings help/scope | `GameFontHighlightSmall` |
+| Large item/addon title | `GameFontHighlightLarge` |
+| Section header | Shared form heading |
 | Toast title and subtitle | `GameFontHighlightSmall`, with distinct ink colors |
 | Native item title | Preserve the game's item-quality styling |
 
@@ -92,7 +92,7 @@ KT's defaults are Endgame purple `(0.64, 0.21, 0.93)` and Leveling green `(0.12,
 
 ## 3. Settings window and control sizing
 
-KT retains **AceConfig/AceGUI**, with a tree navigation sidebar and a scrolling content pane.
+KeepThat uses one native LibThatThat settings window. A sidebar or compact page menu controls a scrolling content area. AceConfigRegistry supplies data only.
 
 | Element | Current KT decision |
 | --- | --- |
@@ -101,17 +101,14 @@ KT retains **AceConfig/AceGUI**, with a tree navigation sidebar and a scrolling 
 | Scope information | Current scope under the title |
 | Navigation | Grouped sidebar, page menu below 580 wide or 410 high, Tree, Ledger and Gallery inside Materials |
 | Window behavior | Resizable; content remains reachable by scrolling |
-| Appearance sliders | 1.5 Ace control widths |
-| Longer action buttons | 1.5 Ace control widths |
-| Ordinary Move/Done/Cancel and preview actions | Standard Ace control width |
-| Tint location choices | Half-width checkboxes in a native multiselect group |
+| Appearance sliders | Shared percentage controls with exact entry |
+| Actions | Shared Raised Steel buttons, wrapped when needed |
+| Tint location choices | One multiselect with three independent choices |
 | Toggles with explanatory labels | Full width |
-| Body/help/search content | Full width; prose wraps |
-| Color pickers | Standard Ace width and native picker |
+| Body, help and search content | Full width with wrapped text |
+| Color pickers | Shared swatch and native picker |
 
-Ace's control-width multiplier is 170 units in the bundled renderer: 1.5 widths is approximately 255, and half width approximately 85. These are renderer-relative choices, not instructions to modify Ace libraries.
-
-The shared browser handles deep links. The original 720 × 560 Ace dialog provides fallback. Blizzard Settings hosts launchers.
+The shared browser handles deep links. Blizzard Settings hosts launchers. A failed render keeps the current page and offers Retry.
 
 ### Choosing a control
 
@@ -290,9 +287,9 @@ The preview uses an independent 180 × 64 frame centered on screen, with a 28 ×
 
 ### Copy and diagnostic dialogs
 
-Use native patterns: KT's link copy box uses StaticPopup with a selected edit box, a Ctrl+C hint and Close/Enter/Escape dismissal. Its edit box is 350 units wide. Accidental edits restore the original link. Diagnostic reports use a standard AceGUI Frame with a fill-layout MultiLineEditBox, focused and selected on opening. The footer explains Ctrl+A/Ctrl+C, the edit action button is disabled and attempted edits restore the original report. This report window keeps AceGUI sizing; the 720 × 560 decision applies to settings only. Destructive diagnostic clearing uses a separate explicit confirmation with Cancel/Escape rollback.
+Open a single LTT copy window for an item link or support report. Select all copies nothing until the player presses Ctrl+C. Enter dismisses a short link and Escape dismisses either view.
 
-The settings window's conditional Clear search footer action uses a 100 × 20 native button immediately left of Close. It appears only while filtering, narrows the status area to make room and is cleaned up when the pooled AceGUI window is released, so it cannot remain in another addon's window.
+The Materials browser owns search, selection and keyboard focus. Suspend it while Shopping lists is open and resume the same profession and item on return.
 
 ## 8. Preview and demo fidelity
 
@@ -326,7 +323,7 @@ Live and preview use the same `Tooltip.Draw` function, including row colors and 
 
 ### Isolation and restoration
 
-Keep samples separate from live queues, cooldowns, deduplication and saved settings. KT pools sample frames separately and lets live entries continue aging while sample toasts temporarily cover their presentation; it resumes current live state afterward rather than replaying a stale snapshot.
+Keep sample frames and sound independent of the live queue. Real loot displaces a sample immediately. Requests during an active alert leave that alert visible.
 
 Never invoke purchase, navigation, acceptance, export or other gameplay callbacks from sample buttons. An isolated tint must not attach to a real inventory button or change its classification. Integration tests may exercise actual integrations, but must remain distinct from safe visual previews.
 
@@ -388,7 +385,7 @@ KT's implementation sources:
 - [Measured/source-reviewed contracts](docs/contracts.md)
 - [Recommendation coverage and pending acceptance](openspec/changes/cohesive-addon-presentation/coverage.md)
 
-The native-control references inspected here are the bundled AceGUI Button, Frame and Label widgets and AceConfigDialog's layout/width handling. No sibling-addon UI source was used to establish exact visual parity.
+Use the embedded LibThatThat widgets for controls, decisions, status, item cues and navigation. Keep Blizzard item ownership, filters and profile operations in KeepThat.
 
 Automated validation uses `make test`, `make check` and strict OpenSpec validation. Harness coverage includes the real AceConfig schema, migration, scope, UI/CLI parity, preview/live row-color parity, sample isolation and Move rollback. This document does not substitute for client rendering checks.
 

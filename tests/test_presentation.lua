@@ -100,11 +100,13 @@ T.factory = function()
 end
 p.toast = true; T.Handle(12360, 2)
 local live, seen = T.active[1], T.seen
-T.Demo(); T.Demo()
-eq(#T.samples, 3, "repeat replaces samples")
+eq(T.Demo(),false,"sample yields to live loot")
+eq(#T.samples,0,"no sample obscures the live queue")
 eq(T.active[1], live, "demo retains live entry")
 eq(T.seen, seen, "demo retains dedup map")
 T.Handle(12360, 3); eq(live.count, 5, "real loot combines only with live entry")
+T.Tick(10); T.Demo(); T.Demo()
+eq(#T.samples,3,"repeated samples replace one another")
 eq(T.samples[1].count, 1, "sample count remains synthetic")
 T.Tick(5); eq(#T.samples, 0, "samples expire")
 H.load("Debug/Log.lua", ns)
@@ -126,15 +128,23 @@ p.toast = false
 eq(appearance.args.textOpacity.disabled(), true, "dependent appearance disabled")
 eq(appearance.args.textOpacity.get(), 25, "disabled controls retain values")
 eq(ns.Options.Home(1).args.toastMove, nil, "movement relocated off Home")
--- Native confirmation cancellation and acceptance, with no gameplay writes.
+-- A missing confirmation cannot clear records. Only an accepted current answer can.
 H.load("Core/Adapter.lua", ns)
-ns.Adapter.env = { StaticPopupDialogs = {}, StaticPopup_Show = function() return {} end }
+ns.Adapter.env = {}
 ns.addon.db.global.log = { "keep" }
+eq(ns.Adapter.ConfirmClearLog(ns.Log.Clear),false,"no fallback confirmation")
+local request
+ns.Libraries={Has=function() return true end,Call=function()
+    return {Open=function(o) request=o;return true end}
+end}
 ns.Adapter.ConfirmClearLog(ns.Log.Clear)
-local popup = ns.Adapter.env.StaticPopupDialogs.KEEPTHAT_CLEAR_LOG
-eq(popup.hideOnEscape, true, "confirmation supports Escape cancellation")
 eq(#ns.addon.db.global.log, 1, "requesting confirmation leaves log intact")
-popup.OnAccept()
+ns.addon.db.global.log[2]="new line"
+request.confirm()
+eq(#ns.addon.db.global.log, 2, "stale approval ignored")
+ns.Adapter.ConfirmClearLog(ns.Log.Clear)
+request.confirm()
+ns.Libraries=nil
 eq(#ns.addon.db.global.log, 0, "explicit accept clears log")
 eq(p.toastTextOpacity, 0.25, "confirmation never clears settings")
 -- Render contract with actual drawing code and measured synthetic text heights.

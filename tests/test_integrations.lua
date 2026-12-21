@@ -70,6 +70,7 @@ local function build(client, env)
     ns.Adapter.env = env
     env.hooksecurefunc = env.hooksecurefunc or makeHook(env)
     H.load("Core/Adapter_Bags.lua", ns)
+    ns.textureFor=H.overlays(ns)
     H.load("UI/Overlay.lua", ns)
     H.load("Integrations/Gate.lua", ns)
     H.load("Integrations/Blizzard.lua", ns)
@@ -81,7 +82,7 @@ local function build(client, env)
 end
 
 local function shown(ns, b)
-    local t = ns.Overlay.TextureFor(b)
+    local t = ns.textureFor(b)
     return t ~= nil and t.shown
 end
 
@@ -150,7 +151,7 @@ eq(I.Status("baganator").detected ~= nil and type(I.Status("baganator")), "table
 -- Blizzard bags
 env.ContainerFrameCombinedBags:UpdateItems()
 eq(shown(ns, blizz1), true, "Blizzard: the marked item in bag 0 slot 1 is tinted")
-eq(ns.Overlay.TextureFor(blizz2), nil, "Blizzard: the unmarked item is not")
+eq(ns.textureFor(blizz2), nil, "Blizzard: the unmarked item is not")
 
 -- Bagnon: a button built after the hook, from the class
 local bagnonBtn = button(setmetatable({ bag = 0 }, { __index = env.Bagnon.ContainerItem }))
@@ -166,7 +167,7 @@ local bagaBtn = button({ GetParent = function() return { GetID = function() retu
 bagaBtn.SetItemDetails = env.BaganatorRetailLiveContainerItemButtonMixin.SetItemDetails
 bagaBtn:SetItemDetails({ itemID = 2 })
 eq(shown(ns, bagaBtn), true, "Baganator: a leveling item in the bank is tinted")
-eq(ns.Overlay.TextureFor(bagaBtn).g, ns.addon.db.profile.colors.leveling.g, "in the leveling color")
+eq(ns.textureFor(bagaBtn).g, ns.addon.db.profile.colors.leveling.g, "in the leveling color")
 ns.addon.db.profile.locations.bank = false
 ns.Context.Invalidate()
 eq(shown(ns, bagaBtn), false, "Baganator: bank off hides bank items")
@@ -178,7 +179,7 @@ local host = button({})
 local euiBtn = button({ _textOverlay = host })
 env.EUI_Bags.RunItemOverlays(euiBtn, { bag = 0, slot = 1, info = { itemID = 1 } })
 eq(shown(ns, euiBtn), true, "EllesmereUI: the item from data.info.itemID is tinted")
-eq(ns.Overlay.TextureFor(euiBtn).parent, host, "EllesmereUI: drawn on btn._textOverlay")
+eq(ns.textureFor(euiBtn).parent, host, "EllesmereUI: drawn on btn._textOverlay")
 env.EUI_Bags.RunItemOverlays(euiBtn, { bag = 0, slot = 0 })
 eq(shown(ns, euiBtn), false, "EllesmereUI: a placeholder slot hides the tint")
 env.EUI_Bags.RunItemOverlays(euiBtn, { bag = 0, slot = 1, info = { itemID = 1 } })
@@ -398,7 +399,7 @@ eraEnv.ContainerFrame_Update(eraEnv.ContainerFrame1)
 eq(shown(era, eraBtn), true, "Classic Era: a marked item in a bank bag (bag 5) is tinted")
 eraEnv.BankFrameItemButton_Update(bankBtn)
 eq(shown(era, bankBtn), true, "Classic Era: a bank main slot reads bag -1 (not the parent's ID 0, the backpack)")
-eq(era.Overlay.TextureFor(bankBtn).g, era.addon.db.profile.colors.leveling.g, "and shows the bank item's mark")
+eq(era.textureFor(bankBtn).g, era.addon.db.profile.colors.leveling.g, "and shows the bank item's mark")
 era.addon.db.profile.locations.bank = false; era.Context.Invalidate()
 eq(shown(era, bankBtn), false, "Classic Era: bank off hides the bank main slot")
 eq(shown(era, eraBtn), false, "Classic Era: bag 5 is the bank, so bank off hides it")

@@ -52,7 +52,7 @@ sections:
     action:
       kind: manual
       text: CheckThat reads the KeepThat version.
-    expect: The KeepThat version is 1.0.0 or newer.
+    expect: The KeepThat version is 1.0.1 or newer.
     verify:
     - assertions
     call:
@@ -65,14 +65,14 @@ sections:
       addon: KeepThat
       key: entry.version
       op: ge
-      value: 10000
-      label: KeepThat is 1.0.0 or newer
+      value: 10001
+      label: KeepThat is 1.0.1 or newer
     - kind: log
       source: debug
       contains: '[checkthat] entries registered:'
       scope: session
       diagnostic: true
-    notes: The entry returns major*10000 + minor*100 + patch, so 1.0.0 is 10000.
+    notes: The entry returns major*10000 + minor*100 + patch, so 1.0.1 is 10001.
   - id: kt.s22.2
     title: Debug log on
     action:
@@ -275,7 +275,7 @@ sections:
     expect:
     - The title shows the settings scope.
     - Home shows checked cards for selected categories.
-    - Home aligns ordinary controls and labels the gold location choices.
+    - Home shows separate Bags, Bank and Merchant choices below Icon tint.
     - About lists the embedded and active versions.
     - Wrapped text stays below the fixed page heading.
     - Press Pass.

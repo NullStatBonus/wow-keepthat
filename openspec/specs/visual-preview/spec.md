@@ -1,12 +1,12 @@
 # visual-preview Specification
 
 ## Purpose
-TBD - created by archiving change cohesive-addon-presentation. Update Purpose after archive.
+Define safe sample behavior for tooltip, icon and toast previews when live data or player settings change.
 
 ## Requirements
 
 ### Requirement: Broad synthetic demo
-`/kt demo` SHALL show clearly identified representative synthetic visuals even when real visuals are disabled, preserving existing sample coverage. Demo SHALL NOT buy, navigate, call production acceptance callbacks, change saved/gameplay data or consume real deduplication/cooldowns. Repeating SHALL replace samples and restart the lifetime; ending SHALL restore current live state and existing navigation.
+`/kt demo` SHALL show clearly identified representative synthetic visuals even when real visuals are disabled, preserving existing sample coverage. Demo SHALL NOT buy, navigate, call production acceptance callbacks, change saved/gameplay data or consume real deduplication/cooldowns. When live loot is idle, repeating SHALL replace samples and restart the lifetime. Live loot SHALL interrupt the sample without changing navigation.
 
 #### Scenario: No side effects
 - **WHEN** any demo button is accepted or clicked
@@ -23,6 +23,10 @@ TBD - created by archiving change cohesive-addon-presentation. Update Purpose af
 #### Scenario: Representative coverage
 - **WHEN** demo runs
 - **THEN** three toasts covering endgame/leveling/both, a mouse-position sample tooltip and an isolated tint appear; normal toast fade timing applies and auxiliary samples close or expire predictably
+
+#### Scenario: Live loot outranks a sample
+- **WHEN** a live loot alert arrives during a sample or a sample is requested during an active alert
+- **THEN** KeepThat shows the live alert immediately and keeps its sound and timing independent
 
 ### Requirement: Focused visual previews
 `/kt preview` SHALL list supported kinds: toast, tooltip, tint, copy. `preview <kind>` and an Appearance Preview action SHALL show one isolated synthetic visual using current appearance. Previewing an alternative presentation SHALL NOT save that choice. Unavailable class-specific kinds SHALL explain why they cannot be shown. Existing test commands SHALL retain their integration-test semantics, separate from safe previews.

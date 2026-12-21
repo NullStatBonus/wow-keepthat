@@ -17,7 +17,7 @@ local Overlay = {
 }
 ns.Overlay = Overlay
 
-local records = setmetatable({}, { __mode = "k" })   -- [button] = { itemID, location, host, owner, tex }
+local records = setmetatable({}, { __mode = "k" })   -- [button] = { itemID, location, host, owner, mark }
 
 local function profile()
     return ns.addon and ns.addon.db and ns.addon.db.profile or ns.defaults and ns.defaults.profile or {}
@@ -44,21 +44,8 @@ local function colorFor(rec)
     return nil
 end
 
--- Our texture, made the first time it has to show. Over the icon, below the count and the border:
--- on a host frame (which already sits above the icon) in its BACKGROUND layer, under the host's text;
--- on the button itself in ARTWORK, above the icon (BORDER) and under the count and IconBorder.
-local function create(button, host)
-    local parent = host or button
-    local tex = parent:CreateTexture(nil, host and "BACKGROUND" or "ARTWORK", nil, Overlay.SUBLEVEL)
-    local anchor = host or button.icon or button.Icon or button
-    tex:SetAllPoints(anchor)
-    tex:Hide()
-    return tex
-end
-
 local function release(rec)
     if rec.mark then rec.mark.Release(); rec.mark=nil end
-    if rec.tex then rec.tex:Hide() end
     rec.pending,rec.visible = nil,nil
 end
 
@@ -86,12 +73,7 @@ local function paint(button, rec)
         if why and not rec.pending then error(why) end
         return
     end
-    -- Older providers cannot draw above the icon and below the slot count.
-    if rec.mark then release(rec) end
-    rec.tex = rec.tex or create(button,rec.host)
-    rec.tex:SetColorTexture(c.r or 1,c.g or 1,c.b or 1,alpha)
-    rec.tex:SetBlendMode("ADD")
-    rec.tex:Show()
+    release(rec)
 end
 
 function Overlay.Apply(button, itemID, location, host, owner, bag, slot)
@@ -106,7 +88,7 @@ function Overlay.Apply(button, itemID, location, host, owner, bag, slot)
     rec.location = location or rec.location
     if itemID and rec.host ~= host then
         release(rec)
-        rec.host,rec.tex = host,nil
+        rec.host = host
     end
     rec.bag,rec.slot = bag,slot
     rec.owner = owner
@@ -130,18 +112,12 @@ function Overlay.Refresh()
     end
 end
 
--- The texture KeepThat drew on a button, or nil (tests and the debug report).
-function Overlay.TextureFor(button)
-    local rec = records[button]
-    return rec and rec.tex or nil
-end
-
 if ns.Context and ns.Context.OnChange then ns.Context.OnChange(Overlay.Refresh) end
 
 function Overlay.Visible(button)
     local rec = records[button]
     if rec and rec.mark then return rec.visible and ns.Adapter.TextureShown(rec.anchor) end
-    return ns.Adapter.TextureShown(Overlay.TextureFor(button))
+    return false
 end
 
 -- Retry through the owner. The slot can change while the button is protected.

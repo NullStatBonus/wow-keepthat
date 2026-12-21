@@ -349,13 +349,20 @@ function Toast.Chime()
     return playSound()
 end
 
+local function clearSamples()
+    for _,e in ipairs(Toast.samples) do
+        e.frame:Hide()
+        Toast.sampleFree[#Toast.sampleFree+1]=e.frame
+    end
+    Toast.samples={}
+end
+
 -- only: optional number, show just that many of the samples (1 = the endgame sample, for /kt test toast).
 function Toast.Demo(only, sample)
+    if #Toast.active>0 or #Toast.queue>0 then return false end
     local colors = profile().colors or {}
     local A = ns.Adapter
-    -- Start from a clean stack: exactly three samples, never more than the usual maximum.
-    for _, e in ipairs(Toast.samples) do e.frame:Hide(); Toast.sampleFree[#Toast.sampleFree + 1] = e.frame end
-    Toast.samples = {}
+    clearSamples()
     for i, d in ipairs(Toast.DEMO) do
         if only and i > only then break end
         if sample then d = Toast.DEMO[sample] end
@@ -371,7 +378,6 @@ function Toast.Demo(only, sample)
         frame:SetAlpha(Toast.Alpha(0))
         frame:Show()
     end
-    for _, e in ipairs(Toast.active) do e.frame:Hide() end
     Toast.Layout(Toast.samples, nil, true)
     if not sample then playSound() end -- explicit slash demos keep their sound
     return true
@@ -401,7 +407,8 @@ local function startNext()
             frame:Set(content(entry))
             frame:SetAlpha(Toast.Alpha(0))
             Toast.active[#Toast.active + 1] = entry
-            if #Toast.samples == 0 then frame:Show() else frame:Hide() end
+            if #Toast.samples>0 then clearSamples() end
+            frame:Show()
         end
     end
     Toast.Layout(Toast.active)
@@ -439,7 +446,6 @@ end
 
 -- Advance time by dt seconds: fade and retire toasts, then show queued ones.
 function Toast.Tick(dt)
-    local hidden = #Toast.samples > 0 -- real toasts hidden behind samples at the start of this tick
     for i = #Toast.samples, 1, -1 do
         local e = Toast.samples[i]; e.age = e.age + dt
         if e.age >= Toast.SHOW then e.frame:Hide(); Toast.sampleFree[#Toast.sampleFree + 1] = e.frame; table.remove(Toast.samples, i)
@@ -447,8 +453,7 @@ function Toast.Tick(dt)
     end
     for i = #Toast.active, 1, -1 do
         local e = Toast.active[i]
-        -- Hidden behind samples: its life (and fade-in) waits until they clear.
-        if not hidden then e.age = e.age + dt end
+        e.age = e.age + dt
         if e.age >= Toast.SHOW then
             e.frame:Hide()
             Toast.free[#Toast.free + 1] = e.frame
@@ -460,9 +465,6 @@ function Toast.Tick(dt)
     startNext()
     Toast.Layout(Toast.active, dt)
     Toast.Layout(Toast.samples, dt)
-    for _, e in ipairs(Toast.active) do
-        if #Toast.samples > 0 then e.frame:Hide() else e.frame:Show() end
-    end
 end
 
 function Toast.Refresh()

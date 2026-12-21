@@ -46,7 +46,7 @@ function tip:SetItemByID(id)
     nativeCalls = nativeCalls + 1
     self:AddLine("Real Bar", 0, 1, 0)
     self:AddLine("Native item description", 1, 1, 1)
-    ns.Tooltip.OnItem(self, id) -- simulate global item tooltip hook
+    eq(ns.Tooltip.OnItem,nil,"isolated sample has no direct item hook")
 end
 ns.Adapter.env = { CreateFrame = function() return tip end, UIParent = {},
     GetItemInfo = function(id) if cached then return catalog.itemNames[id] end end,

@@ -28,4 +28,25 @@ function H.locale(ns)
     return H.load("Locales/enUS.lua", ns)
 end
 
+-- Observe only the host-facing NewIconOverlay contract. The client tests
+-- exercise the real shared texture pool on the same slot providers.
+function H.overlays(ns)
+    local textures={}
+    local function create(anchor,opts)
+        local parent=opts.parent
+        local t=textures[parent] or parent:CreateTexture(nil,opts.tintLayer,nil,opts.tintSublevel)
+        textures[parent]=t
+        t:SetAllPoints(anchor)
+        return {Release=function() t:Hide() end,Update=function(o)
+            t:SetColorTexture(o.color[1],o.color[2],o.color[3],o.opacity)
+            t:SetBlendMode(o.blend)
+            t:Show()
+            return true
+        end}
+    end
+    local lib={NewIconOverlay=create}
+    ns.LTTProvider=function() return lib end
+    return function(b) return textures[b._textOverlay or b] end
+end
+
 return H

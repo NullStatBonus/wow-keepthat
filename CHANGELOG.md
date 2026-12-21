@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1
+
+- Changed: **Home** now groups the Bags, Bank and Merchant choices under Icon tint.
+- Changed: **Integrations** and **Advanced** use the same controls as the other settings pages.
+- Fixed: **Shopping lists** returns to the same material after you select Back.
+- Fixed: **Loot alerts** take priority over sample messages.
+- Fixed: **Advanced** lets you retry a failed copy window without creating another report.
+
 ## 1.0.0
 
 - New: **KeepThat marks more WoW Forever materials**, including Death Lotus and Fel Leather.

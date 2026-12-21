@@ -24,52 +24,9 @@ function A.TooltipItemID(tooltip)
     return itemIDFromLink(link)
 end
 
-local function forbidden(tooltip)
-    local ok, res = method(tooltip, "IsForbidden")
-    return ok and res == true
-end
-
 -- The tooltips the Classic Era path hooks (those that exist).
 A.ITEM_TOOLTIPS = { "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2",
     "ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2" }
-
--- Calls fn(tooltip, itemID) whenever an item tooltip is filled. Uses TooltipDataProcessor's post-call
--- when the client has it, otherwise OnTooltipSetItem on the item tooltips. Returns the path taken
--- ("postcall" or "settitem"), or nil when neither exists.
-function A.HookItemTooltips(fn)
-    local addPostCall = A.Resolve("TooltipDataProcessor.AddTooltipPostCall")
-    local itemType = A.Resolve("Enum.TooltipDataType.Item")
-    if type(addPostCall) == "function" and itemType ~= nil then
-        local ok = pcall(addPostCall, itemType, function(tooltip, data)
-            if forbidden(tooltip) then return end
-            local id = type(data) == "table" and tonumber(data.id) or nil
-            id = id or A.TooltipItemID(tooltip)
-            if id then fn(tooltip, id) end
-        end)
-        if ok then return "postcall" end
-    end
-    local hooked = false
-    for _, name in ipairs(A.ITEM_TOOLTIPS) do
-        local tooltip = A.Resolve(name)
-        local okHas, has = method(tooltip, "HasScript", "OnTooltipSetItem")
-        if okHas and has then
-            local ok = method(tooltip, "HookScript", "OnTooltipSetItem", function(self)
-                local id = A.TooltipItemID(self)
-                if id then fn(self, id) end
-            end)
-            hooked = hooked or ok
-        end
-    end
-    return hooked and "settitem" or nil
-end
-
--- Runs fn(tooltip) when the tooltip is cleared. True when hooked.
-function A.OnTooltipCleared(tooltip, fn)
-    local okHas, has = method(tooltip, "HasScript", "OnTooltipCleared")
-    if not okHas or not has then return nil end
-    local ok = method(tooltip, "HookScript", "OnTooltipCleared", fn)
-    return ok or nil
-end
 
 -- Adds one line (wrapped) and resizes the tooltip. Returns ok, err so the caller can turn itself off.
 function A.TooltipAddLine(tooltip, text, r, g, b)
@@ -78,22 +35,10 @@ function A.TooltipAddLine(tooltip, text, r, g, b)
     return true
 end
 
-function A.TooltipShow(tooltip)
-    local ok, err = method(tooltip, "Show")
-    if not ok then return false, err end
-    return true
-end
-
-function A.TooltipIsShown(tooltip)
-    local ok, shown = method(tooltip, "IsShown")
-    if not ok then return nil end
-    return shown and true or false
-end
-
--- Redraws a shown tooltip so its hooks run again. Forever has RefreshData; on Classic Era the owner's
--- OnEnter is run again (which keeps bag, merchant and comparison context), else the item link is set again.
-function A.RefreshTooltip(tooltip)
-    if method(tooltip, "RefreshData") then return true end
+-- LTT handles native RefreshData and UpdateTooltip. A legacy owner can
+-- re-enter its own slot to preserve context if it still shows this item.
+function A.RefreshTooltip(tooltip,item)
+    if A.TooltipItemID(tooltip)~=item then return false end
     local okOwner, owner = method(tooltip, "GetOwner")
     if okOwner and type(owner) == "table" then
         local okScript, onEnter = method(owner, "GetScript", "OnEnter")
@@ -171,11 +116,11 @@ end
 
 local sampleTooltip, redrawSample
 function A.RefreshSamples()
+    A.RefreshTintSample()
     if sampleTooltip and redrawSample then pcall(function()
         if sampleTooltip:IsShown() then redrawSample(); sampleTooltip:Show() end
     end) end
 end
-function A.IsSampleTooltip(tooltip) return tooltip == sampleTooltip end
 function A.ShowSampleTooltip(itemID, fallbackName, render)
     local ok = pcall(function()
         if not sampleTooltip then

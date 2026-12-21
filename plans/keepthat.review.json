@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "cards": {
+    "kt.s1.1": {"place": "here", "action": false, "scenario": "foundation", "check": "version"},
+    "kt.s1.2": {"place": "here", "scenario": "foundation", "check": "recording", "after": ["kt.s1.1"], "live": "Confirm reload finishes without a Lua error window."},
+    "kt.s24.1": {"place": "here", "action": false, "scenario": "foundation", "check": "hooks", "after": ["kt.s1.2"]},
+    "kt.s18.1": {"place": "here", "action": false, "scenario": "foundation", "check": "demo", "after": ["kt.s24.1"]},
+    "kt.s16.1": {"place": "here", "window": "KeepThat", "action": false, "scenario": "foundation", "check": "window", "after": ["kt.s18.1"]},
+    "kt.s11.1": {"place": "here", "window": "KeepThat", "action": false, "scenario": "foundation", "check": "failures", "after": ["kt.s16.1"]}
+  }
+}

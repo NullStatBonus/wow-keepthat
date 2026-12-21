@@ -19,6 +19,7 @@ Edge cases, client differences between **WoW Forever** and **Classic Era**, and 
 
 ## Bags & icon tint
 
+- **Settings or report unavailable.** Retry the current page or open **Advanced** to retry a report. If the category is missing, type `/kt`.
 - **Bag addon updates:** if a bag addon changes in a way KeepThat does not expect, KeepThat turns that integration off for the session. The bag addon keeps working, and you see no error. `/kt log` shows the integration state.
 - **Buttons built before KeepThat started:** Bagnon and Baganator buttons that were built before KeepThat started show no tint until a `/reload`. This normally does not happen because KeepThat starts at login, before any bag is opened.
 - **Classic Era bags:** third-party bag integrations are not yet available on Classic Era. The icon tint still works in Blizzard's default bags and bank.
