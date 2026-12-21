@@ -1,6 +1,12 @@
 -- covers: Shared helpers and diagnostics
 local ct=...
 
+-- The pinned CI simulator stores the size without dispatching the resize event.
+local function resize(frame,width,height)
+    frame:SetSize(width,height)
+    frame:GetScript("OnSizeChanged")(frame,width,height)
+end
+
 ct.test("the compact picker names the page once and widening restores its heading",function(ctx)
     local options=ctx.ns.Options
     options.Open("home")
@@ -12,14 +18,14 @@ ct.test("the compact picker names the page once and widening restores its headin
         end
         return count
     end
-    w.frame:SetSize(940,690)
+    resize(w.frame,940,690)
     ctx.eq(headings(),1)
     for _,size in ipairs({{340,520},{940,340}}) do
-        w.frame:SetSize(size[1],size[2])
+        resize(w.frame,size[1],size[2])
         ctx.ok(w.picker.frame:IsVisible())
         ctx.eq(w.picker.buttons[1].title:GetText(),"Home")
         ctx.eq(headings(),0)
-        w.frame:SetSize(580,410)
+        resize(w.frame,580,410)
         ctx.ok(not w.picker.frame:IsShown())
         ctx.eq(headings(),1)
     end
@@ -39,7 +45,7 @@ ct.test("a short copy fills the window and a long report still scrolls",function
         ctx.eq(field.edit:GetText(),"Short summary")
     end
     fits()
-    window.frame:SetSize(580,620)
+    resize(window.frame,580,620)
     fits()
     local report=string.rep("Counts only\n",150)
     ctx.ok(export.Show("Report",report,"diagnostics"))
