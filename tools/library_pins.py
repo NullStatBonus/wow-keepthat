@@ -1,6 +1,7 @@
 """Verify the upstream embed manifest and hash the full XML load order."""
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -8,7 +9,7 @@ from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1] / 'KeepThat'
 LIB = ROOT / 'Libs/LibThatThat-1.0'
-MANIFEST_SHA256 = '0a1d8451bad767a178a8cb76be4c66878bfc49dfc3ec85a789b54fca13fd6072'
+MANIFEST_SHA256 = 'aa420ee6b6737c4f3036f80c2661d00aa3d100787e51bb0adb7f01bf6e9dedd4'
 
 
 def loaded(path):
@@ -16,6 +17,24 @@ def loaded(path):
     if path.suffix == '.xml':
         for node in ElementTree.parse(path).getroot():
             yield from loaded(path.parent / node.attrib['file'].replace('\\', '/'))
+
+
+# Guard the seams that previously reintroduced a second renderer or
+# bypassed the collection's keyboard and inspector ownership.
+FORBIDDEN = re.compile(
+    r'AceGUI-3\.0|AceDBOptions-3\.0|AceConfigDialog-3\.0|AddToBlizOptions|'
+    r'StaticPopupDialogs|:\s*Create(?:Texture|FontString)\s*\(|'
+    r'\b(?:browser|collection)\s*\.\s*(?:search|inspector)\b'
+)
+
+
+def violations(root):
+    for path in sorted(root.rglob('*.lua')):
+        if path.relative_to(root).parts[0] == 'Libs':
+            continue
+        for number, line in enumerate(path.read_text().splitlines(), 1):
+            if FORBIDDEN.search(line.partition('--')[0]):
+                yield f'{path.relative_to(root)}:{number}'
 
 
 def digest(path):
@@ -29,4 +48,5 @@ if __name__ == '__main__':
         sys.exit('Unexpected library manifest. Regenerate with the pinned LibThatThat embed.py')
     package = ''.join(f'{p.relative_to(ROOT)} {digest(p)}\n' for p in files)
     observed = subprocess.check_output(['luajit', 'tools/library_observations.lua'], text=True)
-    print(json.dumps(dict(package=hashlib.sha256(package.encode()).hexdigest(), runtime=observed.splitlines())))
+    print(json.dumps(dict(package=hashlib.sha256(package.encode()).hexdigest(), runtime=observed.splitlines(),
+                          violations=list(violations(ROOT)))))

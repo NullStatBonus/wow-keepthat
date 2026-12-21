@@ -535,54 +535,50 @@ eq(about.args.cmd_kt.name, "|cffdddddd/kt|r  |cffaaaaaaOpen these settings.|r", 
 local tree = ns.Options.Build()
 for _, k in ipairs({ "home", "materials", "integrations", "advanced", "about" }) do eq(tree.args[k] ~= nil, true, "page " .. k) end
 
--- Registration runs from ns.Start with the Ace libraries.
-local registered, bliz, selected, opened = {}, {}, {}, 0
+-- Register one data source and route all seven launcher identities through LTT.
+local registered, selected, opened = {}, {}, 0
 local callbacks = {}
-local notified
-local fakeAce = {
-    AddToBlizOptions = function(_, app, title, parent, path)
-        bliz[#bliz + 1] = (app ~= "KeepThat" and app .. ":" or "") .. title .. ">" .. tostring(parent) .. ">" .. tostring(path)
-    end,
-}
-_G.LibStub = function(lib)
-    if lib == "AceConfigRegistry-3.0" then
-        return { RegisterOptionsTable = function(_, app, o) registered[app] = o end,
-            NotifyChange = function(_, app) notified = app end }
+local notified, launcher, query, path, missingProfiles
+ns.LTTProvider=function() return {},17 end
+ns.Libraries={Has=function() return false end,Call=function(method,config,options)
+    if method=="NewSettingsRegistry" then
+        return {Register=function(app,o) registered[app]=o;return true end,
+            Notify=function(app) notified=app end}
+    elseif method=="NewProfilesPage" and not missingProfiles then
+        return {id="profiles",title="Profiles"}
+    elseif method=="NewSettingsWindow" then
+        eq(config.native,true,"requires a native settings window")
+        return {frame={IsShown=function() return false end},Close=function() end,
+            Open=function(id) opened=opened+1; selected[#selected+1]=id; return true end}
+    elseif method=="NewSettingsLauncher" then
+        launcher=options
+        return options
     end
-    return fakeAce
-end
+end}
 ns.addon.db.RegisterCallback = function(_, event) callbacks[#callbacks + 1] = event end
 eq(#ns.started, 1, "Options registers one starter")
 ns.started[1](ns.addon)
 eq(type(registered.KeepThat), "function", "options table registered")
 eq(registered.KeepThat().args.home ~= nil, true, "registered table has the pages")
-eq(bliz[1], "KeepThat home:KeepThat>nil>nil", "Home is the AddOns entry")
-eq(bliz[2], "KeepThat Materials:Materials>KeepThat>nil", "Materials in the game's Settings window is the launcher")
-eq(bliz[3], "KeepThat integrations:Integrations>KeepThat>nil", "sub pages are listed under it")
-eq(bliz[7], "KeepThat about:About>KeepThat>nil", "in the same order")
-eq(#bliz, 7, "seven pages")
-eq(type(registered["KeepThat Materials"]), "table", "launcher table registered")
-local launcher = registered["KeepThat Materials"]
-eq(launcher.args.open.name, "Open KeepThat", "launcher offers Open KeepThat")
-for _, w in pairs(launcher.args) do eq(w.type ~= "group", true, "launcher holds no material tree") end
-local closedSettings = 0
-ns.Adapter.CloseGameSettings = function() closedSettings = closedSettings + 1 end
+eq(launcher.title,"KeepThat","Home is the AddOns entry")
+eq(launcher.action,"Open KeepThat","one launcher action")
+eq(#launcher.categories,7,"all launchers")
+for i,key in ipairs({"home","Materials","integrations","appearance","advanced","profiles","about"}) do
+    eq(launcher.categories[i].key,"KeepThat "..key,"category identity")
+    eq(launcher.categories[i].id,key:lower(),"category route")
+    eq(launcher.categories[i].args,nil,"no rendered material tree")
+end
+eq(registered["KeepThat Materials"],nil,"no duplicate registry")
 local optionsLog = {}
 ns.Log = { Record = function(a, m) optionsLog[#optionsLog + 1] = "[" .. a .. "] " .. m end }
-local query, path
-ns.Options.window = {
-    frame = {IsShown=function() return false end},
-    Open = function(id) opened=opened+1; selected[#selected+1]=id end,
-}
-launcher.args.open.func()
-eq(optionsLog[1], "[options] launcher closed the game's Options and opened materials", "the launcher logs that it closed the game's Options")
-eq(optionsLog[2], "[options] opened materials", "and that the window opened on Materials")
-eq(closedSettings, 1, "Open KeepThat closes the game's Settings window")
+launcher.open(launcher.categories[2].id)
+eq(optionsLog[1], "[options] opened materials", "the window opened on Materials")
 eq(selected[#selected], "materials", "and opens KeepThat on Materials")
 eq(opened, 1, "the KeepThat window opened")
 opened, selected = 0, {}
 eq(#callbacks, 3, "profile callbacks registered")
 ns.Options.Open()
+eq(optionsLog[2],"[options] launcher closed the game's Options and opened materials","launcher evidence")
 eq(optionsLog[3], "[options] opened home", "Open logs the page, Home by default")
 ns.Log = nil
 eq(opened, 1, "Open opens the dialog")
@@ -599,6 +595,10 @@ eq(path,"blacksmithing/i12360","deep link selects the item in the collection")
 ns.Options.OpenSearch("arcanite bar",{})
 eq(query,"arcanite bar","search goes to the shared collection")
 eq(selected[3],"materials","search opens Materials")
+missingProfiles=true
+ns.started[1](ns.addon)
+eq(#launcher.categories,6,"missing Profiles does not suppress unrelated launchers")
+eq(launcher.categories[6].id,"about","About remains last")
 ns.Options.window = nil
 -- Page context follows current scope and feature state, including nested pages.
 local contextual = ns.Options.Build()

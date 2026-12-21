@@ -10,10 +10,8 @@ local NOTE = { r = 0.6, g = 0.6, b = 0.6 }       -- #999999: recipes, guides
 local BODY = { r = 0.867, g = 0.867, b = 0.867 } -- #DDDDDD: purposes and counts
 local WHITE = { r = 1, g = 1, b = 1 }
 
-local added = {}     -- [tooltip] = true once our line is on it; cleared on OnTooltipCleared
-local watched = {}   -- [tooltip] = true once its OnTooltipCleared is hooked
 local disabled = false
-local logged = {}    -- ["added" .. itemID .. path or "skipped" .. itemID] = true: debug lines written once per session
+local logged = {}
 
 -- One debug line per key per session; a tooltip refills often and must not fill the log.
 local function logOnce(key, message)
@@ -121,57 +119,8 @@ function Tooltip.Draw(tooltip, itemID, result, shift, carried, stock, recipes)
     lines(itemID,result,shift,carried,stock,recipes,function(text,kind) add(tooltip,text,kind) end)
 end
 
-local function fill(tooltip, itemID)
-    if not watched[tooltip] then
-        watched[tooltip] = true
-        ns.Adapter.OnTooltipCleared(tooltip, function(self) added[self] = nil end)
-    end
-    if added[tooltip] then
-        logOnce("skipped" .. itemID, ("line skipped %d: already on this tooltip"):format(itemID))
-        return
-    end
-    local result = ns.Context.Classify(itemID)
-    if not ns.Wording.Line(result) then return end
-    added[tooltip] = true
-    local shift = ns.Adapter.IsShiftDown()
-    Tooltip.Draw(tooltip, itemID, result, shift)
-    ns.Adapter.TooltipShow(tooltip)
-    local path = Tooltip.path or "unknown"
-    logOnce("added" .. itemID .. path, ("line added %d via %s"):format(itemID, path))
-end
-
--- Called by the hook for every item tooltip.
-function Tooltip.OnItem(tooltip, itemID)
-    if ns.Adapter.IsSampleTooltip and ns.Adapter.IsSampleTooltip(tooltip) then return end
-    if disabled then return end
-    local p = profile()
-    -- /kt demo shows its sample tooltip whatever the setting.
-    local demo = ns.Context.DemoActive and ns.Context.DemoActive(itemID)
-    if not p or not (p.tooltip or demo) then return end
-    local ok, err = pcall(fill, tooltip, itemID)
-    if not ok then fail(err) end
-end
-
--- Shift pressed or released: redraw the shown tooltips so the details appear or go away. The shopping
--- (comparison) tooltips are redrawn by the game along with GameTooltip.
-function Tooltip.OnModifier(_, key)
-    if disabled or not (key == "LSHIFT" or key == "RSHIFT") then return end
-    local p = profile()
-    -- The /kt demo sample expands with Shift even when the tooltip setting is off.
-    local demo = ns.Context.demo and ns.Context.DemoActive and ns.Context.DemoActive(ns.Context.demo.itemID)
-    if not p or not (p.tooltip or demo) then return end
-    local A = ns.Adapter
-    for _, name in ipairs({ "GameTooltip", "ItemRefTooltip" }) do
-        local tooltip = A.Resolve(name)
-        if tooltip and added[tooltip] and A.TooltipIsShown(tooltip) then
-            added[tooltip] = nil
-            A.RefreshTooltip(tooltip)
-        end
-    end
-end
-
 local function section(itemID,shift)
-    if disabled or not (profile().tooltip or ns.Context.DemoActive(itemID)) then return end
+    if disabled or not (profile().tooltip or (ns.Context.DemoActive and ns.Context.DemoActive(itemID))) then return end
     local result = ns.Context.Classify(itemID)
     if not ns.Wording.Line(result) then return end
     local rows = {}
@@ -189,8 +138,8 @@ function Tooltip.Detach()
 end
 
 function Tooltip.Attach()
-    if cleanup[1] or disabled or Tooltip.legacy then return end
-    local lib = ns.LTTProvider and ns.LTTProvider(11)
+    if cleanup[1] or disabled then return end
+    local lib = ns.LTTProvider and ns.LTTProvider(17,"NewTooltipSections")
     local tips = lib and lib.ItemTooltips
     if not (tips and tips.Register and tips.AttachWithShift) then return end
     local ok,err = pcall(function()
@@ -201,7 +150,7 @@ function Tooltip.Attach()
         end))
         for _,name in ipairs(ns.Adapter.ITEM_TOOLTIPS) do
             local tip = ns.Adapter.Resolve(name)
-            if tip then cleanup[#cleanup+1] = assert(tips.AttachWithShift(tip)) end
+            if tip then cleanup[#cleanup+1] = assert(tips.AttachWithShift(tip,ns.Adapter.RefreshTooltip)) end
         end
         assert(cleanup[2],"no item tooltips")
     end)
@@ -211,17 +160,8 @@ function Tooltip.Attach()
     return true
 end
 
-ns.Start(function(addon)
-    if Tooltip.Attach() or disabled then return end
-    Tooltip.legacy = true
-    local path = ns.Adapter.HookItemTooltips(Tooltip.OnItem)
-    Tooltip.path = path
-    if not path then
-        fail("no item tooltip hook on this client")
-        return
-    end
-    if ns.Log and ns.Log.Record then ns.Log.Record("tooltip", "hooked " .. path) end
-    addon:RegisterEvent("MODIFIER_STATE_CHANGED", Tooltip.OnModifier)
+ns.Start(function()
+    if not Tooltip.Attach() and not disabled then fail("shared item tooltips unavailable") end
 end)
 
 -- Choose real material metadata, but classify a private hypothetical character: both categories

@@ -6,7 +6,7 @@ Records each character's stock of catalog and route materials (bags, bank and ma
 ## Requirements
 
 ### Requirement: Stock recorded per character
-KeepThat SHALL record, per character, how many of each catalog and route material that character holds in each of three sources: bags, bank and mailbox. Route materials SHALL include those of Profession Journal's route while it is installed and readable. It SHALL record these materials whatever the settings mark. It SHALL never record the guild bank. It SHALL save the records for the whole account. A source that has never been read SHALL be recorded as not counted, which is distinct from a count of 0.
+KeepThat SHALL save account-wide counts per character for every catalog and route material in bags, bank and mailbox, regardless of settings. Include Profession Journal route materials when installed and readable. Exclude the guild bank. Record unread sources as not counted, distinct from a count of zero.
 
 #### Scenario: Bags at login
 - **WHEN** a character logs in carrying 12 Runecloth
@@ -29,7 +29,7 @@ KeepThat SHALL record, per character, how many of each catalog and route materia
 - **THEN** that character's bank is recorded as not counted, not as 0
 
 ### Requirement: Sources read while open
-The bank SHALL be read when the bank window opens and re-read while it stays open. The mailbox SHALL be read when its inbox loads and re-read while it stays open. When a window closes, the last reading SHALL be kept. A change to a bank container or the inbox that the game reported but KeepThat had not yet read when its window closed, or that the game reports within 10 seconds after it closed, SHALL make that container, or the mailbox, not counted until it is read again, so a stale reading is never counted. A source the client cannot read SHALL be recorded as unavailable, which is distinct from not counted.
+KeepThat SHALL read the bank on open and the mailbox when its inbox loads. Refresh each while open and keep its last reading on close. An unprocessed change at close or a change reported within ten seconds after close SHALL mark the affected bank container or mailbox as not counted until read again. An inaccessible source SHALL be recorded separately as unavailable.
 
 #### Scenario: Bank closed
 - **WHEN** the player closes the bank after it was read

@@ -1,16 +1,16 @@
 # shared-presentation Specification
 
 ## Purpose
-TBD - created by archiving change cohesive-addon-presentation. Update Purpose after archive.
+Keep presentation state consistent across settings, slash commands, previews and live notices.
 
 ## Requirements
 
 ### Requirement: Local visual contract
-The addon SHALL implement shared visual tokens locally, use existing client font objects and guarded fallbacks, and retain native settings, tooltip and button chrome. It SHALL work independently of sibling addons. New controls SHALL use verified Blizzard/Ace patterns before custom controls, recording the inspected source and fallback.
+The addon SHALL use public LibThatThat presentation controls, use existing client font objects and guarded fallbacks, and preserve Blizzard-owned tooltip and game controls. It SHALL work independently of sibling addons. New controls SHALL use verified Blizzard and LibThatThat patterns before custom controls, recording the inspected source and fallback.
 
 #### Scenario: Independent installation
 - **WHEN** only this addon is installed
-- **THEN** its UI loads and works without sibling addons or a suite library
+- **THEN** its UI loads and works with its own embedded library and no sibling addons
 
 #### Scenario: Missing control API
 - **WHEN** a preferred standard control or font object is unavailable

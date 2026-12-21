@@ -78,3 +78,24 @@ ct.test("detaching the shared tooltip removes only KeepThat and reattaches once"
     remove()
     ctx.eq(#show(12360),1)
 end)
+
+ct.test("keeping precedes price and a late price cannot leak across items in either registration order",function(ctx)
+    local tips=LibStub("LibThatThat-1.0").ItemTooltips
+    for _,first in ipairs({false,true}) do
+        if first then ctx.ns.Tooltip.Detach() end
+        local late
+        local remove=tips.Register("ReviewPrice","price",20,function(id,_,reply)
+            if id==12360 then return {rows={{label="Price 42g"}}} end
+            late=reply
+        end)
+        if first then ctx.ok(ctx.ns.Tooltip.Attach()) end
+        show(6948)
+        local lines=show(12360)
+        ctx.eq(lines[1],"KeepThat: Endgame: Blacksmithing, Engineering (Shift)")
+        ctx.eq(lines[2],"Price 42g")
+        local before=GameTooltip:NumLines()
+        late({rows={{label="Stale price"}}})
+        ctx.eq(GameTooltip:NumLines(),before)
+        remove()
+    end
+end)

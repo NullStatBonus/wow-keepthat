@@ -18,7 +18,7 @@ KeepThat SHALL show profile scope, help and selected choices in the settings tre
 - **THEN** the tree identifies category colors and the tooltip shows the reason before expanded details
 
 ### Requirement: Shared helpers and diagnostics
-KeepThat SHALL bundle verified LibThatThat minor 16, show current library versions on About and in reports and keep AceDB storage and use the shared Profiles page exclusively.
+KeepThat SHALL bundle verified LibThatThat minor 17, show current library versions on About and in reports and keep AceDB storage and use the shared Profiles page exclusively.
 
 #### Scenario: Provider changes
 - **WHEN** another provider upgrades the active minor
@@ -94,3 +94,14 @@ KeepThat SHALL open the seven pages and provider subpages in a shared settings w
 #### Scenario: Keep decision
 - **WHEN** an addon queries KeepThat_ShouldKeep
 - **THEN** it receives the existing keep decision without requiring an optional setting or opening a merchant window
+
+#### Scenario: Shared settings and export
+
+- **WHEN** the player opens any registered category or requests a report
+- **THEN** the addon uses only shared presentation, with no AceGUI or AceConfigDialog dependency
+- **AND** a missing copy helper leaves a safe local response with no private output to chat
+
+#### Scenario: Independent marks
+
+- **WHEN** the player toggles a location then disables icon tint
+- **THEN** one write changes only the chosen location and all saved locations remain while disabled

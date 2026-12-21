@@ -141,19 +141,6 @@ eq(tostring(hidVis["Class Skills"]) .. tostring(hidVis.Professions), "niltrue",
 A.env = {}
 eq(next((A.ProfessionSkills())), nil, "no API: no skills")
 
--- Closing the game's Settings window: the current SettingsPanel, the older frame, or nothing.
-local hidden = {}
-local function panel(name) return { Hide = function() hidden[#hidden + 1] = name .. ":Hide" end } end
-A.env = { SettingsPanel = panel("SettingsPanel"), HideUIPanel = function(f) hidden[#hidden + 1] = f == A.env.SettingsPanel and "SettingsPanel" or "other" end }
-eq(A.CloseGameSettings(), true, "SettingsPanel closed")
-eq(hidden[#hidden], "SettingsPanel", "through HideUIPanel")
-A.env = { InterfaceOptionsFrame = panel("InterfaceOptionsFrame") }
-eq(A.CloseGameSettings(), true, "older options frame closed")
-eq(hidden[#hidden], "InterfaceOptionsFrame:Hide", "with Hide when HideUIPanel is missing")
-A.env = { SettingsPanel = panel("SettingsPanel"), HideUIPanel = function() error("blocked") end }
-eq(A.CloseGameSettings(), true, "an error while closing is contained")
-A.env = {}
-eq(A.CloseGameSettings(), nil, "no Settings window: nil")
 -- Events: the client says which exist; unknown when it cannot.
 A.env = { C_EventUtils = { IsEventValid = function(e) return e == "LEARNED_SPELL_IN_SKILL_LINE" end } }
 eq(A.EventKnown("LEARNED_SPELL_IN_SKILL_LINE"), true, "a client event is known")
@@ -229,11 +216,24 @@ do
     local frame
     A.env = { CreateFrame = function() frame = fake(); return frame end, UIParent = {} }
     local ended = 0
+    local overlay
+    ns.LTTProvider=function() return {} end
+    ns.Libraries={Call=function(name)
+        if name=="NewPanel" then frame=fake();return frame,{} end
+        if name=="NewItemCue" then return {frame=fake(),Bind=function(item)
+            overlay=item.overlay; return 44
+        end} end
+    end}
+    A.ItemIcon=function() return nil end
     local p = { colors = { endgame = { r = 1, g = 0, b = 1 } }, maskOpacity = 0.4 }
     eq(A.ShowTintSample(p, function() ended = ended + 1 end), true, "the tint sample shows")
+    ns.Presentation={Profile=function() return p end}
     p.maskOpacity = 0
+    A.RefreshTintSample()
     frame.scripts.OnUpdate(frame, 2)
-    eq(frame.tint.hidden, true, "zero hides preview tint")
+    eq(overlay.opacity, 0, "zero clears preview tint")
+    p.maskOpacity=1;A.RefreshTintSample()
+    eq(overlay.opacity,1,"full strength reuses the cue")
     p.maskOpacity = 0.4
     eq(ended, 0, "not ended before 4 seconds")
     frame.scripts.OnUpdate(frame, 2.5)

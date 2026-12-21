@@ -266,7 +266,16 @@ end
 local searches = {}
 
 function Options.NotifyChange()
-    LibStub("AceConfigRegistry-3.0"):NotifyChange(APP)
+    if Options.registry then Options.registry.Notify(APP) end
+    local w=Options.window
+    -- NewFormPage subscribes itself. Coalesce changes for the custom pages.
+    if sharedOpen() and not w.status and not Options.bound[w.id] and not Options.pending then
+        Options.pending=true
+        C_Timer.After(0,function()
+            Options.pending=nil
+            if sharedOpen() and not w.status and not Options.bound[w.id] then w.Refresh() end
+        end)
+    end
 end
 
 local function clearSearch() searches.all = ""; Options.NotifyChange() end
@@ -993,14 +1002,14 @@ local function shoppingDrawer(body, view, source)
     shop.drawer = assert(lib.Call("NewDrawer",body,{back=L["Back"],render=render}))
     shop.button = assert(lib.Call("NewControl",body,{kind="button",title=L["Shopping lists"],run=function()
         if not shoppingAvailable() or not body:IsVisible() then return end
-        local browser = view.collection
-        if browser.inspector then browser.inspector.Close() end
-        browser.search:ClearFocus()
+        local resume = view.collection.Suspend()
+        if not resume then return end
+        local back = view.Guard(function() if view.Refresh() then resume() end end)
         owner = profile()
         -- NewDrawer measures its parent synchronously. Limit the outer scroll
         -- to the visible page until Back restores the full collection.
         body:SetHeight(viewportHeight)
-        if not shop.drawer.Open("lists",L["Shopping lists"],view.Guard(view.Refresh)) then view.Refresh() end
+        if not shop.drawer.Open("lists",L["Shopping lists"],back) then back() end
     end}))
     shop.button.frame:SetPoint("TOPRIGHT")
     function shop.layout(width,height)
@@ -1485,24 +1494,6 @@ end
 -- tree there froze the game for over a minute on WoW Forever; the KeepThat window does not.
 Options.LAUNCHER = APP .. " Materials"
 
-local function launcher(id, title)
-    local g = page(title, 1)
-    if id == "materials" then
-        introduction(g, title, L["Review materials in the KeepThat window. It has room for the full list, search and shopping lists."])
-    end
-    add(g, "open", { type = "execute", width = 1.5, name = L["Open KeepThat"],
-        func = function()
-            if ns.Adapter and ns.Adapter.CloseGameSettings then ns.Adapter.CloseGameSettings() end
-            if ns.Log then ns.Log.Record("options", "launcher closed the game's Options and opened " .. id) end
-            Options.Open(id)
-        end })
-    return g
-end
-
-function Options.MaterialsLauncher()
-    return launcher("materials", L["Materials"])
-end
-
 Options.IsOpen = sharedOpen
 
 function Options.Close()
@@ -1520,22 +1511,103 @@ function Options.Open(pageName)
         ns.addon:Print(L["Profile management is unavailable. Check the installed libraries and reload."])
         return false
     end
-    Options.window.Open(id)
+    local opened, reason = Options.window.Open(id)
     if ns.Log then ns.Log.Record("options", "opened " .. id) end
+    return opened, reason
+end
+
+-- Only bind published fields. Neither registry refresh nor a launcher builds
+-- an Ace widget or walks the material tree.
+Options.bound={}
+local function register()
+    local registry=ns.Libraries and ns.Libraries.Call("NewSettingsRegistry")
+    if registry and type(registry.Register)=="function" then
+        local ok,registered=pcall(registry.Register,APP,Options.Tree)
+        if ok and registered then Options.registry=registry end
+    end
+end
+
+local function formPage(id,title,items)
+    Options.bound[id]=true
+    local page
+    return function(body,width,view)
+        if not page then
+            if not Options.registry then register() end
+            page=assert(ns.Libraries.Call("NewFormPage",{
+                id=id,title=title,scope=profile,app=APP,registry=Options.registry,items=items,
+                strings={disabled=L["Unavailable"],failed=L["Check the display settings and try again."]},
+            }))
+        end
+        local height=page.render(body,width,view)
+        if id=="advanced" and ns.Export and ns.Export.Recovery then
+            return ns.Export.Recovery(body,width,view,height)
+        end
+        return height
+    end
+end
+
+local function homeCards(parent)
+    local cards,bindings={},{}
+    local owner
+    for i,id in ipairs({"endgame","leveling"}) do
+        local option=Options.Tree().args.home.args[id]
+        cards[i]={id=id,title=option.name,description=option.desc}
+    end
+    local function read(id)
+        local binding=assert(Options.registry.Resolve(APP,{"home",id}))
+        bindings[id]=binding
+        local ok,value=binding.Read("get")
+        if not ok then error(value) end
+        local available,blocked=binding.Read("disabled")
+        return value, not available or blocked
+    end
+    local function change(id,value)
+        local function current()
+            return owner==profile() and sharedOpen() and Options.window.id=="home" and parent:IsVisible()
+        end
+        if current() then bindings[id].CommitIf(current,"set",value) end
+    end
+    local deck=assert(ns.Libraries.Call("NewChoiceCards",parent,cards,read,change,true))
+    return {frame=deck.frame,Refresh=function(width)
+        owner=profile()
+        return deck.Refresh(width)
+    end}
 end
 
 local function providerPages(pages)
-    if ns.client == "era" then return end
+    if ns.client == "era" then
+        pages[3].render=formPage("integrations",pages[3].title,{{bind={"integrations","era"}}})
+        return
+    end
     local lib = ns.Libraries
-    if not lib.Has or not lib.Has("IntegrationPages","NewFeaturePage") then return end
+
     local list = {}
     for i, row in ipairs(Options.INTEGRATIONS) do
         local key = row.key
+        local items={{bind={"integrations","use_"..key}}}
+        if key=="auctionator" then
+            items[#items+1]={bind={"integrations","options_auctionator"}}
+            for _,name in ipairs({"estimateLevelingCost","help_estimate","why_estimate"}) do
+                items[#items+1]={bind={"integrations","options_auctionator",name}}
+            end
+        end
         list[i] = { id = key, title = row.name, description = integrationPurpose[key],
+            render=formPage("integrations/"..key,row.name,items),
             status = function() return Options.StatusText(key) end }
     end
+    -- Provider list creation may be unavailable during login. Reserve the
+    -- same native pages and retry just the index when it is opened.
     local providers = lib.Call("IntegrationPages", L["Integrations"], list)
-    if not providers or not providers[1] or not providers[1].render then return end
+    if not providers or not providers[1] or not providers[1].render then
+        providers={{id="integrations",title=L["Integrations"],render=function(...)
+            local pages=assert(lib.Call("IntegrationPages",L["Integrations"],list))
+            return pages[1].render(...)
+        end}}
+        for _,row in ipairs(list) do
+            providers[#providers+1]={id="integrations/"..row.id,title=row.title,sub=true,
+                group=L["Integrations"],render=row.render}
+        end
+    end
     table.remove(pages,3)
     for i, entry in ipairs(providers) do
         table.insert(pages,i+2,entry)
@@ -1545,18 +1617,26 @@ end
 
 local function sharedWindow(pages)
     if not ns.LTTProvider then return end
-    local provider,why=ns.LTTProvider(11,"NewSettingsWindow")
+    local provider,why=ns.LTTProvider(17,"NewSettingsWindow")
     if not provider then
         ns.Log.Failure("options","LibThatThat-1.0: "..tostring(why))
         return
     end
-    local choices = Options.Home(1).args
-    local cards = {}
-    for _, id in ipairs({ "endgame", "leveling" }) do
-        local option = choices[id]
-        cards[#cards + 1] = { id = id, title = option.name, description = option.desc }
-    end
-    pages[1].cards = cards
+    pages[1].render=formPage("home",pages[1].title,{
+        {bind={"home","intro"}},{bind={"home","noCategories"}},{bind={"home","noSurfaces"}},
+        {bind={"home","h_cat"}},{bind={"home","categoryHelp"}},{create=homeCards},
+        {bind={"home","h_show"}},{bind={"home","displayHelp"}},{bind={"home","tooltip"}},
+        {bind={"home","recipeOrder"},reason=L["Turn on Tooltip line to change recipe order."]},
+        {bind={"home","toast"}},{bind={"home","stockReminder"}},{bind={"home","mask"}},
+        {bind={"home","locations"},order={"bags","bank","merchant"},
+            reason=L["Turn on Icon tint to change locations. Saved choices stay the same."]},
+        {bind={"home","locationsHelp"}},{bind={"home","next"}},
+    })
+    pages[5].render=formPage("advanced",pages[5].title,{
+        {bind={"advanced","intro"}},{bind={"advanced","debug"}},{bind={"advanced","debugHelp"}},
+        {bind={"advanced","clear"},reason=L["No log entries."]},
+        {bind={"advanced","clearHelp"}},{bind={"advanced","report"}},
+    })
     Options.collectionPage = collectionPage()
     pages[2].render = function(...)
         if not Options.collectionPage then Options.collectionPage = assert(collectionPage(),"collection unavailable") end
@@ -1565,7 +1645,7 @@ local function sharedWindow(pages)
     if Options.AppearancePage then pages[4].render = Options.AppearancePage() end
     providerPages(pages)
     local window, reason = ns.Libraries.Call("NewSettingsWindow", {
-        app = APP, title = L["KeepThat"], addonTitle = L["Addon"], icon = "Interface\\AddOns\\KeepThat\\Media\\icon.tga",
+        native = true, app = APP, title = L["KeepThat"], addonTitle = L["Addon"], icon = "Interface\\AddOns\\KeepThat\\Media\\icon.tga",
         rgb = { 0, 0, 0 }, pages = pages,
         scope = function()
             if testing() then return ns.Presentation.Scope() end
@@ -1585,58 +1665,20 @@ local function sharedWindow(pages)
     ns.Log.Failure("options",reason or "settings unavailable")
 end
 
--- A TreeGroup fills its pane. Keep the search form in a scrolling first node
--- so short windows still have room for the profession tree and item details.
--- Only the two group shells differ. All controls and profession nodes are shared.
-local function browserTree(root)
-    local search = page(L["Search materials"], 1)
-    local materials = root.args.materials
-    local browser = page(materials.name, materials.order)
-    browser.childGroups = "tree"
-    browser.args.browse = search
-    for key, option in pairs(materials.args) do
-        local target = option.type == "group" and browser or search
-        target.args[key] = option
-    end
-    local tree = { type = root.type, name = root.name, childGroups = root.childGroups, args = {} }
-    for key, group in pairs(root.args) do tree.args[key] = group end
-    tree.args.materials = browser
-    if ns.client == "era" then return tree end
-    local integrations = root.args.integrations
-    local sub = page(integrations.name, integrations.order)
-    for key, option in pairs(integrations.args) do sub.args[key] = option end
-    for i, provider in ipairs(Options.INTEGRATIONS) do
-        local key = provider.key
-        local child = page(provider.name,i)
-        local use = integrations.args["use_"..key]
-        child.args["use_"..key] = use
-        child.args.status = {type="description",order=1,width="full",name=use.desc}
-        child.args.options = integrations.args["options_"..key]
-        sub.args[key] = child
-    end
-    tree.args.integrations = sub
-    return tree
-end
-
--- Journal changes invalidate both layouts together.
-local built, builtWith, browser
+-- Registry factories read the current journal only when requested.
+local built, builtWith
 function Options.Tree()
     local PJ = ns.ProfessionJournal
     -- A refreshed journal can return a new route through the same function.
     local with = ns.Context.extra and PJ and PJ.On and PJ.On() and ns.Context.Get() or false
     if not built or with ~= builtWith then
-        built, builtWith, browser = Options.Build(), with, nil
-    end
-    if sharedOpen() then
-        browser = browser or browserTree(built)
-        return browser
+        built, builtWith = Options.Build(), with
     end
     return built
 end
 
 ns.Start(function(addon)
-    local registry = LibStub("AceConfigRegistry-3.0")
-    registry:RegisterOptionsTable(APP, Options.Tree)
+    register()
     local pages = {
         { id = "home", title = L["Home"], group = L["Setup"], help = L["Choose what to keep"] },
         { id = "materials", title = L["Materials"], help = L["Choose a profession, then a material."] },
@@ -1646,9 +1688,11 @@ ns.Start(function(addon)
         { id = "about", render=aboutPage(), title = L["About"], help = L["Library versions and commands"] },
     }
     local launchers = {unpack(pages)}
-    table.insert(launchers, #launchers, {id="profiles", title=L["Profiles"]})
     profilesPage = ns.Libraries and ns.Libraries.Call("NewProfilesPage", Options.ProfileActions)
-    if profilesPage then table.insert(pages, #pages, profilesPage) end
+    if profilesPage then
+        table.insert(pages, #pages, profilesPage)
+        table.insert(launchers, #launchers, {id="profiles", title=L["Profiles"]})
+    end
     local function updateMaterials()
         if sharedOpen() and Options.window.id == "materials" then Options.NotifyChange() end
     end
@@ -1663,10 +1707,10 @@ ns.Start(function(addon)
         end)
     end
     Options.window = sharedWindow(pages)
-    local dialog = LibStub("AceConfigDialog-3.0")
     -- A profile switch (or reset) changes every setting at once.
     local function refresh()
         profileOwner = {}
+        if ns.Export and ns.Export.Close then ns.Export.Close() end
         ns.Log.CancelClear()
         if ns.Toast then ns.Toast.CancelMove() end
         ns.Presentation.Migrate(addon.db.profile)
@@ -1675,12 +1719,24 @@ ns.Start(function(addon)
     for _, event in ipairs({ "OnProfileChanged", "OnProfileCopied", "OnProfileReset" }) do
         addon.db.RegisterCallback(Options, event, refresh)
     end
-    -- Blizzard only hosts launchers. Never embed the full material tree there.
-    for _, entry in ipairs(launchers) do
-        local materials = entry.id == "materials"
-        local key = materials and Options.LAUNCHER or APP .. " " .. entry.id
-        registry:RegisterOptionsTable(key, materials and Options.MaterialsLauncher() or launcher(entry.id, entry.title))
-        if entry.id == "home" then dialog:AddToBlizOptions(key, APP)
-        else dialog:AddToBlizOptions(key, entry.title, APP) end
+    function Options.RegisterLaunchers()
+        if not Options.window then return end
+        local categories={}
+        for i,entry in ipairs(launchers) do
+            local key=entry.id=="materials" and Options.LAUNCHER or APP.." "..entry.id
+            categories[i]={id=entry.id,key=key,title=entry.title}
+        end
+        Options.launcher=ns.Libraries.Call("NewSettingsLauncher",Options.window,{
+            app=APP,title=L["KeepThat"],action=L["Open KeepThat"],categories=categories,
+            open=function(id)
+                local opened,reason=Options.Open(id)
+                if opened and ns.Log then
+                    ns.Log.Record("options","launcher closed the game's Options and opened "..id)
+                end
+                return opened,reason
+            end,
+        })
+        return Options.launcher
     end
+    Options.RegisterLaunchers()
 end)

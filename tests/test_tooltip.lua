@@ -16,6 +16,7 @@ end
 -- A fake tooltip: records lines, runs hooked scripts, and refills itself through `fill` on refresh.
 local function fakeTooltip(name, scripts)
     local tip = { name = name, lines = {}, hooks = {}, shown = true, has = {} }
+    tip.has.OnHide=true
     for _, s in ipairs(scripts) do tip.has[s] = true end
     function tip:HasScript(s) return self.has[s] == true end
     function tip:HookScript(s, fn)
@@ -24,7 +25,11 @@ local function fakeTooltip(name, scripts)
         table.insert(self.hooks[s], fn)
     end
     function tip:Run(s) for _, fn in ipairs(self.hooks[s] or {}) do fn(self) end end
-    function tip:AddLine(text, r, g, b) self.lines[#self.lines + 1] = { text = text, r = r, g = g, b = b } end
+    function tip:AddLine(text, r, g, b)
+        local red,body=text:match("^|cff(%x%x)%x%x%x%x(.*)|r$")
+        if body then text=body; r=math.floor(tonumber(red,16)/255*1000+0.5)/1000 end
+        self.lines[#self.lines + 1] = { text = text, r = r, g = g, b = b }
+    end
     function tip:Show() self.shown = true end
     function tip:IsShown() return self.shown end
     function tip:GetItem() return "x", self.link end
@@ -55,8 +60,8 @@ local function setup(kind)
         env.C_Spell = { GetSpellName = function() return nil end }
         for _, n in ipairs({ "GameTooltip", "ItemRefTooltip" }) do
             local tip = fakeTooltip(n, { "OnTooltipCleared" })
-            -- RefreshData may redraw without firing OnTooltipCleared; the redraw must not rely on it.
-            function tip:RefreshData() self.lines = {}; self:Fill() end
+            -- Model the OnTooltipCleared boundary required by LTT for the same item.
+            function tip:RefreshData() self:Clear(); self:Fill() end
             function tip:Fill() for _, fn in ipairs(postCalls) do fn(self, { id = self.itemID }) end end
             tips[n] = tip; env[n] = tip
         end
@@ -112,6 +117,16 @@ local function setup(kind)
     local starters = {}
     ns.Start = function(fn) starters[#starters + 1] = fn end
 
+    LibStub=nil
+    H.load("Libs/LibStub/LibStub.lua",ns)
+    H.load("Libs/LibThatThat-1.0/LibThatThat-1.0.lua",ns)
+    H.load("Libs/LibThatThat-1.0/Versions.lua",ns)
+    IsShiftKeyDown,TooltipDataProcessor,Enum,GameTooltip=env.IsShiftKeyDown,env.TooltipDataProcessor,env.Enum,env.GameTooltip
+    CreateFrame=function()
+        return {SetScript=function(self,_,fn) self.handler=fn end,RegisterEvent=function(self,key)
+            events[key]=function(...) self.handler(self,...) end
+        end}
+    end
     H.load("UI/Tooltip.lua", ns)
     eq(#starters, 1, kind .. ": the tooltip registers one starter")
     starters[1](addon)
@@ -264,6 +279,19 @@ for _, kind in ipairs({ "postcall", "settitem" }) do
     eq(#s.show(tip, ARCANITE), 0, kind .. ": after a failure the line is off for the session")
 end
 
+-- Older fake clients refilled the same item without OnTooltipCleared.
+-- Without the clear LTT cannot distinguish a duplicate from a new draw.
+do
+    local s=setup("postcall")
+    local tip=s.tips.GameTooltip
+    s.show(tip,ARCANITE)
+    function tip:RefreshData() self.lines={};self:Fill() end
+    s.env.shift=true
+    s.events.MODIFIER_STATE_CHANGED("MODIFIER_STATE_CHANGED","LSHIFT",1)
+    eq(#tip.lines,0,"missing native clear leaves shared duplicate protection intact")
+    eq(#s.show(tip,ARCANITE),4,"native clear restores the selected Shift sections")
+end
+
 -- An AddLine that errors is contained too.
 do
     local s = setup("postcall")
@@ -271,7 +299,7 @@ do
     function tip:AddLine() error("AddLine broke") end
     local ok = pcall(s.show, tip, ARCANITE)
     eq(ok, true, "an erroring AddLine does not raise")
-    eq(s.failures[1] and s.failures[1].area, "tooltip", "an erroring AddLine is logged")
+    eq(#s.failures,0,"native paint errors stay with LTT")
 end
 
 -- Debug lines (design D6): one per item and path, however often the tooltip refills.
@@ -283,12 +311,11 @@ for _, kind in ipairs({ "postcall", "settitem" }) do
     eq(#s.logs, 2, kind .. ": 50 refreshes write one line")
     eq(s.logs[2], "[tooltip] line added 12360 via " .. kind, kind .. ": the added line")
     for _ = 1, 50 do tip:Fill() end
-    eq(#s.logs, 3, kind .. ": 50 duplicate fills write one more line")
-    eq(s.logs[3], "[tooltip] line skipped 12360: already on this tooltip", kind .. ": the skipped line")
+    eq(#s.logs, 2, kind .. ": duplicate fills stay inside LTT")
     s.show(tip, THORIUM)
-    eq(s.logs[4], "[tooltip] line added 12359 via " .. kind, kind .. ": another item logs again")
+    eq(s.logs[3], "[tooltip] line added 12359 via " .. kind, kind .. ": another item logs again")
     s.show(tip, 1)
-    eq(#s.logs, 4, kind .. ": an unmarked item writes nothing")
+    eq(#s.logs, 3, kind .. ": an unmarked item writes nothing")
 end
 
 -- No hook on the client: logged, nothing raises, no event registered.
@@ -327,7 +354,10 @@ do
     eq(A.ItemCount(1), 5, "Forever C_Item.GetItemCount")
     eq(A.ItemName(1), nil, "an erroring GetItemInfo gives nil")
     eq(A.SpellName(1), "Smelt Thorium", "Forever C_Spell.GetSpellName")
-    eq(A.TooltipItemID({ GetItem = function() return "x", "|Hitem:12360:0|h" end }), 12360, "item ID from link")
+    local tip = { GetItem = function() return "x", "|Hitem:12360:0|h" end,
+        SetHyperlink = function() error("busy") end }
+    eq(A.TooltipItemID(tip), 12360, "item ID from link")
+    eq(A.RefreshTooltip(tip, 12360), false, "failed refresh defers to another owner")
 end
 
 H.done()

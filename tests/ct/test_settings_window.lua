@@ -1,12 +1,8 @@
 -- covers: Shared Materials views
 local ct = ...
 
-local function widget(window, key)
-    for _, control in ipairs(window.pane.children[1].children) do
-        local path = control:GetUserData("path")
-        if path and path[#path] == key then return control end
-    end
-    error("missing control " .. key)
+local function deckFor(window)
+    return {buttons={window.form.rows[6].frame:GetChildren()}}
 end
 
 ct.test("Home cards apply one independent edit and survive reload", function(ctx)
@@ -19,7 +15,7 @@ ct.test("Home cards apply one independent edit and survive reload", function(ctx
         ctx.eq(ns.Context.Get().settings.endgame, endgame)
         ctx.eq(ns.Context.Get().settings.leveling, leveling)
         local w = options.window
-        local deck = w.pane.cards[widget(w, "endgame")]
+        local deck = deckFor(w)
         ctx.eq(deck.buttons[1].title:GetText():sub(1, 3), endgame and "[x]" or "[ ]")
         ctx.eq(deck.buttons[2].title:GetText():sub(1, 3), leveling and "[x]" or "[ ]")
         return deck
@@ -35,6 +31,7 @@ ct.test("Home cards apply one independent edit and survive reload", function(ctx
         control.set = function(...) calls = calls + 1; return set(...) end
         deck.buttons[step[1]]:Click()
         ctx.eq(calls, 1)
+        ctx.advance(0.05)
         check(step[2], step[3])
         assert(options.window.Refresh())
         check(step[2], step[3])
@@ -46,7 +43,7 @@ ct.test("Home cards apply one independent edit and survive reload", function(ctx
 end)
 
 ct.test("shared pages, scope confirmation and preserved fields", function(ctx)
-    local ns, dialog = ctx.ns, LibStub("AceConfigDialog-3.0")
+    local ns = ctx.ns
     local db, options = ns.addon.db, ns.Options
     local p = db.profile
     p.tooltip, p.maskOpacity, p.future = false, 0, { unknown = 7 }
@@ -54,14 +51,14 @@ ct.test("shared pages, scope confirmation and preserved fields", function(ctx)
     for _, id in ipairs({"home", "materials", "integrations", "appearance", "about", "advanced", "profiles"}) do
         options.Open(id)
         ctx.eq(w.id, id)
-        ctx.ok(w.frame:IsShown() and not dialog.OpenFrames.KeepThat, tostring(options.fallbackReason))
+        ctx.ok(w.frame:IsShown() and not LibStub("AceConfigDialog-3.0",true), tostring(options.fallbackReason))
         if id == "integrations" then
             options.Open("integrations/baganator")
             if ct.client == "era" then
                 ctx.eq(w.id, "integrations")
                 ctx.eq(options.Tree().args.integrations.args.use_baganator, nil)
             else
-                ctx.eq(not not widget(w, "use_baganator").disabled, false)
+                ctx.ok(w.form.rows[1].frame:IsShown())
             end
         end
     end
@@ -94,7 +91,7 @@ end)
 ct.test("material links share selection, counts and marks across all three modes", function(ctx)
     local ns, options = ctx.ns, ctx.ns.Options
     local p = ns.addon.db.profile
-    options.MaterialsLauncher().args.open.func()
+    options.Open("materials")
     local w = options.window
     local b = w.collection
     ctx.ok(b,tostring(options.fallbackReason))
@@ -234,7 +231,7 @@ ct.test("clear diagnostics rejects stale and repeated confirmations",function(ct
 end)
 
 ct.test("compact navigation, Escape and a failed render use one opener", function(ctx)
-    local options, dialog = ctx.ns.Options, LibStub("AceConfigDialog-3.0")
+    local options = ctx.ns.Options
     local w = options.window
     w.frame:SetSize(480, 340)
     options.Open("home")
@@ -249,22 +246,18 @@ ct.test("compact navigation, Escape and a failed render use one opener", functio
     IsAltKeyDown = alt
     key(w.frame, "ESCAPE")
     ctx.eq(options.IsOpen(), false)
-    local open, calls = dialog.Open, 0
-    dialog.Open = function(self, app, container, ...)
-        if container then error("render failed") end
-        calls = calls + 1
-        return open(self, app, container, ...)
-    end
+    local lib=LibStub("LibThatThat-1.0")
+    local create=lib.NewFormPage
+    lib.NewFormPage=nil
     options.Open("advanced")
-    dialog.Open = open
-    ctx.eq(calls, 0)
+    lib.NewFormPage=create
     ctx.ok(w.frame:IsShown() and options.IsOpen() and w.status)
     ctx.eq(w.id, "advanced")
     ctx.ok(w.Retry())
     options.Close()
     options.window = nil
     ctx.eq(options.Open("advanced"),false)
-    ctx.eq(dialog.OpenFrames.KeepThat,nil)
+    ctx.eq(LibStub("AceConfigDialog-3.0",true),nil)
     options.Close()
     options.NotifyChange()
     ctx.advance(0.1)
@@ -314,18 +307,15 @@ local function pickProfile(control,key)
 end
 
 ct.test("Profiles uses one LTT decision and one AceDB operation without opening Ace",function(ctx)
-    local ns,dialog=ctx.ns,LibStub("AceConfigDialog-3.0")
+    local ns=ctx.ns
     local db,o=ns.addon.db,ns.Options
-    local open,opens,writes=dialog.Open,0,0
-    dialog.Open=function(...) opens=opens+1; return open(...) end
+    local writes=0
     for _,method in ipairs({"SetProfile","CopyProfile","DeleteProfile","ResetProfile"}) do
         local fn=db[method]
         db[method]=function(...) writes=writes+1; return fn(...) end
     end
     db.profile.maskOpacity=0.42
-    local registry=LibStub("AceConfigRegistry-3.0")
-    local launcher=registry:GetOptionsTable("KeepThat profiles","dialog","AceConfigDialog-3.0")
-    launcher.args.open.func()
+    o.Open("profiles")
     ctx.ok(o.window.profiles)
     o.Close()
     ctx.slash("/kt settings profiles")
@@ -369,9 +359,7 @@ ct.test("Profiles uses one LTT decision and one AceDB operation without opening 
     pickProfile(p.delete,"Crafting")
     decide(true)
     ctx.eq(db.profiles.Crafting,nil)
-    ctx.eq(opens,0)
-    ctx.ok(not dialog.popup or not dialog.popup:IsShown())
-    dialog.Open=open
+    ctx.eq(LibStub("AceConfigDialog-3.0",true),nil)
 end)
 
 ct.test("Home has no guide or merchant controls and keep decisions need no opt-in", function(ctx)
@@ -507,7 +495,7 @@ ct.test("a failed collection constructor recovers inside Materials",function(ctx
     o.OpenMaterial({profession="blacksmithing",itemID=12360})
     lib.NewCollectionBrowser=make
     ctx.ok(o.window.frame:IsShown() and o.window.status)
-    ctx.ok(not LibStub("AceConfigDialog-3.0").OpenFrames.KeepThat)
+    ctx.ok(not LibStub("AceConfigDialog-3.0",true))
     ctx.ok(o.window.Retry())
     ctx.ok(o.window.collection)
 end)
@@ -567,35 +555,32 @@ ct.test("Appearance initializes numeric sliders without changing the lock",funct
     o.Open("appearance")
     CreateFrame=create
     ctx.eq(invalid,nil,"slider initialized with non-number")
-    ctx.ok(o.window.frame:IsShown() and not LibStub("AceConfigDialog-3.0").OpenFrames.KeepThat)
+    ctx.ok(o.window.frame:IsShown() and not LibStub("AceConfigDialog-3.0",true))
     ctx.eq(p.toastLocked,true)
 end)
 
-ct.test("Use LTT recovery on embedded Ace failure",function(ctx)
+ct.test("Use LTT recovery on a throwing registered field",function(ctx)
     local o=ctx.ns.Options
     local w=o.window
-    local dialog=LibStub("AceConfigDialog-3.0")
-    local open=dialog.Open
+    local field=o.Tree().args.advanced.args.debug
+    local get=field.get
     local count=0
-    dialog.Open=function(self,app,container,...)
-      if app=="KeepThat" and container then count=count+1;error("broken pane") end
-      return open(self,app,container,...)
-    end
+    field.get=function() count=count+1;error("broken pane") end
     o.Open("advanced")
     ctx.eq(w.id,"advanced")
-    ctx.ok(tostring(o.fallbackReason):find("broken pane"))
-    ctx.ok(w.frame:IsShown() and not dialog.OpenFrames.KeepThat)
+    ctx.ok(tostring(o.fallbackReason):find("advanced.debug",1,true),tostring(o.fallbackReason))
+    ctx.ok(w.frame:IsShown() and not LibStub("AceConfigDialog-3.0",true))
     w.Refresh()
     w.frame:SetSize(480,340)
     ctx.eq(count,1)
     w.Retry()
     ctx.eq(count,2)
-    dialog.Open=open
+    field.get=get
     ctx.ok(w.Retry())
-    ctx.ok(w.frame:IsShown() and not dialog.OpenFrames.KeepThat)
+    ctx.ok(w.frame:IsShown() and not LibStub("AceConfigDialog-3.0",true))
     o.Open("appearance")
     ctx.eq(w.id,"appearance")
-    ctx.ok(w==o.window and w.frame:IsShown() and not dialog.OpenFrames.KeepThat)
+    ctx.ok(w==o.window and w.frame:IsShown() and not LibStub("AceConfigDialog-3.0",true))
     w.frame:GetScript("OnKeyDown")(w.frame,"ESCAPE")
     ctx.eq(w.frame:IsShown(),false)
 end)
@@ -607,7 +592,7 @@ ct.test("Custom Appearance failure stays in the shared window",function(ctx)
     local calls=0
     lib.NewAppearanceEditor=function() calls=calls+1;error("editor sentinel") end
     o.Open("appearance")
-    ctx.ok(w.frame:IsShown() and not LibStub("AceConfigDialog-3.0").OpenFrames.KeepThat)
+    ctx.ok(w.frame:IsShown() and not LibStub("AceConfigDialog-3.0",true))
     ctx.eq(w.id,"appearance")
     w.Refresh()
     w.frame:SetSize(480,340)
@@ -619,7 +604,7 @@ ct.test("Custom Appearance failure stays in the shared window",function(ctx)
     ctx.ok(w.appearance and w.frame:IsShown())
     w.frame:SetSize(340,270)
     o.Open("profiles")
-    ctx.ok(w.profiles and w==o.window and not LibStub("AceConfigDialog-3.0").OpenFrames.KeepThat)
+    ctx.ok(w.profiles and w==o.window and not LibStub("AceConfigDialog-3.0",true))
     ctx.ok(tostring(o.fallbackReason):find("editor sentinel"),tostring(o.fallbackReason))
 end)
 
@@ -670,7 +655,7 @@ ct.test("Appearance retries refresh and resize errors using the current profile"
         w.Retry()
         ctx.ok(not w.status)
         ctx.eq(w.appearance.editor.rows.scale.inputs.value:GetText(),"173")
-        ctx.ok(not LibStub("AceConfigDialog-3.0").OpenFrames.KeepThat)
+        ctx.ok(not LibStub("AceConfigDialog-3.0",true))
     end
 end)
 
@@ -799,7 +784,7 @@ ct.test("Missing profile capabilities do not fall back to Ace",function(ctx)
     ctx.ok(not page.groups[1]:IsShown())
     ctx.eq(ns.Libraries.Call("NewProfilesPage",o.ProfileActions),nil)
     ctx.eq(o.Open("profiles"),false)
-    ctx.eq(LibStub("AceConfigDialog-3.0").OpenFrames.KeepThat,nil)
+    ctx.eq(LibStub("AceConfigDialog-3.0",true),nil)
     o.Open("appearance")
     ctx.ok(o.window.appearance and not o.window.status)
     lib.NewProfilesPage=make
@@ -813,7 +798,7 @@ ct.test("Home leaves a disabled card untouched and the other card usable",functi
     args.endgame.set=function() calls=calls+1 end
     ns.Options.Open("home")
     local w=ns.Options.window
-    local deck=w.pane.cards[widget(w,"endgame")]
+    local deck=deckFor(w)
     deck.buttons[1]:Click()
     ctx.eq(calls,0)
     deck.buttons[2]:Click()
@@ -924,7 +909,13 @@ ct.test("Shopping lists stay outside material rows and preserve browser state",f
         shop.button.buttons[1]:Click()
         ctx.ok(shop.drawer.frame:IsShown())
     end
+    b.SetMode("gallery")
+    b.search:SetFocus()
+    ctx.ok(b.Select("blacksmithing","i12360"))
+    ctx.ok(b.inspector.frame:IsShown())
+    offset=b.scroll:GetVerticalScroll()
     open()
+    ctx.ok(not b.inspector.frame:IsShown() and not b.search:HasFocus())
     ctx.ok(shop.forms.tailoring.frame:IsShown(),"search does not filter professions")
     local export=shop.forms.blacksmithing.rows[3].buttons[1]
     ctx.eq(calls,0)
@@ -935,6 +926,10 @@ ct.test("Shopping lists stay outside material rows and preserve browser state",f
     ctx.eq(b.query,"Arcanite Bar")
     ctx.eq(b.selected[2],"i12360")
     ctx.eq(b.scroll:GetVerticalScroll(),offset)
+    local inspect=b.inspector.frame
+    ctx.ok(inspect:IsShown())
+    inspect:GetScript("OnKeyDown")(inspect,"ESCAPE")
+    ctx.ok(not inspect:IsShown() and b.search:HasFocus())
     open()
     local f=shop.drawer.frame
     f:GetScript("OnKeyDown")(f,"ESCAPE")

@@ -125,6 +125,10 @@ Type `/kt` or choose **Open KeepThat** under **Options > AddOns > KeepThat**. Ea
 
 Drag the title area to move the window or the lower corner to resize it. Press **Alt+Up** or **Alt+Down** to change pages. A page menu replaces the sidebar in narrow or short windows. Press **Escape** outside combat to close the window.
 
+On **Home**, choose either or both material categories. Turn on **Icon tint** to select **Bags**, **Bank** and **Merchant** independently. Turning it off keeps those choices. **Appearance** previews the tint on a separate item. Real loot interrupts a sample toast.
+
+If a page fails, choose **Retry** in that window. If a report cannot open, **Advanced** offers Retry for the same local snapshot. Select its text and press Ctrl+C to copy it.
+
 ### Materials views
 
 Open **Materials** or use `/kt find <name>`. Search by part of a name and press Enter to select a result. Clear search to see all matching categories. Search and selection last for this session. Switching views keeps your query and marks. Only your view choice is saved with the profile.

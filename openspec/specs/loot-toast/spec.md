@@ -14,7 +14,7 @@ The loot toast SHALL be off by default and SHALL appear only when the player has
 - **THEN** no toast appears
 
 ### Requirement: Toast on looting a marked item
-When enabled and a marked item is received by looting, the addon SHALL show an informational toast using the local visual contract: baseline 280 by 40 units, a 28-unit icon, neutral item name/count and secondary text with only the category word colored, plus a subtle category accent when background opacity is nonzero. Both categories SHALL be named when applicable. Long localized content SHALL grow rather than clip. The recommendation meaning SHALL match the tooltip; the whole line need not share one color. The toast SHALL fade in over about 0.3 seconds and fade out gradually over the last 1.5 seconds of its 4-second life, without input.
+When enabled, marked loot SHALL show a 280 × 40 minimum toast with a 28-unit icon, neutral name and count, and secondary text coloring only category words. Name both categories when applicable and match the tooltip recommendation. Add a subtle category accent only on nonzero backgrounds. Grow to fit translations. The four-second toast SHALL fade in over about 0.3 seconds and fade out over its last 1.5 seconds without input.
 
 #### Scenario: Loot a marked item
 - **WHEN** enabled toasts receive one looted Arcanite Bar

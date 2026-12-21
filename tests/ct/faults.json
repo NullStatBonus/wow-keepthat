@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "faults": {
+    "missing-window-state": {
+      "scenario": "foundation",
+      "check": "window",
+      "file": "Integrations/CheckThat.lua",
+      "source": "return O.IsOpen() and \"shown:home\" or \"hidden\"",
+      "operator": "return-nil",
+      "diagnostic": "window: expected shown:home, got nil"
+    }
+  }
+}
