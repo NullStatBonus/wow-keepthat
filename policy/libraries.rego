@@ -3,9 +3,9 @@ package main
 import rego.v1
 
 # Reviewed XML order, all loaded scripts, generated metadata and both notices.
-package_hash := "12c37b5d6a5377592ffc4edb907cf53b7bcb96419e742758bfeb7fac9d9f264b"
+package_hash := "c2855af8518ce65b32ad46e54791bb11831a0eaa848bc08b1dc8c38e6ea611d0"
 
-line(active, status) := sprintf("LibThatThat-1.0 embedded=17 active=%s status=%s embeddedRevision=df14e42db8af6f61fce55a18e3b2079391510864 embeddedSHA256=f97ab9e81167e92786cdbe1da90456fe611a560214f643778449da745e36b3ed activeSource=unknown", [active, status])
+line(active, status) := sprintf("LibThatThat-1.0 embedded=17 active=%s status=%s embeddedRevision=757cc5959e206fa3923fb1a540867615f191afed embeddedSHA256=b3bc4dea4e5a07567d585a13d65e5084d1bc09e3b3885b782c54723487c6b1b3 activeSource=unknown", [active, status])
 
 expected := [line("18", "newer"), line("17", "matching"), line("18", "newer"), line("2", "older"), line("unknown", "missing")]
 

@@ -50,7 +50,7 @@ ct.test("shared pages, scope confirmation and preserved fields", function(ctx)
     local w = options.window
     for _, id in ipairs({"home", "materials", "integrations", "appearance", "about", "advanced", "profiles"}) do
         options.Open(id)
-        ctx.eq(w.id, id)
+        ctx.eq(w.id, id=="integrations" and ct.client~="era" and "integrations/baganator" or id)
         ctx.ok(w.frame:IsShown() and not LibStub("AceConfigDialog-3.0",true), tostring(options.fallbackReason))
         if id == "integrations" then
             options.Open("integrations/baganator")
@@ -110,10 +110,13 @@ ct.test("material links share selection, counts and marks across all three modes
     ctx.ok(b.ToggleMark("endgame"))
     ctx.eq(n,1)
     ctx.eq(toggle.get(),false)
-    ctx.ok(b.SetMode("ledger"))
+    ctx.click(b.modes.ledger)
+    ctx.eq(b.mode,"ledger")
     ctx.eq(b.query,"Arcanite Bar")
     ctx.eq(b.selected[1],"blacksmithing")
-    ctx.ok(b.SetMode("gallery"))
+    ctx.click(b.modes.gallery)
+    ctx.eq(b.mode,"gallery")
+    ctx.eq(b.query,"Arcanite Bar")
     ctx.ok(b.inspector.frame:IsShown())
     local inspector=b.inspector
     ctx.ok(b.Select("engineering","i12360"))

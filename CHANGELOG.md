@@ -2,6 +2,7 @@
 
 ## 1.0.3
 
+- Switch Materials views with tabs that keep your search and selected item. Open provider settings directly under Integrations on Forever.
 - Changed: **Appearance.** Related preview actions sit together and wrap in narrow windows.
 - Changed: **Previews.** Retry a busy loot preview when the live notifications finish. Tooltip and tint failures identify the affected sample.
 - Changed: **Settings.** Short buttons and choices stay compact. About displays the version and opens the debug report.

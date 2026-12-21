@@ -45,7 +45,7 @@ Turn on **Loot toast** on **Home** (off by default) and KeepThat shows a small p
 - **Deduplication & queue:** each item toasts once per session (login or reload). If a waiting alert loses its mark before it appears, a later eligible pickup can still alert you. More of the same item looted while its toast is showing are added to its count, and pickups after it faded show nothing. At most three toasts show at once; others wait and show as earlier ones fade.
 - **What triggers it:** only items you loot count. Purchases, mail, trades, and crafting or quest rewards do not toast.
 - **Sound:** when a new toast appears it plays a sound (the auction house opening sound by default). In **Appearance**, pick **None**, one of ten game sounds (*Auction open*, *Level up*, *Quest complete*, *Ready check*, *Raid warning*, *PvP queue ready*, *Murloc aggro*, *Bell toll* for Alliance or Horde, *Battle.net toast*), or a sound pack registered with LibSharedMedia when another addon provides it. Choose a sound, then select **Play** to hear it. Selecting a sound is silent. Looting several items at once plays one sound, and adding to a toast's count is silent. The sound plays on the **Master** channel so you hear it with game sound effects off; choose **Sound effects** to follow that setting instead. KeepThat ships no sound files. If a chosen pack is missing, **Play** and live loot use **Auction open**. KeepThat remembers your choice and uses it again when the pack returns.
-- **Preview loot** shows a silent sample. If loot notifications are still in progress, wait for them to finish and select **Retry**. **Item tooltip** and **Icon tint** each explain when their sample cannot open.
+- The framed sample in **Appearance** follows your current settings. **Preview loot** shows a silent sample. If loot notifications are still in progress, wait for them to finish and select **Retry**. **Item tooltip** and **Icon tint** each explain when their sample cannot open.
 
 ### Icon tint (optional)
 
@@ -90,7 +90,7 @@ KeepThat works on its own; other addons only add to it. On Classic Era, third-pa
 
 ### Integrations page
 
-On Classic Era, Integrations explains why third-party support is unavailable. On Forever, select a provider for its status and controls. Opening a page leaves permissions unchanged.
+On Classic Era, Integrations explains why third-party support is unavailable. On Forever, choose a provider directly under **Integrations** for its status and controls. The general shortcut opens the first detected provider, or Baganator when none is detected. Opening a page leaves permissions unchanged.
 
 ### Merchant checks
 
@@ -132,7 +132,7 @@ If a page fails, choose **Retry** in that window. If a report cannot open, **Adv
 
 ### Materials views
 
-Open **Materials** or use `/kt find <name>`. Search by part of a name and press Enter to select a result. Clear search to see all matching categories. Search and selection last for this session. Switching views keeps your query and marks. Only your view choice is saved with the profile.
+Open **Materials** or use `/kt find <name>`. Search by part of a name and press Enter to select a result. Clear search to see all matching categories. Search and selection last for this session. Switch between the **Tree**, **Ledger** and **Gallery** tabs to keep your query, selected material and marks. Only your view choice is saved with the profile.
 
 - **Tree** opens by default. Expand a profession and select a material. In a narrow window, select **Back** to return to the list.
 - On first opening Tree, KeepThat expands a learned profession when available. Otherwise the first visible group opens. Explicit selections and searches take priority.

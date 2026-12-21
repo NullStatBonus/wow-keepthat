@@ -46,10 +46,24 @@ ct.test("all active integration routes and advanced render through the same form
     if ct.client=="era" then
         ctx.ok(w.form.rows[1].frame:IsShown())
     else
+        ctx.eq(w.id,"integrations/baganator")
+        ctx.ok(not w.HasPage("integrations"))
+        local field=o.Tree().args.integrations.args.use_baganator
+        local before,set,writes=field.get(),field.set,0
+        field.set=function(...) writes=writes+1;return set(...) end
+        ctx.click(w.form.rows[2].control)
+        ctx.advance(.05)
+        ctx.eq(field.get(),not before)
+        ctx.eq(writes,1)
+        local integrations=ctx.ns.Integrations
+        ctx.ns.Integrations={Status=function(key) return {detected=key=="auctionator"} end}
+        o.Open("integrations")
+        ctx.eq(w.id,"integrations/auctionator")
+        ctx.ns.Integrations=integrations
         for _,provider in ipairs(o.INTEGRATIONS) do
             o.Open("integrations/"..provider.key)
             ctx.eq(w.id,"integrations/"..provider.key)
-            ctx.ok(w.form and w.form.rows[1].control:IsVisible(),tostring(o.fallbackReason))
+            ctx.ok(w.form and w.form.rows[2].control:IsVisible(),tostring(o.fallbackReason))
         end
         o.Open("integrations/auctionator")
         local reason="Load Auctionator"
@@ -57,11 +71,11 @@ ct.test("all active integration routes and advanced render through the same form
         o.NotifyChange()
         ctx.advance(.05)
         local rows=w.form.rows
-        ctx.ok(rows[5].frame:IsVisible() and not rows[3].control:IsEnabled())
+        ctx.ok(rows[6].frame:IsVisible() and not rows[4].control:IsEnabled())
         reason=nil
         o.NotifyChange()
         ctx.advance(.05)
-        ctx.ok(rows[3].control:IsEnabled() and not rows[5].frame:IsVisible())
+        ctx.ok(rows[4].control:IsEnabled() and not rows[6].frame:IsVisible())
     end
     local debug=o.Tree().args.advanced.args.debug
     local set,writes=debug.set,0

@@ -557,7 +557,9 @@ ns.Libraries={Has=function() return false end,Call=function(method,config,option
             if not page.sub then roots[#roots+1]=page.id end
         end
         local tail=missingProfiles and "advanced,about" or "advanced,profiles,about"
-        eq(table.concat(roots,","),"home,materials,integrations,appearance,"..tail,"settings order")
+        local integrations = ns.client=="era" and "integrations" or
+            "integrations/baganator,integrations/bagnon,integrations/ellesmereui,integrations/auctionator,integrations/professionjournal"
+        eq(table.concat(roots,","),"home,materials,"..integrations..",appearance,"..tail,"settings order")
         return {frame={IsShown=function() return false end},Close=function() end,
             Open=function(id) opened=opened+1; selected[#selected+1]=id; return true end}
     elseif method=="NewSettingsLauncher" then

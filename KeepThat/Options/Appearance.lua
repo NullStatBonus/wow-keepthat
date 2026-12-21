@@ -81,6 +81,7 @@ local function build(body, view)
     end
     local function preview(parent,reflow)
         state.preview = assert(lib.Call("NewNotificationPreview",parent,{
+            previewTitle=L["Preview"], previewWidth=ns.Toast.WIDTH,
             channels={{id="Master",title=channel.values.Master},{id="SFX",title=channel.values.SFX}},
             muted=function() if state.muted then return L["The selected channel is muted. Check your sound settings."] end end,
             appearance=function()

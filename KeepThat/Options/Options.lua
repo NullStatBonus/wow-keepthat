@@ -813,7 +813,7 @@ end
 -- A record holds a path, never a second copy of the player's marks. Resolve
 -- the registered nodes again after a journal, profile or inventory refresh.
 function Options.CollectionSource()
-    local controls, source = {}, {}
+    local controls, source = {}, {tabStyle="underline"}
     source.categories = {
         { id = "endgame", label = L["Keep for endgame"], rgb = {0.64,0.21,0.93} },
         { id = "leveling", label = L["Keep for leveling"], rgb = {0.12,1,0} },
@@ -1222,15 +1222,20 @@ Options.INTEGRATIONS = {
 
 -- ns.Integrations.Status(key) is written by the integrations; it may be missing, and its answer is
 -- read defensively: { detected = bool, working = bool, reason = string }.
-function Options.StatusText(key)
-    if ns.client == "era" then return L["Not available on Classic Era."] end
+local function integrationStatus(key)
     local fn = ns.Integrations and ns.Integrations.Status
-    local ok, s = false, nil
-    if type(fn) == "function" then ok, s = pcall(fn, key) end
-    if not ok or type(s) ~= "table" then return L["Status not known yet."] end
+    if type(fn) ~= "function" then return end
+    local ok, status = pcall(fn, key)
+    if ok and type(status) == "table" then return status end
+end
+
+function Options.StatusText(key, status)
+    if ns.client == "era" then return L["Not available on Classic Era."] end
+    local s = status or integrationStatus(key)
+    if not s then return L["Status not known yet."] end
     if not s.detected then return L["Not detected."] end
     if s.working then return L["Detected and working."] end
-    local reason = s.reason or ""
+    local reason = type(s.reason) == "string" and s.reason or ""
     if reason == "off" then return L["Detected, turned off here."] end
     if reason == "not started" then return L["Detected, starts when its setting is on."] end
     if reason == "not on Classic Era" then return L["Not available on Classic Era."] end
@@ -1241,11 +1246,9 @@ end
 
 -- Status line under each addon: grey, short, amber only for a failure (the reason is in /kt log).
 function Options.StatusLine(key)
-    local status = Options.StatusText(key)
-    local fn = ns.Integrations and ns.Integrations.Status
-    local ok, st = false, nil
-    if type(fn) == "function" then ok, st = pcall(fn, key) end
-    if ok and type(st) == "table" and type(st.reason) == "string" and st.reason:find("^failed: ") then
+    local st = integrationStatus(key)
+    local status = Options.StatusText(key, st)
+    if st and type(st.reason) == "string" and st.reason:find("^failed: ") then
         return ("|cffd9a066%s|r"):format(L["Stopped after an error. See /kt log."])
     end
     return grey(status)
@@ -1508,6 +1511,14 @@ end
 function Options.Open(pageName)
     local id = pageName or "home"
     if id:match("^integrations/") and not ns.Presentation.pages[id] then id = "integrations" end
+    if id == "integrations" and ns.client ~= "era" then
+        local first = Options.INTEGRATIONS[1].key
+        for _, row in ipairs(Options.INTEGRATIONS) do
+            local status = integrationStatus(row.key)
+            if status and status.detected then first = row.key; break end
+        end
+        id = "integrations/" .. first
+    end
     if not Options.window then
         ns.addon:Print(L["KeepThat settings are unavailable. Check the installed libraries and reload."])
         return false
@@ -1589,27 +1600,34 @@ local function providerPages(pages)
     local list = {}
     for i, row in ipairs(Options.INTEGRATIONS) do
         local key = row.key
-        local items={{bind={"integrations","use_"..key}}}
+        local function option() return Options.Tree().args.integrations.args["use_"..key] end
+        local items={
+            {create=function(parent)
+                local status=assert(lib.Call("NewStatus",parent))
+                return {frame=status.frame,Refresh=function(width)
+                    return status.Render(width,"info",L["Status"],Options.StatusLine(key))
+                end}
+            end},
+            {kind="check",title=L["Enable %s"]:format(row.name),scope=profile,
+                get=function() return option().get() end,
+                set=function(v) option().set(nil,v) end},
+        }
         if key=="auctionator" then
             items[#items+1]={bind={"integrations","options_auctionator"}}
             for _,name in ipairs({"estimateLevelingCost","help_estimate","why_estimate"}) do
                 items[#items+1]={bind={"integrations","options_auctionator",name}}
             end
         end
-        list[i] = { id = key, title = row.name, description = integrationPurpose[key],
+        list[i] = { id = key, title = row.name, description = integrationPurpose[key], help=integrationPurpose[key],
             render=formPage("integrations/"..key,row.name,items),
             status = function() return Options.StatusText(key) end }
     end
-    -- Provider list creation may be unavailable during login. Reserve the
-    -- same native pages and retry just the index when it is opened.
-    local providers = lib.Call("IntegrationPages", L["Integrations"], list)
-    if not providers or not providers[1] or not providers[1].render then
-        providers={{id="integrations",title=L["Integrations"],render=function(...)
-            local pages=assert(lib.Call("IntegrationPages",L["Integrations"],list))
-            return pages[1].render(...)
-        end}}
+    local providers = lib.Call("IntegrationPages", L["Integrations"], list, {direct=true})
+    if not providers or #providers~=#list then
+        -- A different embedded copy may already own minor 17 at login.
+        providers={}
         for _,row in ipairs(list) do
-            providers[#providers+1]={id="integrations/"..row.id,title=row.title,sub=true,
+            providers[#providers+1]={id="integrations/"..row.id,title=row.title,help=row.help,
                 group=L["Integrations"],render=row.render}
         end
     end
