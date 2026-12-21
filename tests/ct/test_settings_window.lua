@@ -2,7 +2,7 @@
 local ct = ...
 
 local function deckFor(window)
-    return {buttons={window.form.rows[6].frame:GetChildren()}}
+    return {buttons={window.form.rows[5].frame:GetChildren()}}
 end
 
 ct.test("Home cards apply one independent edit and survive reload", function(ctx)
@@ -181,7 +181,9 @@ ct.test("Appearance uses independent layers, silent samples and a single move se
     page.preview.preview:Click()
     ctx.eq(calls,0)
     ctx.eq(#ns.Toast.samples,1)
-    page.preview.play:Click()
+    ctx.click(w.tabs.buttons[3])
+    w.appearance.audio.play:Click()
+    ctx.click(w.tabs.buttons[1])
     ctx.eq(calls,1)
     local ed=page.editor
     ed.rows.scale.slider:GetScript("OnValueChanged")(ed.rows.scale.slider,190)
@@ -191,18 +193,18 @@ ct.test("Appearance uses independent layers, silent samples and a single move se
     ctx.eq(p.toastIconOpacity,0.3)
     ctx.eq(p.toastTextOpacity,0.8)
     local before=p.toastPosition
-    page.form.rows[6].buttons[2]:Click()
+    page.form.rows[7].buttons[2]:Click()
     ctx.ok(ns.Toast.move)
     ns.Toast.CancelMove()
     ctx.eq(ns.Toast.move,nil)
     ctx.eq(p.toastPosition,before)
-    page.form.rows[6].buttons[2]:Click()
     page.form.rows[7].buttons[2]:Click()
+    page.form.rows[8].buttons[2]:Click()
     ctx.eq(ns.Toast.move,nil)
-    page.form.rows[6].buttons[1]:Click()
+    page.form.rows[7].buttons[1]:Click()
     ctx.eq(p.toastScale,1.9)
     ctx.eq(p.toastIconOpacity,0.3)
-    page.form.rows[6].buttons[2]:Click()
+    page.form.rows[7].buttons[2]:Click()
     w.Close()
     ctx.eq(ns.Toast.move,nil)
 end)
@@ -411,7 +413,7 @@ ct.test("Profiles cancels movement and rejects stale owners, locks and assignmen
     local o,db=ns.Options,ns.addon.db
     o.Open("appearance")
     local w=o.window
-    w.appearance.form.rows[6].buttons[2]:Click()
+    w.appearance.form.rows[7].buttons[2]:Click()
     ctx.ok(ns.Toast.move)
     o.Open("profiles")
     ctx.eq(ns.Toast.move,nil)
@@ -854,26 +856,28 @@ ct.test("Appearance explains blocked actions and retries a silent preview",funct
     o.Open("appearance")
     local w=o.window
     local preview=w.appearance.preview
+    ctx.eq(notices["Clear Lock position to move or reset the toast."][2],"Position locked")
+    ctx.click(w.tabs.buttons[3])
+    local audio=w.appearance.audio
     local function blocked(text)
         notices={}
         w.Refresh()
-        ctx.eq(preview.audio.reason,text)
+        ctx.eq(audio.reason,text)
         ctx.ok(not notices[text],"picker owns the blocked reason")
         local count=#calls
-        preview.play:Click()
+        audio.play:Click()
         ctx.eq(#calls,count)
     end
     blocked("Loot toast is off. You can still preview without sound.")
-    ctx.eq(notices["Clear Lock position to move or reset the toast."][2],"Position locked")
     p.toast,p.toastSound=true,"lsm:Air Horn"
     w.Refresh()
     ctx.ok(notices["Play and live loot use Auction open until the sound pack is available."])
-    preview.play:Click()
+    audio.play:Click()
     ctx.eq(calls[1],5274)
     ctx.eq(p.toastSound,"lsm:Air Horn")
     packs={["Air Horn"]="horn.ogg"}
     w.Refresh()
-    preview.play:Click()
+    audio.play:Click()
     ctx.eq(calls[2],"horn.ogg")
     p.toastSound="none"
     blocked("Select a sound to enable Play.")
@@ -882,8 +886,9 @@ ct.test("Appearance explains blocked actions and retries a silent preview",funct
     muted=false
     ns.Adapter.PlaySound=function() return false end
     w.Refresh()
-    preview.play:Click()
-    ctx.eq(preview.audio.reason,"Sound could not play. Check the channel and sound pack.")
+    audio.play:Click()
+    ctx.eq(audio.reason,"Sound could not play. Check the channel and sound pack.")
+    ctx.click(w.tabs.buttons[1])
     local live={itemID=12}
     ns.Toast.queue[1]=live
     preview.preview:Click()
@@ -897,9 +902,11 @@ ct.test("Appearance explains blocked actions and retries a silent preview",funct
     ns.Tooltip.Preview=function() return false end
     ns.Adapter.ShowTintSample=function() return false end
     ctx.eq(preview.actions[1],preview.preview)
-    preview.actions[2]:Click()
+    ctx.click(w.tabs.buttons[2])
+    local marks=w.appearance.form.rows[6].buttons
+    marks[1]:Click()
     ctx.ok(notices["The item tooltip could not open."])
-    preview.actions[3]:Click()
+    marks[2]:Click()
     ctx.ok(notices["The icon tint sample could not open."])
     ctx.ok(o.window==w and not w.status and p.toastLocked)
     lib.NewStatus=create

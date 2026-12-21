@@ -539,7 +539,7 @@ for _, k in ipairs({ "home", "materials", "integrations", "advanced", "about" })
 local registered, selected, opened = {}, {}, 0
 local callbacks = {}
 local notified, launcher, query, path, missingProfiles
-ns.LTTProvider=function() return {},17 end
+ns.LTTProvider=function() return {NewTabbedPage=function(page) return page end},17 end
 ns.Libraries={Has=function() return false end,Call=function(method,config,options)
     if method=="NewSettingsRegistry" then
         return {Register=function(app,o) registered[app]=o;return true end,

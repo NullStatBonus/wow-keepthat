@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4
+
+- Changed: **Windows.** Separate Appearance controls and move command help to the CLI tab.
+- Changed: **Settings.** Explain each Settings section without repeating the Home summary.
+- Changed: **Close.** Use the shared slate button with a crimson hover.
+
 ## 1.0.3
 
 - Switch Materials views with tabs that keep your search and selected item. Open provider settings directly under Integrations on Forever.

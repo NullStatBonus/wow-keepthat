@@ -5,7 +5,7 @@ local function profile() return ns.addon.db.profile end
 local function toastOff()
     if not profile().toast then return L["Turn on Loot toast to edit this setting."] end
 end
-local function build(body, view)
+local function build(body, view, tab)
     local args = Options.Tree().args.appearance.args
     local state = { sounds={} }
     local errorMessage, failedSample, busy
@@ -80,7 +80,8 @@ local function build(body, view)
         end
     end
     local function preview(parent,reflow)
-        state.preview = assert(lib.Call("NewNotificationPreview",parent,{
+        local config={
+            showAudio=false,
             previewTitle=L["Preview"], previewWidth=ns.Toast.WIDTH,
             channels={{id="Master",title=channel.values.Master},{id="SFX",title=channel.values.SFX}},
             muted=function() if state.muted then return L["The selected channel is muted. Check your sound settings."] end end,
@@ -93,17 +94,15 @@ local function build(body, view)
                 return style
             end,
             samples=samples, sounds=state.sounds, scope=profile,
-            strings={channel=channel.name,sample=L["Sample"],enabled=L["Loot toast"],sound=L["Sound"],muted=L["Loot toast is off. You can still preview without sound."],
+            strings={channel=channel.name,sample=L["Example"],sound=L["Sound"],muted=L["Loot toast is off. You can still preview without sound."],
                 silent=L["Select a sound to enable Play."],play=L["Play"],preview=L["Preview loot"]},
             get=function(k)
-                if k=="enabled" then return profile().toast end
                 if k=="channel" then return channel.get() end
                 return args.toastSound.get()
             end,
             set=function(k,v)
                 errorMessage,failedSample=nil,nil
-                if k=="enabled" then Options.Tree().args.home.args.toast.set(nil,v)
-                elseif k=="channel" then channel.set(nil,v)
+                if k=="channel" then channel.set(nil,v)
                 else args.toastSound.set(nil,v) end
             end,
             play=function()
@@ -111,11 +110,15 @@ local function build(body, view)
                 return false,L["Sound could not play. Check the channel and sound pack."]
             end,
             preview=showSample,reflow=reflow,
-            actions={
-                {title=L["Item tooltip"],run=tryPreview(args.previews.args.tooltip.func,L["The item tooltip could not open."])},
-                {title=L["Icon tint"],run=tryPreview(args.previews.args.tint.func,L["The icon tint sample could not open."])},
-            },
-        }))
+        }
+        if tab=="sound" then
+            config.disabled=function()
+                if not profile().toast then return config.strings.muted end
+            end
+            state.audio=assert(lib.Call("NewSoundPicker",parent,config))
+            return state.audio
+        end
+        state.preview=assert(lib.Call("NewNotificationPreview",parent,config))
         return state.preview
     end
     local bg = color("background")
@@ -136,42 +139,60 @@ local function build(body, view)
         return state.editor
     end
     local function message()
-        return errorMessage or (state.missing and L["Play and live loot use Auction open until the sound pack is available."])
+        return errorMessage or (tab=="sound" and state.missing and L["Play and live loot use Auction open until the sound pack is available."])
     end
     sounds()
     local function lockReason()
         if locked.get() then return L["Clear Lock position to move or reset the toast."] end
     end
     -- Both sets of controls drive the same NewMove transaction.
-    local form=assert(lib.Call("NewForm",body,{
-        {create=preview},
-        {visible=message,create=function(parent)
-            local status=assert(lib.Call("NewStatus",parent))
-            return {frame=status.frame,Refresh=function(width)
-                if failedSample then
-                    return status.Render(width,busy and "warning" or "error",busy and L["Preview busy"] or L["Preview failed"],message(),L["Retry"],retry)
-                end
-                if errorMessage then return status.Render(width,"error",L["Preview failed"],message()) end
-                return status.Render(width,"info",L["Missing sound pack"],message())
-            end}
-        end},
-        {heading=L["Loot toast appearance and position"]},
-        {create=editor},
-        {visible=lockReason,create=function(parent)
-            local status=assert(lib.Call("NewStatus",parent))
-            return {frame=status.frame,Refresh=function(width)
-                return status.Render(width,"warning",L["Position locked"],lockReason())
-            end}
-        end},
-        {visible=function() return not ns.Toast.move end,disabled=lockReason,actions={
-            {title=L["Reset position"],run=ns.Toast.ResetPosition},
-            {title=L["Move"],run=position.move.func}}},
-        {visible=function() return ns.Toast.move end,actions={
-            {title=L["Cancel"],run=position.cancel.func},
-            {title=L["Done"],run=position.done.func}}},
-        {heading=L["Category colors and icon tint"]},
-        color("endgame"),color("leveling"),percent("maskOpacity"),
-    },function() if state.reflow then state.reflow() end end))
+    local statusRow={visible=message,create=function(parent)
+        local status=assert(lib.Call("NewStatus",parent))
+        return {frame=status.frame,Refresh=function(width)
+            if failedSample then
+                return status.Render(width,busy and "warning" or "error",busy and L["Preview busy"] or L["Preview failed"],message(),L["Retry"],retry)
+            end
+            if errorMessage then return status.Render(width,"error",L["Preview failed"],message()) end
+            return status.Render(width,"info",L["Missing sound pack"],message())
+        end}
+    end}
+    local items
+    if tab=="toast" then
+        items={
+            {create=preview},statusRow,
+            {heading=L["Loot toast appearance and position"]},
+            {description=L["Adjust the notice before placing it on screen."]},
+            {create=editor},
+            {visible=lockReason,create=function(parent)
+                local status=assert(lib.Call("NewStatus",parent))
+                return {frame=status.frame,Refresh=function(width)
+                    return status.Render(width,"warning",L["Position locked"],lockReason())
+                end}
+            end},
+            {visible=function() return not ns.Toast.move end,disabled=lockReason,actions={
+                {title=L["Reset position"],run=ns.Toast.ResetPosition},
+                {title=L["Move"],run=position.move.func}}},
+            {visible=function() return ns.Toast.move end,actions={
+                {title=L["Cancel"],run=position.cancel.func},
+                {title=L["Done"],run=position.done.func}}},
+        }
+    elseif tab=="marks" then
+        items={
+            {heading=L["Category colors and icon tint"]},
+            {description=L["Distinguish endgame materials from those used for leveling."]},
+            color("endgame"),color("leveling"),percent("maskOpacity"),
+            {actions={
+                {title=L["Item tooltip"],run=tryPreview(args.previews.args.tooltip.func,L["The item tooltip could not open."])},
+                {title=L["Icon tint"],run=tryPreview(args.previews.args.tint.func,L["The icon tint sample could not open."])},
+            }},statusRow,
+        }
+    else
+        local toast=Options.Tree().args.home.args.toast
+        items={{description=L["Choose the cue that plays when you loot a marked material."]},
+            {kind="check",title=toast.name,scope=profile,get=toast.get,set=function(v) toast.set(nil,v) end},
+            {create=preview},statusRow}
+    end
+    local form=assert(lib.Call("NewForm",body,items,function() if state.reflow then state.reflow() end end))
     state.form=form
     form.frame:SetPoint("TOPLEFT")
     function state.layout(width)
@@ -192,9 +213,16 @@ local function build(body, view)
 end
 
 function Options.AppearancePage()
-    return function(body,width,view)
-        view.OnLeave(function() ns.Toast.CancelMove() end,"move")
-        view.appearance = view.appearance or build(body,view)
-        return view.appearance.layout(width)
+    local function tab(id,title)
+        local state
+        return {id=id,title=title,render=function(body,width,view)
+            view.OnLeave(function() ns.Toast.CancelMove() end,"move")
+            state=state or build(body,view,id)
+            Options.window.appearance=state
+            return state.layout(width)
+        end}
     end
+    return assert(lib.Call("NewTabbedPage",{id="appearance",title=L["Appearance"],group=L["Display"],
+        help=L["Customize material notifications, tooltips and bag marks."],scope=profile,
+        tabs={tab("toast",L["Loot toast"]),tab("marks",L["Item tooltip & icon tint"]),tab("sound",L["Sound"])}}))
 end

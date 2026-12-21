@@ -26,7 +26,7 @@ LibThatThat 1.0.17 supplies the unchanged `NewProfilesPage` descriptor. The side
 
 KeepThat reads raw keys from the existing AceDB store. The delete list excludes active, Default, personal, assigned, reserved and pending test restoration keys. A test session locks the page. LibThatThat confirms switch, reset, copy and delete once. KeepThat checks the current owner, scope and permissions before one raw AceDB operation. Profile callbacks invalidate pending decisions, cancel movement and refresh the active settings. No profile data is migrated by this page. Reports retain a generic scope for named profiles.
 
-LibThatThat supplies the native close button. The shared Blizzard audio settings on Era and Forever bind Sound_EnableAllSound and Sound_EnableSFX. KeepThat checks them before a sound preview.
+LibThatThat supplies the shared close button. The shared Blizzard audio settings on Era and Forever bind Sound_EnableAllSound and Sound_EnableSFX. KeepThat checks them before a sound preview.
 
 ## KeepThat merchant query
 

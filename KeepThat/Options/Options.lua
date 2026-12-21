@@ -1408,12 +1408,12 @@ function Options.Advanced(order)
     local g = page(L["Advanced"], order)
     introduction(g, L["Troubleshooting"], L["Record and copy a report to diagnose problems."])
     add(g, "debug", {
-        type = "toggle", width = "full", name = L["Record debug information"],
+        type = "toggle", width = "full", name = L["Enable debug recording"],
         get = function() return profile().debug end,
         set = function(_, value) ns.Log.SetDebug(value == true); changed() end,
     })
     note(g, "debugHelp", grey(L["Turn recording on. Repeat the problem. Open the report. Press Ctrl+A, then Ctrl+C to copy it. Turn recording off."]))
-    add(g,"clear",{type="execute",name=L["Clear log"],
+    add(g,"clear",{type="execute",name=L["Clear recording"],
         disabled=function() return #db().global.log==0 and #ns.Log.failures==0 end,
         func=function()
             ns.Log.ConfirmClear(Options.NotifyChange)
@@ -1430,6 +1430,16 @@ end
 
 -- About: the name large, the version small and grey, one sentence, then the commands (neutral) with grey
 -- explanations, each on its own line.
+local function commandList()
+    return {
+        { "kt", "/kt", L["Open these settings."] },
+        { "find", "/kt find <name>", L["Find a material and open its settings when there is one match."] },
+        { "demo", "/kt demo", L["Show sample toasts, a random item tooltip and an isolated tint."] },
+        { "debug", "/kt debug on", L["Record diagnostics while you repeat a problem."] },
+        { "log", "/kt log", L["Copy the debug report to share it."] },
+    }
+end
+
 function Options.About(order)
     local g = page(L["About"], order)
     add(g, "title", { type = "description", fontSize = "large", width = "full", name = L["KeepThat"], hidden = sharedOpen })
@@ -1439,13 +1449,7 @@ function Options.About(order)
     text(g, "what", L["Marks the materials worth keeping, so you do not sell what you will need later."])
     gap(g, "g1")
     add(g, "h_cmds", { type = "header", name = L["Commands"] })
-    local commands = {
-        { "kt", "/kt", L["Open these settings."] },
-        { "find", "/kt find <name>", L["Find a material and open its settings when there is one match."] },
-        { "demo", "/kt demo", L["Show sample toasts, a random item tooltip and an isolated tint."] },
-        { "debug", "/kt debug on", L["Record diagnostics while you repeat a problem."] },
-        { "log", "/kt log", L["Copy the debug report to share it."] },
-    }
+    local commands = commandList()
     for _, c in ipairs(commands) do
         text(g, "cmd_" .. c[1], L["|cffdddddd%s|r  %s"]:format(c[2], grey(c[3])))
     end
@@ -1458,6 +1462,34 @@ function Options.About(order)
     return g
 end
 
+local function cliPage()
+    local form
+    return function(body,width)
+        if not form then
+            local entries={}
+            for _,cmd in ipairs(commandList()) do entries[#entries+1]={cmd[2],cmd[3]} end
+            local function rows(list)
+                return function(parent) return assert(ns.Libraries.Call("NewCommandList",parent,list)) end
+            end
+            form=assert(ns.Libraries.Call("NewForm",body,{
+                {heading=L["Commands"]},
+                {description=L["Enter commands in chat. Replace text in angle brackets with your own value."]},
+                {create=rows(entries)},
+                {heading=L["Find the right command"]},
+                {description=L["Use topic help for more options and examples."]},
+                {create=rows({
+                    {"/kt help appearance",L["Visual settings, valid values and focused previews."]},
+                    {"/kt help domain",L["Finding materials and opening feature pages."]},
+                    {"/kt help diagnostics",L["Recording, copying and clearing diagnostic reports."]},
+                })},
+                {description=Options.Tree().args.about.args.commandHelp.name},
+            }))
+            form.frame:SetPoint("TOPLEFT")
+        end
+        return form.Refresh(width)
+    end
+end
+
 local function aboutPage()
     local about,form
     return function(body,width,view)
@@ -1465,11 +1497,6 @@ local function aboutPage()
             local tree=Options.Tree().args
             local args,report=tree.about.args,tree.advanced.args.report
             local rows={{heading=args.version.name},{description=args.what.name}}
-            for _,key in ipairs({"h_cmds","cmd_kt","cmd_find","cmd_demo","cmd_debug","cmd_log",
-                "h_help","helpAppearance","helpDomain","helpDiagnostics","commandHelp"}) do
-                local item=args[key]
-                rows[#rows+1]=item.type=="header" and {heading=item.name} or {description=item.name}
-            end
             about=assert(ns.Libraries.Call("NewAbout",body,width,ns.LibThatThatPins,{
                 libraries=L["Library versions"],embedded=L["embedded"],active=L["active"],
                 missing=L["missing"],older=L["older"],newer=L["newer"],matching=L["matching"],
@@ -1640,28 +1667,29 @@ end
 
 local function sharedWindow(pages)
     if not ns.LTTProvider then return end
-    local provider,why=ns.LTTProvider(17,"NewSettingsWindow")
+    local provider,why=ns.LTTProvider(17,"NewSettingsWindow","NewTabbedPage","NewCommandList","NewSoundPicker")
     if not provider then
         ns.Log.Failure("options","LibThatThat-1.0: "..tostring(why))
         return
     end
     pages[1].render=formPage("home",pages[1].title,{
-        {bind={"home","intro"}},{bind={"home","noCategories"}},{bind={"home","noSurfaces"}},
+        {bind={"home","noCategories"}},{bind={"home","noSurfaces"}},
         {bind={"home","h_cat"}},{bind={"home","categoryHelp"}},{create=homeCards},
         {bind={"home","h_show"}},{bind={"home","displayHelp"}},{bind={"home","tooltip"}},
         {bind={"home","recipeOrder"},reason=L["Turn on Tooltip line to change recipe order."]},
-        {heading=L["Notifications"]},
+        {heading=L["Notifications"]},{description=L["Choose when to receive material reminders."]},
         {bind={"home","toast"}},{bind={"home","stockReminder"}},
         {heading=L["Bags, bank and merchant"]},
+        {description=L["Choose where to tint item icons. Merchant includes the Buyback tab."]},
         {bind={"home","mask"}},
         {bind={"home","locations"},order={"bags","bank","merchant"},
             reason=L["Turn on Icon tint to change locations. Saved choices stay the same."]},
-        {bind={"home","locationsHelp"}},{bind={"home","next"}},
+        {bind={"home","next"}},
     })
     pages[5].render=formPage("advanced",pages[5].title,{
-        {bind={"advanced","intro"}},{heading=L["Recording"]},
-        {bind={"advanced","debug"}},{bind={"advanced","debugHelp"}},
-        {heading=L["Debug report"]},{bind={"advanced","report"}},
+        {heading=L["Recording"]},{bind={"advanced","debugHelp"}},{bind={"advanced","debug"}},
+        {heading=L["Debug report"]},{description=L["Review the recorded events before sharing them."]},
+        {bind={"advanced","report"}},{heading=L["Clear"]},
         {bind={"advanced","clearHelp"}},
         {bind={"advanced","clear"},reason=L["No log entries."]},
     })
@@ -1670,7 +1698,12 @@ local function sharedWindow(pages)
         if not Options.collectionPage then Options.collectionPage = assert(collectionPage(),"collection unavailable") end
         return Options.collectionPage(...)
     end
-    if Options.AppearancePage then pages[4].render = Options.AppearancePage() end
+    if Options.AppearancePage then pages[4] = Options.AppearancePage() end
+    pages[#pages]=assert(provider.NewTabbedPage({id="about",title=L["About"],scope=profile,
+        help=L["Check the addon version, libraries and chat commands."],tabs={
+            {id="summary",title=L["About"],render=aboutPage()},
+            {id="cli",title=L["CLI"],render=cliPage()},
+        }}))
     providerPages(pages)
     local window, reason = ns.Libraries.Call("NewSettingsWindow", {
         formLayout={headings="rule",actions="flow",maxWidth=600},
@@ -1713,12 +1746,12 @@ end
 ns.Start(function(addon)
     register()
     local pages = {
-        { id = "home", title = L["Home"], group = L["Setup"], help = L["Choose what to keep"] },
+        { id = "home", title = L["Home"], group = L["Setup"], help = L["Choose materials to keep and where to show marks. KeepThat does not sell or move items."] },
         { id = "materials", title = L["Materials"], help = L["Choose a profession, then a material."] },
-        { id = "integrations", title = L["Integrations"], help = L["Connect your other addons"] },
+        { id = "integrations", title = L["Integrations"], group = L["Integrations"], help = L["Connect your other addons."] },
         { id = "appearance", title = L["Appearance"], group = L["Display"], help = L["Make recommendations easy to read"] },
-        { id = "advanced", title = L["Advanced"], group = L["Addon"], help = L["Troubleshooting"] },
-        { id = "about", render=aboutPage(), title = L["About"], help = L["Library versions and commands"] },
+        { id = "advanced", title = L["Advanced"], group = L["Addon"], help = L["Record and copy a report to diagnose problems."] },
+        { id = "about", title = L["About"] },
     }
     local launchers = {unpack(pages)}
     profilesPage = ns.Libraries and ns.Libraries.Call("NewProfilesPage", Options.ProfileActions)
