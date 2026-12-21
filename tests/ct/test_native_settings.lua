@@ -14,9 +14,9 @@ ct.test("Home locations write independently and refresh once without moving eith
     o.Open("home")
     for i,key in ipairs({"bags","bank","merchant"}) do
         w.frame:SetSize(({940,580,340})[i],520)
-        ctx.eq(w.form.rows[11].title:GetText(),"Notifications")
+        ctx.eq(w.form.rows[10].title:GetText(),"Notifications")
         ctx.eq(w.form.rows[14].title:GetText(),"Bags, bank and merchant")
-        local row=w.form.rows[16]
+        local row=w.form.rows[17]
         local before=p.locations[key]
         row.buttons[i]:Click()
         ctx.advance(.05)
@@ -25,12 +25,12 @@ ct.test("Home locations write independently and refresh once without moving eith
         ctx.eq(notifications,i)
         w.Refresh()
         ctx.eq(edits,i)
-        ctx.ok(w.form.rows[6].frame:IsVisible())
+        ctx.ok(w.form.rows[5].frame:IsVisible())
     end
     p.mask=false
     o.NotifyChange()
     ctx.advance(.05)
-    for _,b in ipairs(w.form.rows[16].buttons) do
+    for _,b in ipairs(w.form.rows[17].buttons) do
         ctx.ok(b.reason and #b.reason>0)
         b:Click()
     end
@@ -81,8 +81,8 @@ ct.test("all active integration routes and advanced render through the same form
     local set,writes=debug.set,0
     debug.set=function(...) writes=writes+1;return set(...) end
     o.Open("advanced")
-    ctx.eq(w.form.rows[2].title:GetText(),"Recording")
-    ctx.eq(w.form.rows[5].title:GetText(),"Debug report")
+    ctx.eq(w.form.rows[1].title:GetText(),"Recording")
+    ctx.eq(w.form.rows[4].title:GetText(),"Debug report")
     w.form.rows[3].control:Click()
     ctx.advance(.05)
     ctx.eq(writes,1)
@@ -96,6 +96,7 @@ ct.test("registering seven category identities twice publishes just one launcher
     local game=CreateFrame("Frame",nil,UIParent)
     game:SetSize(480,340)
     local root=Settings.GetCategory("KeepThat")
+    ctx.ok(root,"KeepThat Settings launcher registered")
     local children=root:GetSubcategories()
     SettingsPanel=game
     function game:Close(skip) assert(skip); self:Hide() end
@@ -110,8 +111,11 @@ ct.test("registering seven category identities twice publishes just one launcher
         ctx.eq(children[i]:GetName(),title)
     end
     local w=o.window
-    for i,key in ipairs({"KeepThat Materials","KeepThat profiles"}) do
-        local frame=children[i==1 and 1 or 5].frame
+    -- Detection can change after registration. Resolve it when the player clicks.
+    ctx.ns.Integrations={Status=function(key) return {detected=key=="auctionator"} end}
+    local target=ct.client=="era" and "integrations" or "integrations/auctionator"
+    for i,key in ipairs({"KeepThat Materials","KeepThat profiles","KeepThat integrations"}) do
+        local frame=children[({1,5,2})[i]].frame
         frame:SetParent(game)
         frame:SetAllPoints(game)
         game:Show()
@@ -120,7 +124,7 @@ ct.test("registering seven category identities twice publishes just one launcher
         ctx.eq(game:IsShown(),false)
         ctx.eq(count,i)
         ctx.eq(o.window,w)
-        ctx.eq(w.id,i==1 and "materials" or "profiles")
+        ctx.eq(w.id,({"materials","profiles",target})[i])
     end
 end)
 

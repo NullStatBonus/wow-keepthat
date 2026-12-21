@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.5
+
+- Fixed: **Settings.** KeepThat was missing from the AddOns list on WoW Forever.
+
 ## 1.0.4
 
 - Changed: **Windows.** Separate Appearance controls and move command help to the CLI tab.

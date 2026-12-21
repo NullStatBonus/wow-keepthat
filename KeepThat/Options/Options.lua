@@ -1787,14 +1787,18 @@ ns.Start(function(addon)
     end
     function Options.RegisterLaunchers()
         if not Options.window then return end
+        -- LTT validates a concrete page at registration. Choose the active provider on click.
+        local providerPage=ns.client~="era" and "integrations/"..Options.INTEGRATIONS[1].key
         local categories={}
         for i,entry in ipairs(launchers) do
             local key=entry.id=="materials" and Options.LAUNCHER or APP.." "..entry.id
-            categories[i]={id=entry.id,key=key,title=entry.title}
+            local page=entry.id=="integrations" and providerPage or entry.id
+            categories[i]={id=page,key=key,title=entry.title}
         end
         Options.launcher=ns.Libraries.Call("NewSettingsLauncher",Options.window,{
             app=APP,title=L["KeepThat"],action=L["Open KeepThat"],categories=categories,
             open=function(id)
+                if id==providerPage then id="integrations" end
                 local opened,reason=Options.Open(id)
                 if opened and ns.Log then
                     ns.Log.Record("options","launcher closed the game's Options and opened "..id)
