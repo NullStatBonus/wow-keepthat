@@ -73,6 +73,12 @@ local function build(body, view)
     local function retry()
         if failedSample and owner==profile() then showSample(failedSample) end
     end
+    local function tryPreview(run,reason)
+        return function()
+            local ok,shown=pcall(run)
+            if ok and shown then errorText(nil) else errorText(reason) end
+        end
+    end
     local function preview(parent,reflow)
         state.preview = assert(lib.Call("NewNotificationPreview",parent,{
             channels={{id="Master",title=channel.values.Master},{id="SFX",title=channel.values.SFX}},
@@ -104,6 +110,10 @@ local function build(body, view)
                 return false,L["Sound could not play. Check the channel and sound pack."]
             end,
             preview=showSample,reflow=reflow,
+            actions={
+                {title=L["Item tooltip"],run=tryPreview(args.previews.args.tooltip.func,L["The item tooltip could not open."])},
+                {title=L["Icon tint"],run=tryPreview(args.previews.args.tint.func,L["The icon tint sample could not open."])},
+            },
         }))
         return state.preview
     end
@@ -127,12 +137,6 @@ local function build(body, view)
     local function message()
         return errorMessage or (state.missing and L["Play and live loot use Auction open until the sound pack is available."])
     end
-    local function tryPreview(run,reason)
-        return function()
-            local ok,shown=pcall(run)
-            if ok and shown then errorText(nil) else errorText(reason) end
-        end
-    end
     sounds()
     local function lockReason()
         if locked.get() then return L["Clear Lock position to move or reset the toast."] end
@@ -150,8 +154,7 @@ local function build(body, view)
                 return status.Render(width,"info",L["Missing sound pack"],message())
             end}
         end},
-        {actions={{title=L["Item tooltip"],run=tryPreview(args.previews.args.tooltip.func,L["The item tooltip could not open."])},
-            {title=L["Icon tint"],run=tryPreview(args.previews.args.tint.func,L["The icon tint sample could not open."])}}},
+        {heading=L["Loot toast appearance and position"]},
         {create=editor},
         {visible=lockReason,create=function(parent)
             local status=assert(lib.Call("NewStatus",parent))
@@ -165,6 +168,7 @@ local function build(body, view)
         {visible=function() return ns.Toast.move end,actions={
             {title=L["Cancel"],run=position.cancel.func},
             {title=L["Done"],run=position.done.func}}},
+        {heading=L["Category colors and icon tint"]},
         color("endgame"),color("leveling"),percent("maskOpacity"),
     },function() if state.reflow then state.reflow() end end))
     state.form=form

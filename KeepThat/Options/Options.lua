@@ -120,8 +120,8 @@ function Options.Home(order)
     end
     gap(g, "g1")
 
-    add(g, "h_show", { type = "header", name = L["Where to show it"] })
-    note(g, "displayHelp", grey(L["Hold Shift on a tooltip for details. Toasts show looted materials. Icon tint marks items in the selected locations."]))
+    add(g, "h_show", { type = "header", name = L["Item tooltips"] })
+    note(g, "displayHelp", grey(L["Hold Shift on a tooltip for details."]))
     profileToggle(g, "tooltip", L["Tooltip line"], L["Add a short line to the tooltip of a material worth keeping."])
     -- Recipe order (spec settings "Recipe order setting"; design D8): under the line it orders, disabled with it.
     add(g, "recipeOrder", { type = "select", width = 1.5, name = L["Recipe order"],
@@ -852,7 +852,7 @@ function Options.CollectionSource()
             if not button.hidden() and not button.disabled() then button.func() end
         end
     end
-    function source.shoppingLists()
+    function source.shoppingLists(preferred)
         local lists = {}
         if not shoppingAvailable() then return lists end
         for profession,args in pairs(controls) do
@@ -864,7 +864,10 @@ function Options.CollectionSource()
             end
             lists[#lists+1] = list
         end
-        table.sort(lists,function(a,b) return a.title < b.title end)
+        table.sort(lists,function(a,b)
+            if a.id == preferred or b.id == preferred then return a.id ~= b.id and a.id == preferred end
+            return a.title < b.title
+        end)
         return lists
     end
     function source.groups()
@@ -951,10 +954,10 @@ function Options.CollectionSource()
 end
 
 -- The drawer owns its own scroll position. The collection stays mounted underneath.
-local function shoppingDrawer(body, view, source)
+local function shoppingDrawer(body, view, source, selectedProfession)
     local lib = ns.Libraries
     local shop = { forms = {} }
-    local owner, intro, footer, viewportHeight
+    local owner, intro, footer, viewportHeight, preferred
     local function professionForm(parent, group)
         local form
         local function export(key, title)
@@ -988,7 +991,7 @@ local function shoppingDrawer(body, view, source)
         local y = intro.Render(width,"info",L["Auctionator"],
             L["Export marked materials for a whole profession. Search and filters do not change these lists."])
         for _,form in pairs(shop.forms) do form.frame:Hide() end
-        for _,group in ipairs(source.shoppingLists()) do
+        for _,group in ipairs(source.shoppingLists(preferred)) do
             local form = shop.forms[group.id] or professionForm(parent,group)
             shop.forms[group.id], form.list = form, group
             form.frame:SetPoint("TOPLEFT",0,-y-12)
@@ -1002,6 +1005,7 @@ local function shoppingDrawer(body, view, source)
     shop.drawer = assert(lib.Call("NewDrawer",body,{back=L["Back"],render=render}))
     shop.button = assert(lib.Call("NewControl",body,{kind="button",title=L["Shopping lists"],run=function()
         if not shoppingAvailable() or not body:IsVisible() then return end
+        preferred = selectedProfession()
         local resume = view.collection.Suspend()
         if not resume then return end
         local back = view.Guard(function() if view.Refresh() then resume() end end)
@@ -1034,7 +1038,7 @@ local function collectionPage()
     return function(body,w,view,h)
         width = w
         if not view.shopping and shoppingAvailable() and lib.Has("NewDrawer","NewControl","NewForm","NewStatus") then
-            view.shopping = shoppingDrawer(body,view,source)
+            view.shopping = shoppingDrawer(body,view,source,function() return current and current.group end)
         end
         top = view.shopping and view.shopping.layout(w,h) or 0
         if not source.clear and lib.Has("NewItemCue","NewActionMenu","NewStatus") then
@@ -1628,15 +1632,20 @@ local function sharedWindow(pages)
         {bind={"home","h_cat"}},{bind={"home","categoryHelp"}},{create=homeCards},
         {bind={"home","h_show"}},{bind={"home","displayHelp"}},{bind={"home","tooltip"}},
         {bind={"home","recipeOrder"},reason=L["Turn on Tooltip line to change recipe order."]},
-        {bind={"home","toast"}},{bind={"home","stockReminder"}},{bind={"home","mask"}},
+        {heading=L["Notifications"]},
+        {bind={"home","toast"}},{bind={"home","stockReminder"}},
+        {heading=L["Bags, bank and merchant"]},
+        {bind={"home","mask"}},
         {bind={"home","locations"},order={"bags","bank","merchant"},
             reason=L["Turn on Icon tint to change locations. Saved choices stay the same."]},
         {bind={"home","locationsHelp"}},{bind={"home","next"}},
     })
     pages[5].render=formPage("advanced",pages[5].title,{
-        {bind={"advanced","intro"}},{bind={"advanced","debug"}},{bind={"advanced","debugHelp"}},
+        {bind={"advanced","intro"}},{heading=L["Recording"]},
+        {bind={"advanced","debug"}},{bind={"advanced","debugHelp"}},
+        {heading=L["Debug report"]},{bind={"advanced","report"}},
+        {bind={"advanced","clearHelp"}},
         {bind={"advanced","clear"},reason=L["No log entries."]},
-        {bind={"advanced","clearHelp"}},{bind={"advanced","report"}},
     })
     Options.collectionPage = collectionPage()
     pages[2].render = function(...)
@@ -1646,11 +1655,16 @@ local function sharedWindow(pages)
     if Options.AppearancePage then pages[4].render = Options.AppearancePage() end
     providerPages(pages)
     local window, reason = ns.Libraries.Call("NewSettingsWindow", {
+        formLayout={headings="rule",actions="flow",maxWidth=600},
+        personalProfiles=true,
         native = true, app = APP, title = L["KeepThat"], addonTitle = L["Addon"], icon = "Interface\\AddOns\\KeepThat\\Media\\icon.tga",
         rgb = { 0, 0, 0 }, pages = pages,
         scope = function()
             if testing() then return ns.Presentation.Scope() end
-            return L["Profile: %s"]:format((db():GetCurrentProfile():gsub("|", "||")))
+            local d = db()
+            local name = d:GetCurrentProfile()
+            local shown = ns.Libraries.Call("ProfileDisplayName", name, d.keys and d.keys.char, d.sv and d.sv.profiles)
+            return L["Profile: %s"]:format(shown or (name:gsub("|", "||")))
         end,
         recovery = {
             message=function(_,title) return L["Could not load %s. Try again or select another page."]:format(title) end,

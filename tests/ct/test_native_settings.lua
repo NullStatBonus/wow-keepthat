@@ -14,7 +14,9 @@ ct.test("Home locations write independently and refresh once without moving eith
     o.Open("home")
     for i,key in ipairs({"bags","bank","merchant"}) do
         w.frame:SetSize(({940,580,340})[i],520)
-        local row=w.form.rows[14]
+        ctx.eq(w.form.rows[11].title:GetText(),"Notifications")
+        ctx.eq(w.form.rows[14].title:GetText(),"Bags, bank and merchant")
+        local row=w.form.rows[16]
         local before=p.locations[key]
         row.buttons[i]:Click()
         ctx.advance(.05)
@@ -28,7 +30,7 @@ ct.test("Home locations write independently and refresh once without moving eith
     p.mask=false
     o.NotifyChange()
     ctx.advance(.05)
-    for _,b in ipairs(w.form.rows[14].buttons) do
+    for _,b in ipairs(w.form.rows[16].buttons) do
         ctx.ok(b.reason and #b.reason>0)
         b:Click()
     end
@@ -65,7 +67,9 @@ ct.test("all active integration routes and advanced render through the same form
     local set,writes=debug.set,0
     debug.set=function(...) writes=writes+1;return set(...) end
     o.Open("advanced")
-    w.form.rows[2].control:Click()
+    ctx.eq(w.form.rows[2].title:GetText(),"Recording")
+    ctx.eq(w.form.rows[5].title:GetText(),"Debug report")
+    w.form.rows[3].control:Click()
     ctx.advance(.05)
     ctx.eq(writes,1)
     ctx.ok(debug.get())

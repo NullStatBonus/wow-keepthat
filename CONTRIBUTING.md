@@ -31,6 +31,8 @@ Raise it in both files, to the same commit, when this repository needs a newer `
 
 Behavior is specified in `openspec/specs/`. A change to behavior goes through an OpenSpec change under `openspec/changes/` (proposal, design, spec deltas, tasks), is implemented against its tasks, and is archived when done. Archiving applies the deltas to the main specs and bumps the version. Bug fixes that restore specified behavior can skip the proposal; add a test that fails without the fix.
 
+For a UI change, include the player task, an interactive example and evidence for the affected behavior. The [local UX guidance and test paths](AGENTS.md#addon-ux) are sufficient for contributing.
+
 ## Code
 
 - **Match the surrounding code**: naming, comment density and idiom. Keep changes small and focused.

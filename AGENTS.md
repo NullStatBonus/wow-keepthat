@@ -15,6 +15,16 @@ When player-visible behavior, a setting, or a command changes, update the suppor
 - Record what a client or another addon provides in `docs/contracts.md` whenever a probe or source review measures it.
 - `tests/test_readme.lua` checks the command lists in `README.md` and `docs/commands.md`.
 
+## Addon UX
+
+Before changing a screen, audit the current player task, failure states and cues worth keeping. Review an interactive HTML example with representative data and get owner approval before changing visuals. Use public LibThatThat controls for addon presentation. Keep data, decisions and protected actions in the host. Request missing reusable capabilities upstream.
+
+Preserve the selected material across Tree, Ledger and Gallery. Keep sample notifications separate from live loot. Check a narrow Appearance page, a profile change and the return from an inspector without losing search or selection.
+
+Keep Home first, then feature pages, optional Advanced, Profiles and About. Use the shared Profiles page. Match the active profile label to its header without changing stored keys. Group distinct tasks with quiet ruled headings. Fit controls to labels, place related actions left to right and wrap when needed. Keep icon actions unboxed unless explicitly requested. Test the affected flows at narrow and wide sizes on Era and Forever. Start with `tests/ct/test_native_settings.lua` and `tests/ct/test_settings_window.lua`.
+
+Maintainers with a local `wow-addon-ux` checkout can consult **Other addons, Settings and Profiles** in `guide/index.html` and run `python3 "${WOW_ADDON_UX:-$HOME/projects/wow-addon-ux}/check.py" KeepThat` from this repository for Settings changes. This is optional. Keep all required guidance and tests here. Never require that checkout for builds, CI or review. Capture cross-addon decisions there when available and carry each approved rule into the affected host tests.
+
 ## Testing
 
 - Cover each new behavior with an automated test. Temporarily break the behavior, verify the test fails for the expected reason, then restore the behavior and verify it passes.

@@ -2,6 +2,7 @@
 
 ## 1.0.3
 
+- Changed: **Appearance.** Related preview actions sit together and wrap in narrow windows.
 - Changed: **Previews.** Retry a busy loot preview when the live notifications finish. Tooltip and tint failures identify the affected sample.
 - Changed: **Settings.** Short buttons and choices stay compact. About displays the version and opens the debug report.
 - Fixed: **Sound.** When a sound pack is missing, Play now uses the same fallback as live loot. Your saved cue returns when the pack is available.

@@ -893,10 +893,10 @@ ct.test("Appearance explains blocked actions and retries a silent preview",funct
     ctx.eq(#calls,2)
     ns.Tooltip.Preview=function() return false end
     ns.Adapter.ShowTintSample=function() return false end
-    local previews=w.appearance.form.rows[3].buttons
-    previews[1]:Click()
+    ctx.eq(preview.actions[1],preview.preview)
+    preview.actions[2]:Click()
     ctx.ok(notices["The item tooltip could not open."])
-    previews[2]:Click()
+    preview.actions[3]:Click()
     ctx.ok(notices["The icon tint sample could not open."])
     ctx.ok(o.window==w and not w.status and p.toastLocked)
     lib.NewStatus=create
@@ -938,6 +938,9 @@ ct.test("Shopping lists stay outside material rows and preserve browser state",f
     open()
     ctx.ok(not b.inspector.frame:IsShown() and not b.search:HasFocus())
     ctx.ok(shop.forms.tailoring.frame:IsShown(),"search does not filter professions")
+    local _,_,_,_,selectedY=shop.forms.blacksmithing.frame:GetPoint()
+    local _,_,_,_,otherY=shop.forms.alchemy.frame:GetPoint()
+    ctx.ok(selectedY>otherY,"selected profession before alphabetically earlier lists")
     local export=shop.forms.blacksmithing.rows[3].buttons[1]
     ctx.eq(calls,0)
     export:Click()

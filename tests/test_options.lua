@@ -548,6 +548,16 @@ ns.Libraries={Has=function() return false end,Call=function(method,config,option
         return {id="profiles",title="Profiles"}
     elseif method=="NewSettingsWindow" then
         eq(config.native,true,"requires a native settings window")
+        eq(config.personalProfiles,true,"display the personal profile consistently")
+        eq(config.formLayout.headings,"rule","section rules")
+        eq(config.formLayout.actions,"flow","group related actions")
+        eq(config.formLayout.maxWidth,600,"reading width")
+        local roots={}
+        for _,page in ipairs(config.pages) do
+            if not page.sub then roots[#roots+1]=page.id end
+        end
+        local tail=missingProfiles and "advanced,about" or "advanced,profiles,about"
+        eq(table.concat(roots,","),"home,materials,integrations,appearance,"..tail,"settings order")
         return {frame={IsShown=function() return false end},Close=function() end,
             Open=function(id) opened=opened+1; selected[#selected+1]=id; return true end}
     elseif method=="NewSettingsLauncher" then
@@ -757,13 +767,15 @@ do
     bs,tailor=groups()
     eq(#(bs.actions or {}),0,"no export rows with Auctionator")
     eq(estimates,0,"no pricing while browsing")
-    local smith,sewing=unpack(source.shoppingLists())
+    local sewing,smith=unpack(source.shoppingLists("tailoring"))
     eq(smith.exportEndgame,true,"endgame action")
     eq(smith.exportLeveling,false,"only endgame for this profession")
     eq(smith.summary,nil,"no estimate without a leveling list")
     eq(sewing.summary,"At least 12g. One price is unknown.","estimate and caveat together")
     eq(estimates,1,"price once per refresh")
     eq(sewing.exportLeveling,true,"leveling action")
+    eq(sewing.id,"tailoring","selected profession first")
+    eq(smith.id,"blacksmithing","other professions remain available")
     eq(calls,0,"render never writes a shopping list")
     source.run("exportLeveling","blacksmithing")
     source.run("exportLeveling","tailoring")
