@@ -577,7 +577,7 @@ eq(launcher.action,"Open KeepThat","one launcher action")
 eq(#launcher.categories,7,"all launchers")
 for i,key in ipairs({"home","Materials","integrations","appearance","advanced","profiles","about"}) do
     eq(launcher.categories[i].key,"KeepThat "..key,"category identity")
-    eq(launcher.categories[i].id,key:lower(),"category route")
+    eq(launcher.categories[i].id,key=="integrations" and "integrations/baganator" or key:lower(),"category route")
     eq(launcher.categories[i].args,nil,"no rendered material tree")
 end
 eq(registered["KeepThat Materials"],nil,"no duplicate registry")
