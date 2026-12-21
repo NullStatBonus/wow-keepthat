@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- Fixed: **Settings header** could treat profile names as formatting. It now shows literal names.
+
 ## 1.0.2
 
 - Fixed: **Compact settings.** The page name appeared twice. The page menu now shows it once.

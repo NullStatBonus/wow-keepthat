@@ -113,3 +113,12 @@ KeepThat SHALL open the seven pages and provider subpages in a shared settings w
 
 - **WHEN** the player toggles a location then disables icon tint
 - **THEN** one write changes only the chosen location and all saved locations remain while disabled
+
+### Requirement: Shared settings header
+KeepThat SHALL show the addon name above a localized active profile label on the shared settings window.
+
+#### Scenario: Active profile changes
+- **WHEN** the settings window opens or refreshes after a profile switch
+- **THEN** the title is KeepThat and the English subtitle reads `Profile: <active name>`
+- **AND** profile names are literal and their stored values are unchanged
+- **AND** test mode continues to identify test settings instead of a player profile

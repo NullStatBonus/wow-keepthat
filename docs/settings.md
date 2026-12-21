@@ -121,7 +121,7 @@ When DFL Profession Journal is installed, its leveling route counts as one more 
 
 For reusable layout and interaction decisions, see [DESIGN.md](../DESIGN.md).
 
-Type `/kt` or choose **Open KeepThat** under **Options > AddOns > KeepThat**. Each Blizzard page opens its matching page in the standalone window. The title shows the active profile or test mode. Changes apply without a reload. Open **Profiles** and select **Switch profile** to switch between Default and this character. Use the profile list for named settings.
+Type `/kt` or choose **Open KeepThat** under **Options > AddOns > KeepThat**. Each Blizzard page opens its matching page in the standalone window. The line below **KeepThat** shows **Profile: Default**, your active profile name, or **Test settings**. Changes apply without a reload. Open **Profiles** and select **Switch profile** to switch between Default and this character. Use the profile list for named settings.
 
 Drag the title area to move the window or the lower corner to resize it. Press **Alt+Up** or **Alt+Down** to change pages. In narrow or short windows, the page menu replaces the sidebar and the separate page heading. Press **Escape** outside combat to close the window.
 

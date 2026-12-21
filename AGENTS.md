@@ -18,7 +18,8 @@ When player-visible behavior, a setting, or a command changes, update the suppor
 ## Testing
 
 - Cover each new behavior with an automated test. Temporarily break the behavior, verify the test fails for the expected reason, then restore the behavior and verify it passes.
-- Run the focused test during implementation. Use `make test` for the full suite and `make check` for packaging and version checks.
+- Run only focused local tests for the changed behavior. Leave full suites to CI. For UI changes, check the affected flow on Classic Era and WoW Forever with CheckThat `--confidence`.
+- Skip browser testing for a flow when its offline checks pass with HIGH confidence on both clients. For lower or missing confidence, inspect the gap and use a focused browser check only where it can add evidence. Keep live-only checks for playtesting. This does not replace owner approval of a new visual design.
 - Keep manual checks short and few. Give each player step one action (`action.text`), then an `expect` that states the result in words a player understands. Put the proof for the reviewer in `reviewer` and `assertions`. Never ask the player to read or interpret a log line.
 - Give only essential setup before the action, but name everything the check depends on: a profession, an installed addon, and turning on debug logging followed by `/reload`. Avoid old versions, disabled addons, and staged characters or items.
 - Verify the result from debug logs or saved variables wherever possible. Add missing evidence in the same change.

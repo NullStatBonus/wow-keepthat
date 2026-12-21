@@ -1649,7 +1649,7 @@ local function sharedWindow(pages)
         rgb = { 0, 0, 0 }, pages = pages,
         scope = function()
             if testing() then return ns.Presentation.Scope() end
-            return L["Profile: %s"]:format(db():GetCurrentProfile())
+            return L["Profile: %s"]:format((db():GetCurrentProfile():gsub("|", "||")))
         end,
         recovery = {
             message=function(_,title) return L["Could not load %s. Try again or select another page."]:format(title) end,
