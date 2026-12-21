@@ -18,7 +18,7 @@ KeepThat SHALL show profile scope, help and selected choices in the settings tre
 - **THEN** the tree identifies category colors and the tooltip shows the reason before expanded details
 
 ### Requirement: Shared helpers and diagnostics
-KeepThat SHALL bundle verified LibThatThat minor 17, show current library versions on About and in reports and keep AceDB storage and use the shared Profiles page exclusively.
+KeepThat SHALL bundle verified LibThatThat minor 17, show current library versions on About and in reports and keep AceDB storage and use the shared Profiles page exclusively. Shared settings SHALL avoid repeating the page title in compact mode. The copy area SHALL fill available space and scroll longer reports.
 
 #### Scenario: Provider changes
 - **WHEN** another provider upgrades the active minor
@@ -43,6 +43,14 @@ KeepThat SHALL bundle verified LibThatThat minor 17, show current library versio
 #### Scenario: Quick link
 - **WHEN** a player presses Enter in a single-line link and opens a report
 - **THEN** the link closes and only the report text is selected
+
+#### Scenario: Compact page title
+- **WHEN** the page menu replaces the sidebar
+- **THEN** the menu names the page once and the separate heading returns with the sidebar
+
+#### Scenario: Report height
+- **WHEN** a player enlarges a short report or opens a longer one
+- **THEN** the selectable area fills the available height and the entire report remains accessible
 
 ### Requirement: Standalone Ace3 settings
 KeepThat SHALL open the seven pages and provider subpages in a shared settings window with live scope and independent category cards without changing saved values during rendering.
