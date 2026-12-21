@@ -85,8 +85,8 @@ for toc, client in pairs({ Vanilla = "era", Camelot = "forever" }) do
     local tips={Register=function() return function() end end,AttachWithShift=function() return function() end end}
     ns.LTTProvider=function(_,method)
         if method=="NewTooltipSections" then return {ItemTooltips=tips},17 end
-        if method=="NewSettingsWindow" then
-            return {NewSettingsWindow=function() return {frame=fakeFrame(),Open=function() end,Close=function() end} end},17
+        if method=="NewSettingsWindow" or method=="NewTabbedPage" then
+            return {NewTabbedPage=function(page) return page end,NewSettingsWindow=function() return {frame=fakeFrame(),Open=function() end,Close=function() end} end},17
         end
     end
     local ok, err = pcall(addon.OnInitialize, addon)
