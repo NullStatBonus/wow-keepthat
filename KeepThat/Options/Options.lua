@@ -1494,7 +1494,6 @@ local function aboutPage()
     local about
     return function(body, width)
         if not about then
-            local report = Options.Tree().args.advanced.args.report
             about = assert(ns.Libraries.Call("NewAbout", body, math.max(width, 180), ns.LibThatThatPins, {
                 heading = L["KeepThat · Version %s"]:format(tostring(ns.version or "unknown")),
                 purpose = L["Mark materials worth saving for your professions."],
@@ -1504,7 +1503,6 @@ local function aboutPage()
                 libraryHelp = L["Compare the included versions with the ones loaded for this session."],
                 library = L["Library"], embedded = L["Embedded"], active = L["Active"], status = L["Status"],
                 missing = L["Missing"], older = L["Older"], newer = L["Newer"], matching = L["Matching"],
-                copyTitle = report.name, onCopy = report.func,
             }))
         end
         assert(about.Refresh(width))

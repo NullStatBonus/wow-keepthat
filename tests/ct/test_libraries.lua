@@ -21,7 +21,7 @@ ct.test("About lists every provider and rereads active library versions", functi
     ctx.ok(about,tostring(ns.Options.fallbackReason))
     ctx.eq(about.toggle,nil)
     ctx.eq(about.form.rows[3].title:GetText(),"Getting started")
-    ctx.ok(about.copyControl,"real support report action")
+    ctx.eq(about.copyControl,nil,"reports belong in Debug")
     ctx.eq(about.cells[0][1]:GetText(),"Library")
     local report = ns.Log.Report()
     ctx.eq(#ns.LibThatThatPins, 7)
