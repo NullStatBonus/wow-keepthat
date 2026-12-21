@@ -25,8 +25,9 @@ KeepThat SHALL bundle verified LibThatThat minor 17, show current library versio
 - **THEN** a reopened page and a new report distinguish active and packaged versions without claiming active provenance
 
 #### Scenario: About
-- **WHEN** the player opens About and expands Library versions
-- **THEN** the shared diagnostics show active and embedded versions including the loaded Ace modules
+- **WHEN** the player opens About
+- **THEN** the version, purpose and Getting started guide appear above a visible library comparison
+- **AND** the shared diagnostics show active and embedded versions including the loaded Ace modules
 
 #### Scenario: Copy or move
 - **WHEN** a player presses Escape in a focused report or cancels a move

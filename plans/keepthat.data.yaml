@@ -53,7 +53,7 @@ sections:
     action:
       kind: manual
       text: CheckThat reads the KeepThat version.
-    expect: The KeepThat version is 1.0.5 or newer.
+    expect: The KeepThat version is 1.0.6 or newer.
     verify:
     - assertions
     call:
@@ -66,14 +66,14 @@ sections:
       addon: KeepThat
       key: entry.version
       op: ge
-      value: 10005
-      label: KeepThat is 1.0.5 or newer
+      value: 10006
+      label: KeepThat is 1.0.6 or newer
     - kind: log
       source: debug
       contains: '[checkthat] entries registered:'
       scope: session
       diagnostic: true
-    notes: The entry returns major*10000 + minor*100 + patch, so 1.0.5 is 10005.
+    notes: The entry returns major*10000 + minor*100 + patch, so 1.0.6 is 10006.
   - id: kt.s12.2
     title: Debug log on
     action:

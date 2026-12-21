@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.6
+
+- Changed: **About.** See getting started tips and compare included and active libraries without expanding a list.
+
 ## 1.0.5
 
 - Fixed: **Settings.** KeepThat was missing from the AddOns list on WoW Forever.

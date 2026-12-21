@@ -1491,24 +1491,24 @@ local function cliPage()
 end
 
 local function aboutPage()
-    local about,form
-    return function(body,width,view)
+    local about
+    return function(body, width)
         if not about then
-            local tree=Options.Tree().args
-            local args,report=tree.about.args,tree.advanced.args.report
-            local rows={{heading=args.version.name},{description=args.what.name}}
-            about=assert(ns.Libraries.Call("NewAbout",body,width,ns.LibThatThatPins,{
-                libraries=L["Library versions"],embedded=L["embedded"],active=L["active"],
-                missing=L["missing"],older=L["older"],newer=L["newer"],matching=L["matching"],
-                copyTitle=report.name,onCopy=report.func,
+            local report = Options.Tree().args.advanced.args.report
+            about = assert(ns.Libraries.Call("NewAbout", body, math.max(width, 180), ns.LibThatThatPins, {
+                heading = L["KeepThat · Version %s"]:format(tostring(ns.version or "unknown")),
+                purpose = L["Mark materials worth saving for your professions."],
+                gettingStarted = L["Getting started"],
+                guide = L["Choose what to mark on Home. Use Materials to review recipes and stock across characters."],
+                libraries = L["Libraries"],
+                libraryHelp = L["Compare the included versions with the ones loaded for this session."],
+                library = L["Library"], embedded = L["Embedded"], active = L["Active"], status = L["Status"],
+                missing = L["Missing"], older = L["Older"], newer = L["Newer"], matching = L["Matching"],
+                copyTitle = report.name, onCopy = report.func,
             }))
-            about.toggle:HookScript("OnClick",function() view.Refresh() end)
-            form=assert(ns.Libraries.Call("NewForm",body,rows))
         end
         assert(about.Refresh(width))
-        local y=about.height+8
-        form.frame:SetPoint("TOPLEFT",0,-y)
-        return y+form.Refresh(width)
+        return about.height
     end
 end
 
@@ -1700,7 +1700,7 @@ local function sharedWindow(pages)
     end
     if Options.AppearancePage then pages[4] = Options.AppearancePage() end
     pages[#pages]=assert(provider.NewTabbedPage({id="about",title=L["About"],scope=profile,
-        help=L["Check the addon version, libraries and chat commands."],tabs={
+        help=L["Check the addon version, library providers and available commands."],tabs={
             {id="summary",title=L["About"],render=aboutPage()},
             {id="cli",title=L["CLI"],render=cliPage()},
         }}))
