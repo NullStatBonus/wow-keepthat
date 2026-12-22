@@ -15,7 +15,8 @@ function Slash.StockStatus()
     if not ok or not name or not realm or not faction or not okM or type(missing) ~= "table" then
         return { L["Stock is not known yet."] }
     end
-    local n = R.Counted and R.Counted() or 0
+    local counted, n = pcall(R.Counted)
+    if not counted or type(n) ~= "number" then return { L["Stock is not known yet."] } end
     local out = {}
     if n == 1 then out[1] = L["Stock: 1 character on %s (%s)."]:format(realm, faction)
     else out[1] = L["Stock: %d characters on %s (%s)."]:format(n, realm, faction) end
@@ -24,6 +25,7 @@ function Slash.StockStatus()
         elseif m.bank then out[#out + 1] = L["%s: bank not counted."]:format(m.name)
         elseif m.mail then out[#out + 1] = L["%s: mailbox not counted."]:format(m.name) end
     end
+    if #out == 1 and n == 0 then return out end
     if #out == 1 then
         local okS, st = pcall(function() return R.State and R.State() end)
         local un = okS and type(st) == "table" and st.unavailable
@@ -67,7 +69,7 @@ function Slash.Run(args, deps)
         local _, reply = P.Set(key, value); return { reply }
     elseif cmd == "help" or cmd == "status" then
         local topic = rest:lower()
-        if topic ~= "" and topic ~= "appearance" and topic ~= "diagnostics" and topic ~= "domain" and topic ~= "stock" then
+        if topic ~= "" and not (cmd == "status" and topic == "all") and topic ~= "appearance" and topic ~= "diagnostics" and topic ~= "domain" and topic ~= "stock" then
             return { L["Topics: appearance, diagnostics, domain, stock."] }
         end
         if cmd == "status" and topic == "stock" then return Slash.StockStatus() end
@@ -89,7 +91,7 @@ function Slash.Run(args, deps)
     elseif cmd == "find" then
         if rest == "" then return { L["Usage: /kt find <name>"] } end
         local found = deps.find(rest)
-        if #found == 0 then return { L['No materials match "%s".']:format(rest) } end
+        if #found == 0 then return { L["No materials match. Try another name."] } end
         local shown
         for _, r in ipairs(found) do if r.visible ~= false then shown = r; break end end
         -- Hidden by the Home checkboxes: say which one shows it instead of opening a hidden page.
@@ -128,11 +130,10 @@ function Slash.Run(args, deps)
         return { L["Usage: /kt testsettings on|off."] }
     elseif cmd == "debug" then
         local arg = rest:lower()
-        if arg == "on" then
-            deps.setDebug(true)
-            return { L["Debug recording is on. Type /kt log to see the report."] }
-        elseif arg == "off" then
-            deps.setDebug(false)
+        if arg == "on" or arg == "off" then
+            local ok, reason = deps.setDebug(arg == "on")
+            if not ok and reason then return { L["Could not change debug recording."] } end
+            if arg == "on" then return { L["Debug recording is on. Type /kt log to see the report."] } end
             return { L["Debug recording is off."] }
         end
     elseif cmd == "demo" and rest == "" then
@@ -158,7 +159,9 @@ function Slash.Run(args, deps)
             if deps.clearLog then deps.clearLog() end
             return {}
         elseif rest ~= "" then return { L["Usage: /kt log or /kt log clear."] } end
-        deps.show(L["KeepThat debug report"], deps.report(), "diagnostics")
+        local function show() deps.show(L["KeepThat debug report"], deps.report(), "diagnostics") end
+        local log = ns.Log and ns.Log.Writer and ns.Log.Writer()
+        if log then log.HandleCommand("log", { show = show }) else show() end
         return {}
     elseif cmd == "probe" then
         local sub, arg = rest:match("^(%S*)%s*(.-)$")
@@ -217,7 +220,7 @@ function Slash.Register(addon)
             elseif kind == "tint" then ns.Adapter.ShowTintSample(addon.db.profile) end
         end,
         clearLog = function()
-            if not ns.Adapter.ConfirmClearLog(function() ns.Log.Clear() end) then
+            if not ns.Log.ConfirmClear() then
                 addon:Print(L["Confirmation is unavailable. Diagnostics were retained."])
             end
         end,
@@ -225,13 +228,20 @@ function Slash.Register(addon)
             ns.Adapter.ShowCopyBox(L["KeepThat - Wowhead link"], "https://www.wowhead.com/classic/item=12360")
         end,
         demo = function() return Slash.Demo(deps) end,
-        report = function() return ns.Log.Report() end,
-        setDebug = function(on) addon.db.profile.debug = on end,
+        report = ns.Log.SupportReport,
+        setDebug = ns.Log.SetDebug,
         testSettings = ns.TestSettings,
     }
     Slash.deps = deps
-    addon:RegisterChatCommand("kt", function(args)
-        local lines = Slash.Run(args, deps)
-        for _, line in ipairs(lines) do addon:Print((line:gsub("|", "||"))) end
-    end)
+    function addon:Print(text)
+        local lib = ns.LTTProvider and ns.LTTProvider(12, "FormatChatLine")
+        if not lib then return end
+        local ok,line = pcall(lib.FormatChatLine,L["KeepThat"],text)
+        if ok and type(line)=="string" then ns.Adapter.LocalMessage(line) end
+    end
+    local function run(args)
+        for _, line in ipairs(Slash.Run(args, deps)) do addon:Print(line) end
+    end
+    addon:RegisterChatCommand("kt", run)
+    addon:RegisterChatCommand("keepthat", run)
 end

@@ -9,7 +9,16 @@ local function get(major)
     if ok and type(lib) == "table" and type(minor) == "number" then return lib, minor end
 end
 
+local native = {NewProfilesPage=true, NewSettingsWindow=true, NewSettingsRegistry=true, NewFormPage=true,
+    NewSettingsLauncher=true, NewCollectionBrowser=true, NewCollectionPage=true, NewItemCue=true,
+    NewCopyWindow=true}
+local function minimum(method)
+    return native[method] and 17 or 11
+end
+
 function B.Has(...)
+    if ns.LTTProvider then return ns.LTTProvider(minimum(...),...) ~= nil end
+    if native[(...)] then return false end
     local lib, minor = get("LibThatThat-1.0")
     if not lib or minor < 6 then return false end
     for i = 1, select("#", ...) do
@@ -19,15 +28,20 @@ function B.Has(...)
 end
 
 function B.Call(method, ...)
-    local lib, minor = get("LibThatThat-1.0")
-    local minimum = (method == "NewSettingsWindow" or method == "NewPanel") and 5 or 4
-    if lib and minor >= minimum and type(lib[method]) == "function" then
+    local lib, minor
+    if ns.LTTProvider then lib,minor = ns.LTTProvider(minimum(method),method)
+    elseif native[method] then return
+    else lib,minor = get("LibThatThat-1.0") end
+    if lib and minor >= 4 and type(lib[method])=="function" then
         local ok, value, extra = pcall(lib[method], ...)
         if ok then return value, extra end
+        return nil, value
     end
 end
 
 function B.Row(pin)
+    local rows = B.Call("LibraryVersions",{pin})
+    if rows then return rows[1].active, rows[1].status end
     local _, active = get(pin.major)
     local status = not active and "missing" or active < pin.minor and "older"
         or active > pin.minor and "newer" or "matching"
@@ -35,6 +49,12 @@ function B.Row(pin)
 end
 
 function B.Report()
+    local report = B.Call("VersionReport",ns.LibThatThatPins)
+    if report then
+        -- Preserve the existing diagnostic keys and missing-value spelling.
+        return (report:gsub(" source="," embeddedRevision="):gsub(" sha256="," embeddedSHA256=")
+            :gsub(" active=%- "," active=unknown "))
+    end
     local lines = {}
     for i, pin in ipairs(ns.LibThatThatPins or {}) do
         local active, status = B.Row(pin)

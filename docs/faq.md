@@ -10,22 +10,23 @@ Edge cases, client differences between **WoW Forever** and **Classic Era**, and 
 
 ## Tooltip line & recipe status
 
-- **Errors never spam Lua popups:** if something goes wrong while drawing the tooltip line (for example after a game patch), KeepThat turns the tooltip line off until the next reload instead of showing a Lua error, and `/kt log` names the failure.
+- **Errors never spam Lua popups:** if something goes wrong while drawing the tooltip line (for example after a game patch), KeepThat turns the tooltip line off until the next reload instead of showing a Lua error, and `/kt log` shows the last failure category.
 - **Classic Era vs. WoW Forever:** `Learned` and `Not learned` show on WoW Forever only in this version. On Classic Era, recipe lines show their skill color only, and there is no `Open …` hint.
 - **Why does a recipe show only a color instead of "Not learned"?** Open each profession window once per character so KeepThat can learn which recipes you know. Until then a recipe shows only its color, never `Not learned`.
 - **Why does an unlearned recipe have no color?** The skill needed to learn a recipe is not in the game data. Below its yellow rank, a recipe you have not learned shows no color because it could be orange or not learnable yet.
 - **How is green rank calculated?** Green starts halfway between the yellow and gray ranks.
 - **Dropped professions & linked windows:** dropping a profession forgets its recipes. Another player's linked profession window is never recorded as yours.
-- **Inspecting recipe knowledge:** `/kt log` lists each profession under `Recipes:` with where its knowledge comes from, whether it is complete, and how many recipes are known.
 
 ## Bags & icon tint
 
-- **Bag addon updates:** if a bag addon changes in a way KeepThat does not expect, KeepThat turns that integration off for the session. The bag addon keeps working, and you see no error. `/kt log` names the integration and the reason.
+- **Settings or report unavailable.** Retry the current page or open **Advanced** to retry a report. If the category is missing, type `/kt`.
+- **Bag addon updates:** if a bag addon changes in a way KeepThat does not expect, KeepThat turns that integration off for the session. The bag addon keeps working, and you see no error. `/kt log` shows the integration state.
 - **Buttons built before KeepThat started:** Bagnon and Baganator buttons that were built before KeepThat started show no tint until a `/reload`. This normally does not happen because KeepThat starts at login, before any bag is opened.
 - **Classic Era bags:** third-party bag integrations are not yet available on Classic Era. The icon tint still works in Blizzard's default bags and bank.
 
 ## Integrations
 
+- **Missing Shopping lists button:** On WoW Forever, check that Auctionator is installed and enabled under **Integrations**. The button stays hidden on Classic Era and when export is unavailable.
 - **Auctionator cost estimate scope:** the cost estimate covers leveling materials only. Endgame lists have no quantities yet, so they have no estimate.
 - **Auctionator shopping list quantities:** Check your stock with `/kt status stock`. Visit missing banks or mailboxes. Incomplete counts produce searches without quantities. The list buys direct ingredients and skips the raw inputs needed only to craft those ingredients.
 - **DFL Profession Journal fixed route:** Profession Journal's live plan (which changes with your bags and prices) is not used; KeepThat uses its fixed route for your faction so counts stay steady.
@@ -58,11 +59,15 @@ Exit the game and back up `WTF` before updating. Replace the addon folder only. 
 - **What happens to my settings during a test run?** When a CheckThat test run of a KeepThat plan starts, KeepThat puts your settings aside and uses test settings (defaults, with the icon tint and leveling marks on). When the run ends, your settings come back exactly as they were, and changes made during the run are dropped. This also happens at your next login if the run ended while KeepThat was off, or if you removed CheckThat. Your stock, recipe records and debug log are never swapped. See [Test settings](settings.md#test-settings-for-testers).
 - **My settings look like defaults and I am not testing.** Type `/kt testsettings`. If test settings are on, `/kt testsettings off` gives your settings back.
 
+## Settings recovery
+
+If a page fails, select **Retry**. You can still open other pages. If the problem continues, use `/kt log` to copy the report. If the settings window cannot open, check that the full KeepThat folder is installed and reload.
+
 ## Reporting a problem
 
 1. Type `/kt debug on` in chat.
 2. Perform the action that went wrong.
-3. Type `/kt log` to open the debug report window (includes every setting, each integration's state, failures, and recorded lines).
+3. Type `/kt log` and review the support summary. Names, raw errors and recorded lines stay local. Missing banks and mailboxes have separate counts.
 4. Press **Ctrl+A**, then **Ctrl+C** to copy the report.
 5. Open an issue with a short description, your client (**WoW Forever** or **Classic Era**), and the copied report.
 

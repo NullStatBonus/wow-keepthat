@@ -13,12 +13,11 @@
 local _, ns = ...
 
 local Overlay = {
-    ALPHA = 0.15,    -- moderate, so the icon, its count and its quality border stay readable
     SUBLEVEL = 1,
 }
 ns.Overlay = Overlay
 
-local records = setmetatable({}, { __mode = "k" })   -- [button] = { itemID, location, host, owner, tex }
+local records = setmetatable({}, { __mode = "k" })   -- [button] = { itemID, location, host, owner, mark }
 
 local function profile()
     return ns.addon and ns.addon.db and ns.addon.db.profile or ns.defaults and ns.defaults.profile or {}
@@ -45,37 +44,39 @@ local function colorFor(rec)
     return nil
 end
 
--- Our texture, made the first time it has to show. Over the icon, below the count and the border:
--- on a host frame (which already sits above the icon) in its BACKGROUND layer, under the host's text;
--- on the button itself in ARTWORK, above the icon (BORDER) and under the count and IconBorder.
-local function create(button, host)
-    local parent = host or button
-    local tex = parent:CreateTexture(nil, host and "BACKGROUND" or "ARTWORK", nil, Overlay.SUBLEVEL)
-    local anchor = host or button.icon or button.Icon or button
-    tex:SetAllPoints(anchor)
-    tex:Hide()
-    return tex
+local function release(rec)
+    if rec.mark then rec.mark.Release(); rec.mark=nil end
+    rec.pending,rec.visible = nil,nil
 end
 
 local function paint(button, rec)
     local c = colorFor(rec)
-    if c then
-        local opacity = profile().maskOpacity
-        local alpha = type(opacity) == "number" and math.max(0, math.min(1, opacity)) or Overlay.ALPHA
-        if alpha == 0 then
-            if rec.tex then rec.tex:Hide() end
-            return
+    local opacity = profile().maskOpacity
+    local alpha = type(opacity)=="number" and math.max(0,math.min(1,opacity)) or ns.defaults.profile.maskOpacity
+    if not c or alpha==0 then release(rec); return end
+    local lib = ns.LTTProvider and ns.LTTProvider(11,"NewIconOverlay")
+    if lib then
+        local anchor = rec.host or button.icon or button.Icon or button
+        if rec.anchor ~= anchor or rec.provider ~= lib then
+            release(rec)
+            rec.anchor,rec.provider = anchor,lib
         end
-        rec.tex = rec.tex or create(button, rec.host)
-        rec.tex:SetColorTexture(c.r or 1, c.g or 1, c.b or 1, alpha)
-        rec.tex:SetBlendMode("ADD")
-        rec.tex:Show()
-    elseif rec.tex then
-        rec.tex:Hide()
+        local why
+        if not rec.mark then
+            rec.mark,why = lib.NewIconOverlay(anchor,{parent=rec.host or button,
+                tintLayer=rec.host and "BACKGROUND" or "ARTWORK",tintSublevel=Overlay.SUBLEVEL})
+        end
+        if rec.mark then
+            rec.visible,why = rec.mark.Update({color={c.r,c.g,c.b},opacity=alpha,blend="ADD"})
+        end
+        rec.pending = why=="combat"
+        if why and not rec.pending then error(why) end
+        return
     end
+    release(rec)
 end
 
-function Overlay.Apply(button, itemID, location, host, owner)
+function Overlay.Apply(button, itemID, location, host, owner, bag, slot)
     if type(button) ~= "table" then return end
     local rec = records[button]
     if not rec then
@@ -85,7 +86,11 @@ function Overlay.Apply(button, itemID, location, host, owner)
     end
     rec.itemID = type(itemID) == "number" and itemID or nil
     rec.location = location or rec.location
-    rec.host = rec.host or host
+    if itemID and rec.host ~= host then
+        release(rec)
+        rec.host = host
+    end
+    rec.bag,rec.slot = bag,slot
     rec.owner = owner
     paint(button, rec)
 end
@@ -98,7 +103,8 @@ end
 -- Re-color, re-classify and hide every known texture (a setting, color or skill changed).
 function Overlay.Refresh()
     for button, rec in pairs(records) do
-        local ok, err = pcall(paint, button, rec)
+        local ok, err = true
+        if not rec.pending then ok, err = pcall(paint, button, rec) end
         if not ok then
             if ns.Log then ns.Log.Failure("overlay", err) end
             return
@@ -106,10 +112,45 @@ function Overlay.Refresh()
     end
 end
 
--- The texture KeepThat drew on a button, or nil (tests and the debug report).
-function Overlay.TextureFor(button)
+if ns.Context and ns.Context.OnChange then ns.Context.OnChange(Overlay.Refresh) end
+
+function Overlay.Visible(button)
     local rec = records[button]
-    return rec and rec.tex or nil
+    if rec and rec.mark then return rec.visible and ns.Adapter.TextureShown(rec.anchor) end
+    return false
 end
 
-if ns.Context and ns.Context.OnChange then ns.Context.OnChange(Overlay.Refresh) end
+-- Retry through the owner. The slot can change while the button is protected.
+function Overlay.AfterCombat()
+    local eui, merchant
+    for button,rec in pairs(records) do
+        if rec.pending then
+            rec.pending = nil
+            local ok,err = pcall(function()
+                if rec.owner=="blizzard" then
+                    local A = ns.Adapter
+                    local bag = A.CallMethod(button,"GetBankTabID") or rawget(button,"bankTabID")
+                    local slot = A.CallMethod(button,"GetContainerSlotID") or rawget(button,"containerSlotID")
+                    -- A classic bank button can report zero for its parent (the backpack).
+                    if not bag and rec.location=="bags" then bag=A.CallMethod(button,"GetBagID") end
+                    bag,slot = bag or rec.bag,slot or rec.slot
+                    Overlay.Apply(button,A.ContainerItemID(bag,slot),A.BagLocation(bag),nil,rec.owner,bag,slot)
+                elseif rec.owner=="bagnon" then ns.Bagnon.Paint(button)
+                elseif rec.owner=="baganator" then ns.Baganator.Paint(button)
+                elseif rec.owner=="ellesmereui" then eui=true
+                elseif rec.owner=="merchant" then merchant=true end
+            end)
+            if not ok and ns.Log then ns.Log.Failure("overlay",err) end
+        end
+    end
+    local function repaint(fn)
+        local ok,err=pcall(fn)
+        if not ok and ns.Log then ns.Log.Failure("overlay",err) end
+    end
+    if eui then repaint(ns.EllesmereUI.Repaint) end
+    if merchant then repaint(ns.Merchant.Paint) end
+end
+
+if ns.Start then ns.Start(function(addon)
+    if ns.Listen then ns.Listen(addon,"PLAYER_REGEN_ENABLED",Overlay.AfterCombat) end
+end) end

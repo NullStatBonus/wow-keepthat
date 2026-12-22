@@ -7,7 +7,12 @@ Lets the player turn the materials they still need into an Auctionator shopping 
 ## Requirements
 
 ### Requirement: Export a shopping list for a profession
-When Auctionator is loaded, the player SHALL be able to export the enabled materials of one profession and category (endgame or leveling) as an Auctionator shopping list named `KeepThat: <Profession> <Category>`.
+In Materials → Shopping lists, when Auctionator export is available, the player SHALL be able to export the enabled materials of one profession and category (endgame or leveling) as an Auctionator shopping list named `KeepThat: <Profession> <Category>`.
+
+#### Scenario: Browse during a shopping trip
+- **WHEN** the player opens Shopping lists from Tree, Ledger or Gallery
+- **THEN** a shared drawer groups exports by profession independently of search and filters
+- **AND** Back or Escape restores the material selection, search, mode and scroll position
 
 #### Scenario: Export leveling materials
 - **WHEN** Auctionator is loaded and the player exports Tailoring leveling materials
@@ -40,18 +45,18 @@ Exporting the same profession and category again SHALL replace the earlier KeepT
 - **THEN** Auctionator has one `KeepThat: Tailoring Leveling` list reflecting the second export, and the player's own lists are unchanged
 
 ### Requirement: Unavailable without Auctionator
-When Auctionator is not loaded, or its interface cannot be used, the export control SHALL be disabled with a short reason, and nothing SHALL error.
+The browser SHALL hide Shopping lists when Auctionator is missing, disabled or unavailable. It SHALL keep exports and estimates out of the material rows.
 
 #### Scenario: Auctionator missing
 - **WHEN** Auctionator is not installed
-- **THEN** the export control is disabled and says that Auctionator is needed
+- **THEN** Materials shows no shopping list button and no disabled export rows
 
 ### Requirement: Estimated cost of the leveling materials
-While Auctionator is available and the leveling cost estimate setting is on, the profession page SHALL show an estimated cost for the leveling list: the sum of price times quantity still needed over its materials, with prices from Auctionator's last scan.
+While Auctionator is available and the leveling cost estimate setting is on, the Shopping lists drawer SHALL show under each applicable profession an estimated cost for the leveling list: the sum of price times quantity still needed over its materials, with prices from Auctionator's last scan.
 
 #### Scenario: All prices known
 - **WHEN** the leveling list needs 20 Runecloth priced 50 silver and 10 Mageweave Cloth priced 1 gold, and the setting is on
-- **THEN** the page shows an estimate of 20 gold
+- **THEN** the drawer shows an estimate of 20 gold
 
 ### Requirement: Unknown prices
 A price Auctionator has no value for, or reports as too old, SHALL count as unknown and SHALL NOT count as zero. A material with no quantity still needed SHALL count as unknown. A total with unknown parts is a lower bound, so it SHALL be rounded down to the silver, and an exact total SHALL be rounded up.

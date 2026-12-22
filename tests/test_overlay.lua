@@ -30,6 +30,7 @@ end
 
 local ns = { Start = function() end }
 H.locale(ns)
+local textureFor=H.overlays(ns)
 H.load("Core/Defaults.lua", ns)
 local profile = copy(ns.defaults.profile)
 profile.mask = true
@@ -51,11 +52,11 @@ local purple, green = profile.colors.endgame, profile.colors.leveling
 -- Tint
 local b = fakeButton()
 O.Apply(b, 1, "bags")
-local t = O.TextureFor(b)
+local t = textureFor(b)
 eq(t ~= nil and t.shown, true, "an endgame item in bags is tinted")
 eq(t.r, purple.r, "in the endgame color")
 eq(t.blend, "ADD", "with ADD blend")
-eq(t.a, 0.15, "15 percent tint")
+eq(t.a, 0.5, "50 percent default tint")
 eq(t.anchor, b.icon, "over the icon")
 eq(t.layer, "ARTWORK", "on the button below the count and border")
 eq(b.created, 1, "one texture")
@@ -65,18 +66,18 @@ eq(b.created, 1, "a repaint reuses the texture")
 -- Leveling and both
 local b2, b3 = fakeButton(), fakeButton()
 O.Apply(b2, 2, "bags"); O.Apply(b3, 3, "bags")
-eq(O.TextureFor(b2).g, green.g, "a leveling item uses the leveling color")
-eq(O.TextureFor(b3).r, purple.r, "an item in both categories uses the endgame color")
-eq(O.TextureFor(b3).g, purple.g, "an item in both categories uses the endgame color (green part)")
+eq(textureFor(b2).g, green.g, "a leveling item uses the leveling color")
+eq(textureFor(b3).r, purple.r, "an item in both categories uses the endgame color")
+eq(textureFor(b3).g, purple.g, "an item in both categories uses the endgame color (green part)")
 
 -- Unmarked and empty slots create nothing
 local b4 = fakeButton()
 O.Apply(b4, 4, "bags"); O.Apply(fakeButton(), nil, "bags")
-eq(O.TextureFor(b4), nil, "an unmarked item gets no texture")
+eq(textureFor(b4), nil, "an unmarked item gets no texture")
 
 -- Moved item: an unmarked item (or nothing) takes the slot
 O.Apply(b, 4, "bags")
-eq(O.TextureFor(b).shown, false, "the slot hides when an unmarked item takes its place")
+eq(textureFor(b).shown, false, "the slot hides when an unmarked item takes its place")
 O.Apply(b, 1, "bags"); eq(t.shown, true, "and shows again when the marked item comes back")
 O.Apply(b, nil, "bags")
 eq(t.shown, false, "an emptied slot hides")
@@ -86,13 +87,13 @@ O.Apply(b, 1, "bags")
 profile.locations.merchant = false
 local m = fakeButton()
 O.Apply(m, 1, "merchant")
-eq(O.TextureFor(m), nil, "merchant icons show nothing while Merchant is off")
+eq(textureFor(m), nil, "merchant icons show nothing while Merchant is off")
 profile.locations.merchant = true
 O.Refresh()
-eq(O.TextureFor(m).shown, true, "a known merchant icon shows once Merchant is on")
+eq(textureFor(m).shown, true, "a known merchant icon shows once Merchant is on")
 profile.locations.merchant = false
 O.Refresh()
-eq(O.TextureFor(m).shown, false, "and hides again when it is turned off")
+eq(textureFor(m).shown, false, "and hides again when it is turned off")
 profile.locations.bags = false; O.Refresh()
 eq(t.shown, false, "bags off hides bag icons")
 profile.locations.bags = true; O.Refresh()
@@ -108,14 +109,14 @@ eq(t.g, 0.5, "orange")
 O.Apply(b4, 4, "bags")
 marks[4] = { leveling = {} }
 O.Refresh()
-eq(O.TextureFor(b4) ~= nil and O.TextureFor(b4).shown, true, "a known slot whose item becomes marked shows")
+eq(textureFor(b4) ~= nil and textureFor(b4).shown, true, "a known slot whose item becomes marked shows")
 marks[4] = nil; O.Refresh()
 
 -- Mask off hides everything
 profile.mask = false; O.Refresh()
-eq(t.shown or O.TextureFor(b2).shown or O.TextureFor(b3).shown, false, "mask off hides every texture")
+eq(t.shown or textureFor(b2).shown or textureFor(b3).shown, false, "mask off hides every texture")
 local b5 = fakeButton(); O.Apply(b5, 1, "bags")
-eq(O.TextureFor(b5), nil, "mask off draws nothing new")
+eq(textureFor(b5), nil, "mask off draws nothing new")
 profile.mask = true; O.Refresh()
 eq(t.shown, true, "mask on shows them again")
 
@@ -123,9 +124,9 @@ eq(t.shown, true, "mask on shows them again")
 local host = fakeButton()
 local e = fakeButton()
 O.Apply(e, 1, "bags", host)
-eq(O.TextureFor(e).parent, host, "with a host, the texture is made on the host")
-eq(O.TextureFor(e).anchor, host, "and covers it")
-eq(O.TextureFor(e).layer, "BACKGROUND", "below the host's own text")
+eq(textureFor(host).parent, host, "with a host, the texture is made on the host")
+eq(textureFor(host).anchor, host, "and covers it")
+eq(textureFor(host).layer, "BACKGROUND", "below the host's own text")
 eq(e.created, 0, "nothing is made on the button itself")
 
 -- Owner: hidden while its integration is not active
@@ -133,26 +134,28 @@ local active = { bagnon = true }
 ns.Integrations = { Active = function(k) return active[k] or false end }
 local o = fakeButton()
 O.Apply(o, 1, "bags", nil, "bagnon")
-eq(O.TextureFor(o).shown, true, "an active owner's button shows")
+eq(textureFor(o).shown, true, "an active owner's button shows")
 active.bagnon = false; O.Refresh()
-eq(O.TextureFor(o).shown, false, "an owner turned off hides its buttons")
+eq(textureFor(o).shown, false, "an owner turned off hides its buttons")
 eq(t.shown, true, "and others are unaffected")
 
--- Tint strength follows the "Icon tint strength" setting (OLED: dimmable); 0.15 by default.
+-- Tint strength follows the "Icon tint strength" setting (OLED: dimmable).
 profile.maskOpacity = 0.2
 O.Refresh()
 local probe = fakeButton()
 O.Apply(probe, 1, "bags")
-local tex = O.TextureFor(probe)
+local tex = textureFor(probe)
 eq(tex and tex.a, 0.2, "tint alpha follows the setting")
 profile.maskOpacity = 0
 O.Refresh()
 eq(tex.shown, false, "zero hides tint")
 profile.maskOpacity = nil
+O.Refresh()
+eq(textureFor(probe).a, 0.5, "missing strength uses the default")
 
 -- A classify error is contained
 ns.Context.Classify = function() error("boom") end
 local x = fakeButton(); O.Apply(x, 1, "bags")
-eq(O.TextureFor(x), nil, "a classify error draws nothing and raises nothing")
+eq(textureFor(x), nil, "a classify error draws nothing and raises nothing")
 
 H.done()

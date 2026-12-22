@@ -31,6 +31,8 @@ Paste this into the description box (CurseForge and Wago both take Markdown or H
 
 **See why a crafting material matters.**
 
+Choose which materials to keep and where to tint icons. Set Bags, Bank and Merchant separately on Home.
+
 KeepThat marks materials for endgame crafting and profession leveling. Hold **Shift** over a marked item to see stock, recipes and guide estimates.
 
 ### Hoard vs. sell at a glance
@@ -48,14 +50,14 @@ Leveling starts off. Turn on **Leveling materials** on Home to see those marks. 
 
 - **Levelers with full bags:** Check which materials your active guides use.
 - **Gatherers & AH sellers:** Even if you don't craft, spot high-demand materials that crafters and raiders buy so you list them on the AH instead of vendoring them.
-- **Profession levelers:** Track how many mats you still need from your current skill to 300, estimate the gold cost with Auctionator, and export a one-click shopping list for only what you're missing.
+- **Profession levelers:** Track how many mats you still need from your current skill to 300, estimate the gold cost with Auctionator, and export a shopping list for only what you're missing.
 - **Altaholics & bank-alt managers:** See your combined stock across bags, bank, and mailbox on the same realm and faction so you stop over-hoarding.
 
 ### Quick start
 
 1. **Install and hover any material** to see endgame tags right away. Hold **Shift** for recipes, quantities, and your alt stock.
 2. **Type `/kt`** if you are leveling professions or clearing bags often:
-   - Use **Profiles** to choose shared, character or named settings.
+   - Open **Profiles** to switch between Default, character and named settings.
    - Turn on **Leveling materials** to mark 1–300 guide materials.
    - Turn on **Icon tint** to highlight keepers right in your bags, bank, and vendor buyback tab.
 
@@ -70,7 +72,7 @@ Leveling starts off. Turn on **Leveling materials** on Home to see those marks. 
 - **Stock across characters:** Hold Shift for the combined count and each character’s share. A plus sign means the count is incomplete.
 - **SellThat support** lets SellThat check which whole stacks KeepThat marks before a vendor sale on either client.
 - **Icon tint (off by default):** Lightly tints marked items in your bags, bank, and merchant window—including the **buyback tab**, so you can catch a valuable mat you sold by mistake.
-- **Settings:** See which profile you are editing. Choose endgame and leveling materials separately and use the color key to browse them.
+- **Settings:** Preview loot alerts and sounds. Retry a failed sample from the same page. See which profile you are editing. Choose endgame and leveling materials separately and use the color key to browse them.
 - **Loot toast (off by default):** A compact pop-up with a category stripe when you loot a marked material, showing the item icon, count, and whether it's for endgame or leveling. Plays a customizable game sound (auction house opening by default, or None). Choose a background color and adjust background, text and icon opacity separately, scale it, preview it, and drag it anywhere on your screen before locking it in place.
 - **Your choice, item by item:** Browse materials in Tree, compare shortages in Ledger or inspect icons in Gallery, turn any item on or off, search by name (or `/kt find <name>`), and copy Wowhead links with one click.
 
@@ -80,7 +82,7 @@ Leveling starts off. Turn on **Leveling materials** on Home to see those marks. 
 
 **Optional addon integrations (WoW Forever):**
 - **Baganator, Bagnon, and EllesmereUI Bags:** Show the icon tint directly in your bag addon.
-- **Auctionator:** Export a shopping list of only the materials you still need for a profession, and optionally show a gold cost estimate for leveling materials (from Auctionator's last scan) on profession pages and in the Shift tooltip.
+- **Auctionator:** Open **Materials → Shopping lists** to export a list of only the materials you still need for a profession, and optionally show a gold cost estimate for leveling materials (from Auctionator's last scan) in the drawer and in the Shift tooltip.
 - **DFL Profession Journal:** Adds its leveling route and counts alongside the built-in guides.
 
 If any optional addon is missing or changes, KeepThat turns off only that integration and keeps working with no errors. (Integrations are not yet available on Classic Era; Blizzard bags and bank tinting still work there.)
@@ -92,11 +94,11 @@ If any optional addon is missing or changes, KeepThat turns off only that integr
 - Counts follow the free guides above. Your own route may need more or less, so a range shows how much the guides agree.
 - Forever includes shared Era reagents and selected Forever recipes. The lists do not cover every endgame use.
 - Cross-character stock counts a character after it logs in once and you open its bank and mailbox there. Only characters on the same realm and faction are counted. `/kt status stock` lists any missing banks or mailboxes.
-- **Profiles** lets you create, switch, copy, reset or delete settings profiles. New characters start with the shared Default profile.
+- **Profiles** lets you switch, create, copy or reset settings and delete unused named profiles. New characters start with the shared Default profile.
 
 **Documentation:** [Settings & Setup](https://github.com/NullStatBonus/wow-keepthat/blob/main/docs/settings.md) · [Commands](https://github.com/NullStatBonus/wow-keepthat/blob/main/docs/commands.md) · [FAQ & Troubleshooting](https://github.com/NullStatBonus/wow-keepthat/blob/main/docs/faq.md)
 
-**Problems?** Type `/kt debug on`, repeat what went wrong, then type `/kt log`. Copy the report and send it with your client (Classic Era or Forever).
+**Problems?** Type `/kt debug on`, repeat what went wrong, then type `/kt log`. Resize the report window to review the summary before copying it. Names and log lines stay local. Use `/kt status stock` to see which characters need a bank or mailbox visit.
 
 Free and open source (MIT). The Ace3 libraries in the addon keep their own license.
 

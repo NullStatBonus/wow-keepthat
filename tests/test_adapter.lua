@@ -141,71 +141,6 @@ eq(tostring(hidVis["Class Skills"]) .. tostring(hidVis.Professions), "niltrue",
 A.env = {}
 eq(next((A.ProfessionSkills())), nil, "no API: no skills")
 
--- Footer "Clear search" button in an AceGUI window: shown while wanted, cleaned up on AceGUI's
--- OnRelease callback (fired by AceGUI:Release, the path Close and Escape take), on a window change,
--- and when no window is open (Codex review).
-local function fakeFrame()
-    local f = { shown = false, points = {} }
-    function f:SetSize() end
-    function f:SetParent(p) self.parent = p end
-    function f:ClearAllPoints() self.points = {} end
-    function f:SetPoint(...) self.points[#self.points + 1] = { ... } end
-    function f:SetText(t) self.text = t end
-    function f:SetScript(_, fn) self.onClick = fn end
-    function f:Show() self.shown = true end
-    function f:Hide() self.shown = false end
-    return f
-end
-local made, lastButton = 0, nil
-A.env = { CreateFrame = function() made = made + 1; lastButton = fakeFrame(); return lastButton end }
-local function fakeWidget()
-    local statusbg = fakeFrame()
-    local w = { frame = fakeFrame(), events = {}, statusbg = statusbg,
-        statustext = { GetParent = function() return statusbg end } }
-    function w:SetCallback(name, fn) self.events[name] = fn end
-    function w:Fire(name) if self.events[name] then self.events[name](self) end end
-    return w
-end
-local function lastX(f) return f.points[#f.points][2] end
-local widget = fakeWidget()
-eq(A.FooterButton(widget, "Clear search", function() end, true), true, "button placed")
-eq(made, 1, "one button")
-eq(lastButton.shown, true, "shown while searching")
-eq(lastX(widget.statusbg), -236, "the status bar is narrowed while it shows")
-A.FooterButton(widget, "Clear search", function() end, false)
-eq(lastButton.shown, false, "hidden when not searching")
-eq(lastX(widget.statusbg), -132, "and the status bar restored")
-A.FooterButton(widget, "Clear search", function() end, true)
-widget:Fire("OnRelease")   -- what AceGUI:Release does for Close and Escape
-eq(lastButton.shown, false, "released window: the button is hidden")
-eq(lastButton.onClick, nil, "and its KeepThat click is gone")
-eq(lastX(widget.statusbg), -132, "and the status bar restored")
--- Switching to another window cleans up the first.
-local w1, w2 = fakeWidget(), fakeWidget()
-A.FooterButton(w1, "Clear search", function() end, true)
-A.FooterButton(w2, "Clear search", function() end, false)
-eq(lastX(w1.statusbg), -132, "the previous window's status bar is restored on a switch")
--- No open window: hidden.
-A.FooterButton(w1, "Clear search", function() end, true)
-eq(A.FooterButton(nil, "Clear search", function() end, true), false, "no window: nothing shown")
-eq(lastButton.shown, false, "and the button is hidden")
-eq(lastX(w1.statusbg), -132, "and the status bar restored")
-eq(made, 1, "the same button is reused")
-
-
--- Closing the game's Settings window: the current SettingsPanel, the older frame, or nothing.
-local hidden = {}
-local function panel(name) return { Hide = function() hidden[#hidden + 1] = name .. ":Hide" end } end
-A.env = { SettingsPanel = panel("SettingsPanel"), HideUIPanel = function(f) hidden[#hidden + 1] = f == A.env.SettingsPanel and "SettingsPanel" or "other" end }
-eq(A.CloseGameSettings(), true, "SettingsPanel closed")
-eq(hidden[#hidden], "SettingsPanel", "through HideUIPanel")
-A.env = { InterfaceOptionsFrame = panel("InterfaceOptionsFrame") }
-eq(A.CloseGameSettings(), true, "older options frame closed")
-eq(hidden[#hidden], "InterfaceOptionsFrame:Hide", "with Hide when HideUIPanel is missing")
-A.env = { SettingsPanel = panel("SettingsPanel"), HideUIPanel = function() error("blocked") end }
-eq(A.CloseGameSettings(), true, "an error while closing is contained")
-A.env = {}
-eq(A.CloseGameSettings(), nil, "no Settings window: nil")
 -- Events: the client says which exist; unknown when it cannot.
 A.env = { C_EventUtils = { IsEventValid = function(e) return e == "LEARNED_SPELL_IN_SKILL_LINE" end } }
 eq(A.EventKnown("LEARNED_SPELL_IN_SKILL_LINE"), true, "a client event is known")
@@ -281,11 +216,24 @@ do
     local frame
     A.env = { CreateFrame = function() frame = fake(); return frame end, UIParent = {} }
     local ended = 0
+    local overlay
+    ns.LTTProvider=function() return {} end
+    ns.Libraries={Call=function(name)
+        if name=="NewPanel" then frame=fake();return frame,{} end
+        if name=="NewItemCue" then return {frame=fake(),Bind=function(item)
+            overlay=item.overlay; return 44
+        end} end
+    end}
+    A.ItemIcon=function() return nil end
     local p = { colors = { endgame = { r = 1, g = 0, b = 1 } }, maskOpacity = 0.4 }
     eq(A.ShowTintSample(p, function() ended = ended + 1 end), true, "the tint sample shows")
+    ns.Presentation={Profile=function() return p end}
     p.maskOpacity = 0
+    A.RefreshTintSample()
     frame.scripts.OnUpdate(frame, 2)
-    eq(frame.tint.hidden, true, "zero hides preview tint")
+    eq(overlay.opacity, 0, "zero clears preview tint")
+    p.maskOpacity=1;A.RefreshTintSample()
+    eq(overlay.opacity,1,"full strength reuses the cue")
     p.maskOpacity = 0.4
     eq(ended, 0, "not ended before 4 seconds")
     frame.scripts.OnUpdate(frame, 2.5)
@@ -296,23 +244,5 @@ do
     eq(A.ShowTintSample(p), true, "shown again without a callback")
     frame.scripts.OnUpdate(frame, 5)
     eq(ended, 1, "no callback: nothing runs")
-end
-do
-    local f = { old = {} }
-    function f:GetBackdrop() return self.old end
-    function f:GetBackdropColor() return 0, 0, 0, 1 end
-    function f:GetBackdropBorderColor() return 1, 1, 1, 1 end
-    function f:SetBackdrop(value) self.style = value end
-    function f:SetBackdropColor(_, _, _, a) self.opacity = a end
-    function f:SetBackdropBorderColor(r) self.edge = r end
-    local w = { frame = f, OnRelease = function(self) self.released = true end }
-    A.StyleSettings(w)
-    A.StyleSettings(w)
-    eq(f.opacity, 0.8, "settings surface")
-    eq(f.style.edgeSize, 1, "fine edge")
-    w:OnRelease()
-    eq(f.style, f.old, "pooled widget gets its backdrop back")
-    eq(f.edge, 1, "pooled edge restored")
-    eq(w.released, true, "original release still runs")
 end
 H.done()

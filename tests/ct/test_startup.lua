@@ -4,17 +4,9 @@ local ct = ...
 
 local function plain(t) return (tostring(t):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 
--- The fake client has no Blizzard Settings categories, so the Options starter fails at its first
--- AddToBlizOptions call. tests/test_smoke.lua runs that starter to its end.
-local function unexpected(ctx)
-    for _, f in ipairs(ctx.ns.Log.failures) do
-        if not tostring(f.message):find("index local 'category'", 1, true) then return tostring(f.message) end
-    end
-end
-
 ct.test("the addon loads and starts on a fresh account", function(ctx)
     ctx.eq(ctx.ns.client, ct.client, "client")
-    ctx.eq(unexpected(ctx), nil, "nothing else failed at startup")
+    ctx.eq(#ctx.ns.Log.failures, 0, "no startup failures without Blizzard categories")
     for _, name in ipairs({ "Context", "Options", "Tooltip", "Toast", "Integrations", "StockRecorder" }) do
         ctx.eq(type(ctx.ns[name]), "table", "module " .. name)
     end
@@ -42,17 +34,16 @@ ct.test("the /kt commands run", function(ctx)
     for _, cmd in ipairs({ "demo", "test", "test toast", "test tooltip", "test copy", "help", "status" }) do
         ctx.slash("/kt " .. cmd)
     end
-    ctx.eq(unexpected(ctx), nil, "no command logged a failure")
+    ctx.eq(#ctx.ns.Log.failures, 0, "no command logged a failure")
 end)
 
 ct.test("/kt opens the settings window", function(ctx)
     ctx.ns.Adapter.ItemName(12360) -- Decode the fake client item fixture outside the slash command budget.
-    local dialog = LibStub("AceConfigDialog-3.0")
-    ctx.eq(dialog.OpenFrames.KeepThat, nil, "closed at login")
+    ctx.eq(ctx.ns.Options.IsOpen(), false, "closed at login")
     ctx.slash("/kt")
     ctx.ok(ctx.ns.Options.IsOpen(), "open after /kt")
     ctx.ok(ctx.ns.Options.window.frame:IsShown(), "the normal opener uses the shared window")
-    ctx.eq(dialog.OpenFrames.KeepThat, nil, "no duplicate dialog")
+    ctx.eq(LibStub("AceConfigDialog-3.0",true), nil, "no duplicate dialog")
 end)
 
 ct.test("AceConfig accepts the options table and refuses a broken one", function(ctx)

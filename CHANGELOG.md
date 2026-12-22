@@ -1,11 +1,59 @@
 # Changelog
 
+## 1.0.6
+
+- Changed: **About.** See getting started tips and compare included and active libraries without expanding a list.
+
+## 1.0.5
+
+- Fixed: **Settings.** KeepThat was missing from the AddOns list on WoW Forever.
+
+## 1.0.4
+
+- Changed: **Windows.** Separate Appearance controls and move command help to the CLI tab.
+- Changed: **Settings.** Explain each Settings section without repeating the Home summary.
+- Changed: **Close.** Use the shared slate button with a crimson hover.
+
+## 1.0.3
+
+- Switch Materials views with tabs that keep your search and selected item. Open provider settings directly under Integrations on Forever.
+- Changed: **Appearance.** Related preview actions sit together and wrap in narrow windows.
+- Changed: **Previews.** Retry a busy loot preview when the live notifications finish. Tooltip and tint failures identify the affected sample.
+- Changed: **Settings.** Short buttons and choices stay compact. About displays the version and opens the debug report.
+- Fixed: **Sound.** When a sound pack is missing, Play now uses the same fallback as live loot. Your saved cue returns when the pack is available.
+- Fixed: **Settings header** could treat profile names as formatting. It now shows literal names.
+
+## 1.0.2
+
+- Fixed: **Compact settings.** The page name appeared twice. The page menu now shows it once.
+- Fixed: **Copy window.** Short reports left a large empty area. The text box now fills the window.
+
+## 1.0.1
+
+- Changed: **Home** now groups the Bags, Bank and Merchant choices under Icon tint.
+- Changed: **Integrations** and **Advanced** use the same controls as the other settings pages.
+- Fixed: **Shopping lists** returns to the same material after you select Back.
+- Fixed: **Loot alerts** take priority over sample messages.
+- Fixed: **Advanced** lets you retry a failed copy window without creating another report.
+
 ## 1.0.0
 
 - New: **KeepThat marks more WoW Forever materials**, including Death Lotus and Fel Leather.
+- Changed: **Icon tint strength** now defaults to 50%.
+- Changed: **Shopping lists** now groups Auctionator exports and estimates by profession in Materials.
+- Changed: `/kt status` shows a summary. Use `/kt status all` for the full list.
+- Changed: The support report excludes names and recorded lines.
+- Changed: **Profiles** now shows one confirmation for each switch, copy, reset or deletion.
+- Changed: You can delete only unused named profiles.
+- Changed: Buttons show clearer feedback when you point to them or use the keyboard.
+- Changed: Preview colors before you save them.
 - Changed: Hold Shift to see stock first and recipe details below it.
 - Changed: Materials opens a profession you know when possible.
 - Changed: Classic Era shows one notice for unavailable integrations.
+- Fixed: An idle tracker could block chat and movement keys.
+- Fixed: Failed loot previews gave no feedback. You can now retry the sample in Appearance.
+- Fixed: **Appearance** could open a second settings window. You can now retry a page in the same window.
+- Fixed: CheckThat could miss failures when KeepThat switched test settings.
 - Fixed: Shopping lists previously included both crafted materials and the ingredients to make them.
 - Fixed: Incomplete stock counts could show a purchase quantity and cost that were too high.
 - Fixed: Some leveling guides counted recipes that could no longer increase your skill.

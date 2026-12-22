@@ -1,12 +1,12 @@
 # settings-interaction Specification
 
 ## Purpose
-TBD - created by archiving change cohesive-addon-presentation. Update Purpose after archive.
+Keep each settings route usable through the same window and preserve the scope of player edits.
 
 ## Requirements
 
 ### Requirement: Settings landmarks
-The addon SHALL expose Home, Materials, Integrations, Appearance, Advanced and About in that order with its existing renderer. Home SHALL emphasize feature choices, Appearance SHALL own visuals/positioning, Advanced SHALL show diagnostics/scope, and About SHALL show version/purpose/commands. Existing feature controls SHALL remain reachable.
+The addon SHALL expose Home, Materials, Integrations, Appearance, Advanced, Profiles and About in that order with the embedded LibThatThat renderer. Home SHALL emphasize feature choices, Appearance SHALL own visuals/positioning, Advanced SHALL show diagnostics/scope, and About SHALL show version/purpose/commands. Existing feature controls SHALL remain reachable.
 
 #### Scenario: Common landmarks
 - **WHEN** the settings UI opens
@@ -18,7 +18,7 @@ The addon SHALL expose Home, Materials, Integrations, Appearance, Advanced and A
 
 #### Scenario: Existing renderer and domain content
 - **WHEN** settings are reorganized
-- **THEN** AceConfig remains; Materials retains search/stock/recipes/export/copy behavior and Integrations retains optional detection and Classic Era limits
+- **THEN** the registered data remains available and Materials retains search/stock/recipes/export/copy behavior and Integrations retains optional detection and Classic Era limits
 
 ### Requirement: Settings scope and immediate parity
 The window title SHALL remain KeepThat; page content SHALL explain the active Shared settings or This character scope. Persistence defaults SHALL remain unchanged. UI and slash setters SHALL share validation and refresh behavior, applying without reload on the next normal refresh at latest. Scope switches SHALL explain their effect before applying, retain both profiles and never silently copy or reset data.

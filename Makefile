@@ -56,3 +56,28 @@ check-libraries:
 	else \
 		opa test policy && opa eval --fail -d policy -i build/libraries.json 'data.main.valid'; \
 	fi
+
+.PHONY: test-fast ci smoke integration test-full
+test-fast:
+	@for file in tests/test_*.lua; do test "$$file" != "tests/$$FOCUS" || exit 0; done; echo "Use make test-fast FOCUS=test_core.lua"; exit 1
+	@luajit tests/run.lua "tests/$$FOCUS"
+
+ci: check test-lua test-py smoke
+
+# Load only packaged code so untracked local files cannot hide missing dependencies.
+smoke:
+	@set -e; stage=$$(mktemp -d); \
+	trap 'rm -rf "$$stage"' EXIT; \
+	mkdir "$$stage/tests"; cp tests/ct/test_startup.lua "$$stage/tests/"; \
+	if [ -n "$$PACKAGE" ]; then unzip -q "$$PACKAGE" -d "$$stage"; else \
+	    git ls-files -z KeepThat > "$$stage/manifest"; \
+	    tar -cf "$$stage/addon.tar" --null -T "$$stage/manifest"; \
+	    tar -xf "$$stage/addon.tar" -C "$$stage"; \
+	fi; \
+	$(CT) test "$$stage/KeepThat" --tests "$$stage/tests" --client both --name "the addon loads and starts on a fresh account"
+
+integration: test-ct plan
+
+test-full: test-lua test-py integration
+
+include tools/verification.mk

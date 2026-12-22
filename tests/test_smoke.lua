@@ -1,6 +1,4 @@
--- Runs every startup function of each client with stubbed Ace libraries, to its end. Only the end of the Options
--- starter needs this: CheckThat's fake client has no Blizzard Settings categories, so it stops there in
--- tests/ct/test_startup.lua, which covers the rest of startup with the libraries KeepThat ships.
+-- Smoke test both manifests with stub services. The client suite loads the real embeds.
 package.path = "tests/?.lua;" .. package.path
 local H = require("harness")
 local eq = H.eq
@@ -38,10 +36,7 @@ local function fakeAce()
         function db:SetProfile() end
         return db
     end }
-    libs["AceConfig-3.0"] = { RegisterOptionsTable = function() end }
     libs["AceConfigRegistry-3.0"] = { RegisterOptionsTable = function() end, NotifyChange = function() end }
-    libs["AceConfigDialog-3.0"] = { AddToBlizOptions = function() return {} end, Open = function() end, SelectGroup = function() end, SetDefaultSize = function() end }
-    libs["AceGUI-3.0"] = { Create = function() return fakeFrame() end }
     return function(name) return libs[name] or error("unexpected library " .. tostring(name)) end
 end
 
@@ -73,7 +68,7 @@ for toc, client in pairs({ Vanilla = "era", Camelot = "forever" }) do
         -- Forever's tooltip hook, or Era's OnTooltipSetItem script.
         TooltipDataProcessor = client == "forever" and { AddTooltipPostCall = function() end } or nil,
         Enum = client == "forever" and { TooltipDataType = { Item = 0 } } or nil,
-        GameTooltip = client == "era" and { HasScript = function() return true end, HookScript = function() end } or nil,
+        GameTooltip = { HasScript = function() return true end, HookScript = function() end },
     })
     local ns = {}
     for _, file in ipairs(tocFiles(toc)) do
@@ -85,6 +80,15 @@ for toc, client in pairs({ Vanilla = "era", Camelot = "forever" }) do
     local keep = KeepThat_ShouldKeep
     eq(keep(12360), nil, toc .. ": startup")
     local addon = ns.addon
+    -- The client suite covers real shared hooks. This fixture loads only
+    -- host files and stand-ins for their event and library services.
+    local tips={Register=function() return function() end end,AttachWithShift=function() return function() end end}
+    ns.LTTProvider=function(_,method)
+        if method=="NewTooltipSections" then return {ItemTooltips=tips},17 end
+        if method=="NewSettingsWindow" or method=="NewTabbedPage" then
+            return {NewTabbedPage=function(page) return page end,NewSettingsWindow=function() return {frame=fakeFrame(),Open=function() end,Close=function() end} end},17
+        end
+    end
     local ok, err = pcall(addon.OnInitialize, addon)
     eq(ok, true, toc .. ": OnInitialize runs (" .. tostring(err) .. ")")
     if addon.OnEnable then

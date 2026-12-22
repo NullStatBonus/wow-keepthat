@@ -1,4 +1,4 @@
--- The settings pages (spec settings). Each page is a pure function that returns an AceConfig group, so
+-- The settings pages (spec settings). Registered pages return AceConfig groups, so
 -- tests can build and drive them without the game. Every setter ends in ns.Context.Invalidate(), so a
 -- change shows on the next tooltip, toast or bag refresh without a reload.
 local _, ns = ...
@@ -72,55 +72,6 @@ local function introduction(group, heading, purpose)
     gap(group, "introGap")
 end
 
--- Use a separate pool so a decorated checkbox never leaks to another addon.
-local card
-local function registerCard()
-    local gui = LibStub("AceGUI-3.0", true)
-    local checkbox = gui and gui.WidgetRegistry and gui.WidgetRegistry.CheckBox
-    if type(checkbox) ~= "function" or not gui.RegisterWidgetType then return end
-    local name = "KeepThatChoice"
-    gui:RegisterWidgetType(name, function()
-        local w = checkbox()
-        w.type = name
-        local fill = w.frame:CreateTexture(nil, "BACKGROUND")
-        fill:SetPoint("TOPLEFT", 0, -4)
-        fill:SetPoint("BOTTOMRIGHT", 0, 4)
-        fill:SetColorTexture(0.12, 0.12, 0.13, 1)
-        local edge = w.frame:CreateTexture(nil, "BORDER")
-        edge:SetPoint("TOPLEFT", fill, "TOPLEFT")
-        edge:SetPoint("BOTTOMLEFT", fill, "BOTTOMLEFT")
-        edge:SetWidth(3)
-        w.checkbg:ClearAllPoints()
-        w.checkbg:SetPoint("TOPLEFT", 8, -12)
-        -- The stock mouse handlers realign a single-line label. Restore wrapping on release.
-        local mouseUp = w.frame:GetScript("OnMouseUp")
-        w.frame:SetScript("OnMouseUp", function(frame, ...)
-            mouseUp(frame, ...)
-            if frame:IsShown() then w:OnWidthSet(frame:GetWidth()) end
-        end)
-        local value = w.SetValue
-        function w:SetValue(on)
-            value(self, on)
-            if on then edge:SetColorTexture(0.92, 0.72, 0.32, 1)
-            else edge:SetColorTexture(0.32, 0.32, 0.34, 1) end
-        end
-        function w:OnWidthSet(width)
-            if not self.desc or not self.desc:GetText() or not width then return end
-            self.text:ClearAllPoints()
-            self.text:SetPoint("TOPLEFT", self.checkbg, "TOPRIGHT", 4, -4)
-            self.text:SetWidth(math.max(1, width - 52))
-            self.text:SetWordWrap(true)
-            self.text:SetHeight(0)
-            self.desc:SetWidth(math.max(1, width - 52))
-            self.desc:ClearAllPoints()
-            self.desc:SetPoint("TOPLEFT", self.text, "BOTTOMLEFT", 0, -4)
-            self:SetHeight(math.max(64, 36 + self.text:GetStringHeight() + self.desc:GetStringHeight()))
-        end
-        return w
-    end, 1)
-    card = name
-end
-
 local function profileToggle(group, key, name, desc, publicKey)
     publicKey = publicKey or key
     return add(group, key, {
@@ -164,13 +115,13 @@ function Options.Home(order)
     profileToggle(g, "leveling", L["Leveling materials"], L["Mark materials you need to level your professions."])
     for _, key in ipairs({ "endgame", "leveling" }) do
         local choice = g.args[key]
-        choice.dialogControl, choice.descStyle = card, "inline"
+        choice.descStyle = "inline"
         choice.desc = grey(choice.desc)
     end
     gap(g, "g1")
 
-    add(g, "h_show", { type = "header", name = L["Where to show it"] })
-    note(g, "displayHelp", grey(L["Hold Shift on a tooltip for details. Toasts show looted materials. Icon tint marks items in the selected locations."]))
+    add(g, "h_show", { type = "header", name = L["Item tooltips"] })
+    note(g, "displayHelp", grey(L["Hold Shift on a tooltip for details."]))
     profileToggle(g, "tooltip", L["Tooltip line"], L["Add a short line to the tooltip of a material worth keeping."])
     -- Recipe order (spec settings "Recipe order setting"; design D8): under the line it orders, disabled with it.
     add(g, "recipeOrder", { type = "select", width = 1.5, name = L["Recipe order"],
@@ -218,7 +169,7 @@ function Options.Appearance(order)
     add(g, "maskOpacity", { type = "range", width = 1.5, name = L["Icon tint strength"],
         min = 0, max = 1, step = 0.05, isPercent = true,
         disabled = function() return not profile().mask end,
-        get = function() return profile().maskOpacity or 0.15 end,
+        get = function() return profile().maskOpacity or ns.defaults.profile.maskOpacity end,
         set = function(_, v) profile().maskOpacity = v; changed() end })
     note(g, "maskHelp", grey(L["Icon tint is off. Turn it on in Home to change strength."]), function() return profile().mask end)
     gap(g, "toastGap")
@@ -262,11 +213,11 @@ function Options.Appearance(order)
             changed()
         end })
     add(g, "playSound", { type="execute", name=L["Play"],
-        disabled=function() return not profile().toast or not S.Resolve(profile().toastSound, packs()) end,
+        disabled=function() return not profile().toast or g.args.toastSound.get() == S.none end,
         func=function()
-            local key = profile().toastSound
+            local key = g.args.toastSound.get()
             if ns.Adapter.SoundMuted and ns.Adapter.SoundMuted(channel()) then return false end
-            if not profile().toast or key == S.none or not S.Resolve(key, packs()) then return false end
+            if not profile().toast or key == S.none then return false end
             return S.Play(key, channel(), ns.Adapter)
         end })
     add(g, "toastSoundChannel", { type = "select", name = L["Sound channel"],
@@ -279,8 +230,8 @@ function Options.Appearance(order)
     local previews = add(g, "previews", { type = "group", inline = true, name = L["Preview"], args = {} })
     add(previews, "toast", { type = "execute", name = L["Loot toast"], width = 0.8, func = function() ns.Toast.Demo(1, 1) end })
     add(previews, "tooltip", { type = "execute", name = L["Item tooltip"], width = 0.8,
-        desc = L["Hold Shift for sample skills and counts."], func = function() ns.Tooltip.Preview() end })
-    add(previews, "tint", { type = "execute", name = L["Icon tint"], width = 0.8, func = function() ns.Adapter.ShowTintSample(profile()) end })
+        desc = L["Hold Shift for sample skills and counts."], func = function() return ns.Tooltip.Preview() end })
+    add(previews, "tint", { type = "execute", name = L["Icon tint"], width = 0.8, func = function() return ns.Adapter.ShowTintSample(profile()) end })
 
     local position = add(g, "position", { type = "group", inline = true, name = L["Toast position"], args = {} })
     local function moving() return ns.Toast and ns.Toast.move ~= nil end
@@ -314,20 +265,17 @@ end
 -- Session-only filters; keep metadata outside AceConfig option tables.
 local searches = {}
 
--- The "Clear search" button next to Close in the standalone settings window, shown while searching.
-function Options.UpdateFooter()
-    local dialog = LibStub("AceConfigDialog-3.0")
-    local widget = dialog.OpenFrames and dialog.OpenFrames[APP]
-    if ns.Adapter.StyleSettings then pcall(ns.Adapter.StyleSettings, widget) end
-    local active = searches.all ~= nil and searches.all ~= ""
-    if ns.Adapter.FooterButton then
-        ns.Adapter.FooterButton(widget, L["Clear search"], function() Options.ClearSearch() end, active)
-    end
-end
-
 function Options.NotifyChange()
-    LibStub("AceConfigRegistry-3.0"):NotifyChange(APP)
-    if Options.UpdateFooter then pcall(Options.UpdateFooter) end
+    if Options.registry then Options.registry.Notify(APP) end
+    local w=Options.window
+    -- NewFormPage subscribes itself. Coalesce changes for the custom pages.
+    if sharedOpen() and not w.status and not Options.bound[w.id] and not Options.pending then
+        Options.pending=true
+        C_Timer.After(0,function()
+            Options.pending=nil
+            if sharedOpen() and not w.status and not Options.bound[w.id] then w.Refresh() end
+        end)
+    end
 end
 
 local function clearSearch() searches.all = ""; Options.NotifyChange() end
@@ -703,6 +651,22 @@ local function visible(flags)
     return (flags.endgame and shown.endgame) or (flags.leveling and shown.leveling) or false
 end
 
+local function shoppingAvailable()
+    local api = ns.AuctionatorExport
+    return api and api.Available and api.Available()
+end
+
+local function estimateLines(profession)
+    local A = ns.AuctionatorExport
+    local lines = A and A.EstimateLines and A.EstimateLines(profession)
+    if lines then return lines end
+    if A and A.Materials and A.Available() then
+        for _, row in ipairs(A.Materials(profession, "leveling")) do
+            if row.uncertain then return { L["Stock is incomplete. Searches with uncertain stock have no quantity or cost."] } end
+        end
+    end
+end
+
 local function professionNode(profession, items, catalog, order)
     local g = { type = "group", name = ns.Wording.Display(profession), order = order, childGroups = "tree", args = {} }
     local ids, count = {}, { endgame = 0, leveling = 0 }
@@ -745,22 +709,10 @@ local function professionNode(profession, items, catalog, order)
     g.args.clearSearch = { type = "execute", width = 1.5, order = 0.26, name = L["Clear search"],
         hidden = function() return not searching() end, func = clearSearch }
     g.args.gap = { type = "description", fontSize = "small", width = "full", order = 0.4, name = " " }
-    -- The leveling cost estimate (spec auctionator-export), above the Shopping list section, only with its
-    -- setting on and something to price. A blank line after it keeps it apart from the section header.
-    local function estimateLines()
-        local A = ns.AuctionatorExport
-        local lines = A and A.EstimateLines and A.EstimateLines(profession)
-        if lines then return lines end
-        if A and A.Materials and A.Available() then
-            for _, row in ipairs(A.Materials(profession, "leveling")) do
-                if row.uncertain then return { L["Stock is incomplete. Searches with uncertain stock have no quantity or cost."] } end
-            end
-        end
-    end
-    local function noEstimate() return count.leveling == 0 or estimateLines() == nil end
+    local function noEstimate() return count.leveling == 0 or estimateLines(profession) == nil end
     g.args.exportEstimate = { type = "description", fontSize = "small", width = "full", order = 0.42,
         hidden = noEstimate,
-        name = function() return neutral(table.concat(estimateLines() or {}, " ")) end }
+        name = function() return neutral(table.concat(estimateLines(profession) or {}, " ")) end }
     g.args.exportEstimateGap = { type = "description", fontSize = "small", width = "full", order = 0.45,
         name = " ", hidden = noEstimate }
     -- Auctionator shopping lists for this profession, one per category (spec auctionator-export).
@@ -774,7 +726,14 @@ local function professionNode(profession, items, catalog, order)
         return { type = "execute", order = order2, width = 1.5,
             name = category == "endgame" and L["Export endgame list"] or L["Export leveling list"],
             hidden = function() return count[category] == 0 end,
-            disabled = function() return not (ns.AuctionatorExport and ns.AuctionatorExport.Available()) end,
+            disabled = function()
+                if not shoppingAvailable() then return true end
+                local disabled = profile().disabled[category]
+                for id, flags in pairs(items) do
+                    if flags[category] and not disabled[id] then return false end
+                end
+                return true
+            end,
             func = function()
                 local ok, detail = ns.AuctionatorExport.Export(profession, category)
                 if ns.addon and ns.addon.Print then
@@ -854,7 +813,7 @@ end
 -- A record holds a path, never a second copy of the player's marks. Resolve
 -- the registered nodes again after a journal, profile or inventory refresh.
 function Options.CollectionSource()
-    local controls, source = {}, {}
+    local controls, source = {}, {tabStyle="underline"}
     source.categories = {
         { id = "endgame", label = L["Keep for endgame"], rgb = {0.64,0.21,0.93} },
         { id = "leveling", label = L["Keep for leveling"], rgb = {0.12,1,0} },
@@ -893,6 +852,24 @@ function Options.CollectionSource()
             if not button.hidden() and not button.disabled() then button.func() end
         end
     end
+    function source.shoppingLists(preferred)
+        local lists = {}
+        if not shoppingAvailable() then return lists end
+        for profession,args in pairs(controls) do
+            local list = {id=profession, title=ns.Wording.Display(profession),
+                exportEndgame=not args.exportEndgame.disabled(), exportLeveling=not args.exportLeveling.disabled()}
+            if list.exportLeveling then
+                local lines = estimateLines(profession)
+                if lines then list.summary = table.concat(lines, " ") end
+            end
+            lists[#lists+1] = list
+        end
+        table.sort(lists,function(a,b)
+            if a.id == preferred or b.id == preferred then return a.id ~= b.id and a.id == preferred end
+            return a.title < b.title
+        end)
+        return lists
+    end
     function source.groups()
         if source.clear then source.clear() end
         local ctx = ns.Context.Get()
@@ -907,26 +884,10 @@ function Options.CollectionSource()
             local node = nodes[profession]
             local any = false
             for _, flags in pairs(items) do if visible(flags) then any = true; break end end
+            if node then controls[profession] = node.args end
             if node and any then
-                local args = node.args
-                controls[profession] = args
                 local group = { id = profession, title = ns.Wording.Display(profession), skill = skillFor(profession),
-                    itemsByID = items, actions = {} }
-                if not args.exportEstimate.hidden() then
-                    group.actions[1] = { id = "estimate", label = args.exportEstimate.name(), disabledReason = args.exportEstimate.name() }
-                end
-                for _, key in ipairs({ "exportEndgame", "exportLeveling" }) do
-                    local button = args[key]
-                    if not button.hidden() then
-                        local reason
-                        if button.disabled() then
-                            local A = ns.AuctionatorExport
-                            if A then local _, why = A.Available(); reason = why end
-                            reason = reason or L["Auctionator is needed."]
-                        end
-                        group.actions[#group.actions+1] = { id=key, label=button.name, disabledReason=reason }
-                    end
-                end
+                    itemsByID = items }
                 groups[#groups+1] = group
             end
         end
@@ -992,15 +953,94 @@ function Options.CollectionSource()
     return source
 end
 
+-- The drawer owns its own scroll position. The collection stays mounted underneath.
+local function shoppingDrawer(body, view, source, selectedProfession)
+    local lib = ns.Libraries
+    local shop = { forms = {} }
+    local owner, intro, footer, viewportHeight, preferred
+    local function professionForm(parent, group)
+        local form
+        local function export(key, title)
+            return { title=title,
+                disabled=function()
+                    if not form.list[key] then return L["No materials are marked for this category."] end
+                end,
+                run=function()
+                    if owner == profile() and shop.drawer.frame:IsVisible() then
+                        source.run(key, group.id)
+                    end
+                end }
+        end
+        form = assert(lib.Call("NewForm",parent,{
+            {heading=group.title},
+            {visible=function() return form.list.summary end, create=function(f)
+                local status = assert(lib.Call("NewStatus",f))
+                return {frame=status.frame, Refresh=function(w)
+                    return status.Render(w,"info",L["Leveling"],form.list.summary)
+                end}
+            end},
+            {actions={export("exportEndgame",L["Export endgame list"]),
+                export("exportLeveling",L["Export leveling list"])}},
+        }))
+        return form
+    end
+    local function render(parent, width)
+        intro = intro or assert(lib.Call("NewStatus",parent))
+        footer = footer or assert(lib.Call("NewStatus",parent))
+        intro.frame:SetPoint("TOPLEFT")
+        local y = intro.Render(width,"info",L["Auctionator"],
+            L["Export marked materials for a whole profession. Search and filters do not change these lists."])
+        for _,form in pairs(shop.forms) do form.frame:Hide() end
+        for _,group in ipairs(source.shoppingLists(preferred)) do
+            local form = shop.forms[group.id] or professionForm(parent,group)
+            shop.forms[group.id], form.list = form, group
+            form.frame:SetPoint("TOPLEFT",0,-y-12)
+            form.frame:Show()
+            y = y+12+form.Refresh(width)
+        end
+        footer.frame:SetPoint("TOPLEFT",0,-y-12)
+        return y+12+footer.Render(width,"warning",L["Export"],
+            L["Each export replaces the matching KeepThat list in Auctionator."])
+    end
+    shop.drawer = assert(lib.Call("NewDrawer",body,{back=L["Back"],render=render}))
+    shop.button = assert(lib.Call("NewControl",body,{kind="button",title=L["Shopping lists"],run=function()
+        if not shoppingAvailable() or not body:IsVisible() then return end
+        preferred = selectedProfession()
+        local resume = view.collection.Suspend()
+        if not resume then return end
+        local back = view.Guard(function() if view.Refresh() then resume() end end)
+        owner = profile()
+        -- NewDrawer measures its parent synchronously. Limit the outer scroll
+        -- to the visible page until Back restores the full collection.
+        body:SetHeight(viewportHeight)
+        if not shop.drawer.Open("lists",L["Shopping lists"],back) then back() end
+    end}))
+    shop.button.frame:SetPoint("TOPRIGHT")
+    function shop.layout(width,height)
+        viewportHeight = height
+        view.OnLeave(shop.drawer.Close,"shopping")
+        local shown = shoppingAvailable()
+        shop.button.frame:SetShown(not not shown)
+        if not shown or owner ~= profile() then shop.drawer.Close() end
+        if not shown then return 0 end
+        return shop.button.Refresh(math.min(width,180))+8
+    end
+    return shop
+end
+
 local function collectionPage()
     local lib = ns.Libraries
     if not lib.Has or not lib.Has("NewCollectionPage","NewCollectionBrowser") then return end
     local source = Options.CollectionSource()
     local render = lib.Call("NewCollectionPage",source)
     if type(render) ~= "function" then return end
-    local cue, status, current, width
+    local cue, status, current, width, top
     return function(body,w,view,h)
         width = w
+        if not view.shopping and shoppingAvailable() and lib.Has("NewDrawer","NewControl","NewForm","NewStatus") then
+            view.shopping = shoppingDrawer(body,view,source,function() return current and current.group end)
+        end
+        top = view.shopping and view.shopping.layout(w,h) or 0
         if not source.clear and lib.Has("NewItemCue","NewActionMenu","NewStatus") then
             cue = lib.Call("NewItemCue",body,{
                 select=function() view.collection.Inspect() end,
@@ -1015,7 +1055,7 @@ local function collectionPage()
                 if status then
                     local _, off = shownCategories()
                     status.frame:ClearAllPoints()
-                    status.frame:SetPoint("TOPLEFT",0,-(view.collection and view.collection.frame:GetHeight() or 0))
+                    status.frame:SetPoint("TOPLEFT",0,-top-(view.collection and view.collection.frame:GetHeight() or 0))
                     status.Render(width,off and "warning" or "info",L["Marks"],
                         off and L["Both categories are turned off on Home. All materials are shown, but none are marked."] or legend())
                     status.frame:Show()
@@ -1024,8 +1064,11 @@ local function collectionPage()
             source.display = function(group,item,detail)
                 current = {group=group.id,id=item.itemID}
                 local actions = {{id="link",title=L["Copy Wowhead link"]}}
-                for _, a in ipairs(group.actions) do
-                    if a.id ~= "estimate" then actions[#actions+1]={id=a.id,title=a.label,disabledReason=a.disabledReason} end
+                if not view.shopping and shoppingAvailable() then
+                    local args = Options.Tree().args.materials.args[group.id].args
+                    for _, key in ipairs({"exportEndgame","exportLeveling"}) do
+                        if not args[key].disabled() then actions[#actions+1]={id=key,title=args[key].name} end
+                    end
                 end
                 local lines = {}
                 for _, k in ipairs({"required","owned","remaining"}) do
@@ -1047,25 +1090,33 @@ local function collectionPage()
                     if warning then
                         local x = cue and cueWidth+6 or 0
                         status.frame:ClearAllPoints()
-                        status.frame:SetPoint("TOPLEFT",x,-view.collection.frame:GetHeight())
+                        status.frame:SetPoint("TOPLEFT",x,-top-view.collection.frame:GetHeight())
                         status.Render(width-x,"warning",L["Stock"],L["Remaining quantity unknown."])
                     end
                 end
             end
         end
-        local y = render(body,w,view,math.max(1,h-((cue or status) and 50 or 0)))
+        local y = top+render(body,w,view,math.max(1,h-top-((cue or status) and 50 or 0)))
+        view.collection.frame:SetPoint("TOPLEFT",0,-top)
         if cue then cue.frame:SetPoint("TOPLEFT",0,-y) end
         if cue or status then y = y + math.max(50, status and status.frame:GetHeight() or 0) end
+        -- A short page must scroll inside the drawer, never the covered browser.
+        if view.shopping and view.shopping.drawer.frame:IsShown() then
+            body:SetHeight(h)
+            view.shopping.drawer.Refresh()
+            return h
+        end
         return y
     end
 end
 
 local function navigateCollection(query, result, found)
     local w = Options.window
-    if not (w and Options.collectionPage and ns.Libraries.Has("NewCollectionPage","NewCollectionBrowser")) then return end
+    if not w then return Options.Open("materials") end
     local ok, opened = pcall(function()
         Options.Open("materials")
         local browser = w.collection
+        if w.status then return true end
         if not sharedOpen() or not browser then return false end
         if browser.filter ~= 0 then browser.Filter(0) end
         browser.SetQuery(query or "")
@@ -1086,6 +1137,7 @@ local function navigateCollection(query, result, found)
         if browser.mode == "ledger" then browser.Inspect() end
         return true
     end)
+    if not ok then ns.Log.Failure("options",opened) end
     return ok and opened
 end
 
@@ -1110,41 +1162,14 @@ function Options.Find(query)
     return found
 end
 
--- /kt find with several matches: Materials filtered to the query, with only the professions that
--- have a visible match expanded (in the tree's open-node table, see CollapseMaterials).
 function Options.OpenSearch(query, found)
-    if navigateCollection(query,nil,found) then return end
-    Options.Close()
-    searches.all = query or ""
-    Options.NotifyChange()
-    local dialog = LibStub("AceConfigDialog-3.0")
-    Options.CollapseMaterials(dialog)
-    local app = dialog.Status and dialog.Status[APP]
-    local tree = type(app) == "table" and type(app.status) == "table" and app.status.groups
-    if type(tree) == "table" then
-        tree.groups = type(tree.groups) == "table" and tree.groups or {}
-        for _, r in ipairs(found or {}) do
-            if r.visible ~= false and r.profession then tree.groups["materials\001" .. r.profession] = true end
-        end
-    end
-    dialog:Open(APP)
-    dialog:SelectGroup(APP, "materials")
-    pcall(Options.UpdateFooter)
+    return navigateCollection(query,nil,found)
 end
 
 function Options.OpenMaterial(result)
-    if navigateCollection("",result) then return end
-    Options.Close()
-    searches.all = ""
-    Options.NotifyChange()
-    local dialog = LibStub("AceConfigDialog-3.0")
-    Options.CollapseMaterials(dialog)
-    dialog:Open(APP)
-    dialog:SelectGroup(APP, "materials", result.profession, "i" .. result.itemID)
-    pcall(Options.UpdateFooter)
+    return navigateCollection("",result)
 end
 
--- One page per category (Endgame, Leveling), then profession, then material: three levels deep.
 -- One Materials page: profession, then material, following the Home checkboxes.
 function Options.Materials(order)
     local g = page(L["Materials"], order)
@@ -1197,15 +1222,20 @@ Options.INTEGRATIONS = {
 
 -- ns.Integrations.Status(key) is written by the integrations; it may be missing, and its answer is
 -- read defensively: { detected = bool, working = bool, reason = string }.
-function Options.StatusText(key)
-    if ns.client == "era" then return L["Not available on Classic Era."] end
+local function integrationStatus(key)
     local fn = ns.Integrations and ns.Integrations.Status
-    local ok, s = false, nil
-    if type(fn) == "function" then ok, s = pcall(fn, key) end
-    if not ok or type(s) ~= "table" then return L["Status not known yet."] end
+    if type(fn) ~= "function" then return end
+    local ok, status = pcall(fn, key)
+    if ok and type(status) == "table" then return status end
+end
+
+function Options.StatusText(key, status)
+    if ns.client == "era" then return L["Not available on Classic Era."] end
+    local s = status or integrationStatus(key)
+    if not s then return L["Status not known yet."] end
     if not s.detected then return L["Not detected."] end
     if s.working then return L["Detected and working."] end
-    local reason = s.reason or ""
+    local reason = type(s.reason) == "string" and s.reason or ""
     if reason == "off" then return L["Detected, turned off here."] end
     if reason == "not started" then return L["Detected, starts when its setting is on."] end
     if reason == "not on Classic Era" then return L["Not available on Classic Era."] end
@@ -1216,11 +1246,9 @@ end
 
 -- Status line under each addon: grey, short, amber only for a failure (the reason is in /kt log).
 function Options.StatusLine(key)
-    local status = Options.StatusText(key)
-    local fn = ns.Integrations and ns.Integrations.Status
-    local ok, st = false, nil
-    if type(fn) == "function" then ok, st = pcall(fn, key) end
-    if ok and type(st) == "table" and type(st.reason) == "string" and st.reason:find("^failed: ") then
+    local st = integrationStatus(key)
+    local status = Options.StatusText(key, st)
+    if st and type(st.reason) == "string" and st.reason:find("^failed: ") then
         return ("|cffd9a066%s|r"):format(L["Stopped after an error. See /kt log."])
     end
     return grey(status)
@@ -1294,91 +1322,106 @@ end
 
 local function db() return ns.addon and ns.addon.db end
 
-function Options.CharacterProfileOn()
-    local d = db()
-    return d ~= nil and d.keys and d:GetCurrentProfile() == d.keys.char or false
-end
-
 local function testing()
     return ns.TestSettings and ns.TestSettings.State() == "on" or false
 end
 
-function Options.SetCharacterProfile(on)
-    if testing() then return end
-    local d = db()
-    if not d then return end
-    if ns.Toast then ns.Toast.CancelMove() end
-    d:SetProfile(on and d.keys.char or "Default")
-    changed()
+-- Keep the raw AceDB keys. Each profile callback invalidates pending decisions,
+-- including a switch away and back to the same name.
+local profilesPage, profileOwner = nil, {}
+local function reserved(key)
+    return key:lower() == "keepthat test"
 end
 
--- AceDBOptions shares its definitions across addons. Wrap only our own controls.
-local aceProfiles
-function Options.Profiles(order)
-    local g = page(L["Profiles"], order)
-    if testing() then
-        text(g, "testing", L["Profile changes are unavailable while test settings are on."])
-        return g
+local function readProfiles()
+    local d = db()
+    if not d or not d.sv or not d.keys or not d.keys.char or not d.sv.profileKeys
+        or (ns.Libraries and not ns.Libraries.Has("NewProfilesPage")) then
+        return nil, L["Profile management is unavailable. Check the installed libraries and reload."]
     end
-    if aceProfiles then return aceProfiles end
-    local source = ns.Libraries and ns.Libraries.Call and ns.Libraries.Call("ProfileOptions", db())
-    if type(source) == "table" and source.handler and source.args and source.args.new
-        and source.args.choose and source.args.copyfrom and source.args.reset then
-        local args, handler = g.args, source.handler
-        local reserved = ns.TestSettings.PROFILE
-        g.handler = setmetatable({}, { __index = handler })
-        function g.handler:ListProfiles(info)
-            local values = handler.ListProfiles(self, info)
-            values[reserved] = nil
-            return values
-        end
-        for id, option in pairs(source.args) do
-            local copy = {}
-            for key, value in pairs(option) do copy[key] = value end
-            args[id] = copy
-        end
-        local validate = args.new.validate
-        args.new.validate = function(info, value)
-            if value == reserved then return L["KeepThat Test is reserved for test settings."] end
-            return validate(info, value)
-        end
-        args.choose.confirm, args.choose.confirmText = true, L["Switch profiles? Your current settings will be saved."]
-        args.copyfrom.confirm, args.copyfrom.confirmText = true, L["Replace this profile with a copy of the selected profile?"]
-        args.reset.confirm, args.reset.confirmText = true, L["Reset the current profile to its default settings?"]
-        aceProfiles = g
-        return g
+    local active, char, sv = d:GetCurrentProfile(), d.keys.char, d.sv
+    if testing() or reserved(active) then
+        return nil, L["Profile changes are unavailable while test settings are on. Type /kt testsettings off to restore your settings."]
     end
-    -- The original switch remains usable if the shared profile helper is absent.
-    add(g, "charProfile", {
-        type = "toggle", width = "full", name = L["Use separate settings for this character"],
-        dialogControl = card, descStyle = "inline",
-        desc = grey(L["Select separate settings to use this character’s profile. Clear the checkbox to use shared settings. Both profiles keep their saved values."]),
-        confirm = true, confirmText = L["Switch settings scope? Existing settings in both scopes are retained; no settings are copied."],
-        disabled = testing,
-        get = Options.CharacterProfileOn,
-        set = function(_, value) Options.SetCharacterProfile(value) end,
-    })
-    return g
+    local names, deletable = {}, {}
+    for key, value in pairs(sv.profiles or {}) do
+        if type(key) == "string" and type(value) == "table" and not reserved(key) then
+            names[#names + 1] = key
+            if key ~= active and key ~= "Default" and key ~= char then deletable[key] = true end
+        end
+    end
+    for character, assigned in pairs(sv.profileKeys) do
+        deletable[character], deletable[assigned] = nil, nil
+    end
+    -- Another character in a test run still needs its original profile for Restore.
+    for character, data in pairs(sv.char or {}) do
+        deletable[character] = nil
+        local marker = type(data) == "table" and data.testSettings
+        if type(marker) == "table" and marker.profile then deletable[marker.profile] = nil end
+    end
+    if profileOwner.db ~= d then profileOwner = { db=d } end
+    return {owner=profileOwner, active=active, character=char, default="Default",
+        names=names, deletable=deletable}
 end
+
+local function applyProfile(op, key, from)
+    local state, reason = readProfiles()
+    if not state then return false, reason end
+    local changedReason = L["Profile changed. Cancel and try again."]
+    if state.active ~= from or type(key) ~= "string" then return false, changedReason end
+    if reserved(key) then return false, L["KeepThat Test is reserved for test settings."] end
+    local d = db()
+    local saved = d.sv.profiles and type(d.sv.profiles[key]) == "table"
+    if op == "create" then
+        local name = key:lower()
+        if key == "" or key:find("^%s") or key:find("%s$") or key:find("[|%c]")
+            or select(2,key:gsub("[^\128-\191]","")) > 50 then
+            return false, L["Enter a name of 1 to 50 characters without vertical bars."]
+        end
+        if name == "default" or name == from:lower() or name == state.character:lower() then
+            return false, L["Choose a unique profile name."]
+        end
+        for _, other in ipairs(state.names) do
+            if other:lower() == name then return false, L["Choose a unique profile name."] end
+        end
+        for character, assigned in pairs(d.sv.profileKeys) do
+            if key == character or key == assigned then return false, L["Choose a unique profile name."] end
+        end
+        d:SetProfile(key)
+    elseif op == "switch" and key ~= from and (saved or key == state.character or key == state.default) then
+        d:SetProfile(key)
+    elseif op == "reset" and key == from then
+        d:ResetProfile()
+    elseif op == "copy" and saved and key ~= from then
+        d:CopyProfile(key)
+    elseif op == "delete" and state.deletable[key] then
+        d:DeleteProfile(key)
+    else
+        return false, changedReason
+    end
+    return true
+end
+
+Options.ProfileActions = {read=readProfiles, apply=applyProfile}
 
 function Options.Advanced(order)
     local g = page(L["Advanced"], order)
     introduction(g, L["Troubleshooting"], L["Record and copy a report to diagnose problems."])
     add(g, "debug", {
-        type = "toggle", width = "full", name = L["Record debug information"],
+        type = "toggle", width = "full", name = L["Enable debug recording"],
         get = function() return profile().debug end,
-        set = function(_, value) profile().debug = value and true or false; changed() end,
+        set = function(_, value) ns.Log.SetDebug(value == true); changed() end,
     })
     note(g, "debugHelp", grey(L["Turn recording on. Repeat the problem. Open the report. Press Ctrl+A, then Ctrl+C to copy it. Turn recording off."]))
-    add(g,"clear",{type="execute",name=L["Clear log"],
+    add(g,"clear",{type="execute",name=L["Clear recording"],
         disabled=function() return #db().global.log==0 and #ns.Log.failures==0 end,
         func=function()
-            ns.Adapter.ConfirmClearLog(function() ns.Log.Clear(); Options.NotifyChange() end)
+            ns.Log.ConfirmClear(Options.NotifyChange)
         end})
     note(g, "clearHelp", grey(L["Use /kt log clear to clear diagnostics after confirmation. Settings and material choices stay the same."]))
     add(g, "report", {
         type = "execute", width = 1.5, name = L["Show debug report"],
-        func = function() ns.Export.Show(L["KeepThat debug report"], ns.Log.Report(), "diagnostics") end,
+        func = function() ns.Export.Show(L["KeepThat debug report"], ns.Log.SupportReport(), "diagnostics") end,
     })
     return g
 end
@@ -1387,12 +1430,14 @@ end
 
 -- About: the name large, the version small and grey, one sentence, then the commands (neutral) with grey
 -- explanations, each on its own line.
-local expanded = false
-local function libraryLabel(pin)
-    local active, status = ns.Libraries.Row(pin)
-    local labels = { matching = L["matching"], missing = L["missing"], older = L["older"], newer = L["newer"] }
-    return L["%s  ·  embedded %s  ·  active %s (%s)\nEmbedded source %s  ·  Active source unknown"]:format(
-        pin.major, pin.minor, active or L["unknown"], labels[status], pin.revision and pin.revision:sub(1, 12) or L["unknown"])
+local function commandList()
+    return {
+        { "kt", "/kt", L["Open these settings."] },
+        { "find", "/kt find <name>", L["Find a material and open its settings when there is one match."] },
+        { "demo", "/kt demo", L["Show sample toasts, a random item tooltip and an isolated tint."] },
+        { "debug", "/kt debug on", L["Record diagnostics while you repeat a problem."] },
+        { "log", "/kt log", L["Copy the debug report to share it."] },
+    }
 end
 
 function Options.About(order)
@@ -1400,26 +1445,11 @@ function Options.About(order)
     add(g, "title", { type = "description", fontSize = "large", width = "full", name = L["KeepThat"], hidden = sharedOpen })
     scope(g)
     note(g, "version", grey(L["Version %s"]:format(tostring(ns.version))))
-    for i, pin in ipairs(ns.LibThatThatPins or {}) do
-        if i == 2 then
-            add(g, "libraries", { type = "toggle", width = "full", name = L["Library versions"],
-                get = function() return expanded end,
-                set = function(_, value) expanded = value; Options.NotifyChange() end })
-        end
-        text(g, "library" .. i, function() return libraryLabel(pin) end,
-            function() return i > 1 and not expanded end)
-    end
     gap(g, "g0")
     text(g, "what", L["Marks the materials worth keeping, so you do not sell what you will need later."])
     gap(g, "g1")
     add(g, "h_cmds", { type = "header", name = L["Commands"] })
-    local commands = {
-        { "kt", "/kt", L["Open these settings."] },
-        { "find", "/kt find <name>", L["Find a material and open its settings when there is one match."] },
-        { "demo", "/kt demo", L["Show sample toasts, a random item tooltip and an isolated tint."] },
-        { "debug", "/kt debug on", L["Record diagnostics while you repeat a problem."] },
-        { "log", "/kt log", L["Copy the debug report to share it."] },
-    }
+    local commands = commandList()
     for _, c in ipairs(commands) do
         text(g, "cmd_" .. c[1], L["|cffdddddd%s|r  %s"]:format(c[2], grey(c[3])))
     end
@@ -1432,6 +1462,54 @@ function Options.About(order)
     return g
 end
 
+local function cliPage()
+    local form
+    return function(body,width)
+        if not form then
+            local entries={}
+            for _,cmd in ipairs(commandList()) do entries[#entries+1]={cmd[2],cmd[3]} end
+            local function rows(list)
+                return function(parent) return assert(ns.Libraries.Call("NewCommandList",parent,list)) end
+            end
+            form=assert(ns.Libraries.Call("NewForm",body,{
+                {heading=L["Commands"]},
+                {description=L["Enter commands in chat. Replace text in angle brackets with your own value."]},
+                {create=rows(entries)},
+                {heading=L["Find the right command"]},
+                {description=L["Use topic help for more options and examples."]},
+                {create=rows({
+                    {"/kt help appearance",L["Visual settings, valid values and focused previews."]},
+                    {"/kt help domain",L["Finding materials and opening feature pages."]},
+                    {"/kt help diagnostics",L["Recording, copying and clearing diagnostic reports."]},
+                })},
+                {description=Options.Tree().args.about.args.commandHelp.name},
+            }))
+            form.frame:SetPoint("TOPLEFT")
+        end
+        return form.Refresh(width)
+    end
+end
+
+local function aboutPage()
+    local about
+    return function(body, width)
+        if not about then
+            about = assert(ns.Libraries.Call("NewAbout", body, math.max(width, 180), ns.LibThatThatPins, {
+                heading = L["KeepThat · Version %s"]:format(tostring(ns.version or "unknown")),
+                purpose = L["Mark materials worth saving for your professions."],
+                gettingStarted = L["Getting started"],
+                guide = L["Choose what to mark on Home. Use Materials to review recipes and stock across characters."],
+                libraries = L["Libraries"],
+                libraryHelp = L["Compare the included versions with the ones loaded for this session."],
+                library = L["Library"], embedded = L["Embedded"], active = L["Active"], status = L["Status"],
+                missing = L["Missing"], older = L["Older"], newer = L["Newer"], matching = L["Matching"],
+            }))
+        end
+        assert(about.Refresh(width))
+        return about.height
+    end
+end
+
 ---- Registration ---------------------------------------------------------------------------------
 
 function Options.Build()
@@ -1440,98 +1518,144 @@ function Options.Build()
         args = {
             home = Options.Home(1), materials = Options.Materials(2),
             integrations = Options.Integrations(3), appearance = Options.Appearance(4),
-            advanced = Options.Advanced(5), profiles = Options.Profiles(6), about = Options.About(7),
+            advanced = Options.Advanced(5), about = Options.About(7),
         },
     }
-end
-
--- AceConfigDialog keeps which tree nodes are open for the whole session, so a profession opened
--- once stays open. The tree's status table is Status[app].status.groups, and its expanded nodes are
--- that table's .groups (AceConfigDialog:SelectGroup). Close every profession under Materials so the
--- list starts collapsed; Materials itself and other pages keep their state.
-function Options.CollapseMaterials(dialog)
-    local app = dialog and dialog.Status and dialog.Status[APP]
-    local tree = type(app) == "table" and type(app.status) == "table" and app.status.groups
-    local open = type(tree) == "table" and tree.groups
-    if type(open) ~= "table" then return end
-    for key in pairs(open) do
-        if type(key) == "string" and key:find("^materials\001") then open[key] = nil end
-    end
 end
 
 -- The Materials entry in the game's Settings window: a launcher, not the tree. Leaving the full
 -- tree there froze the game for over a minute on WoW Forever; the KeepThat window does not.
 Options.LAUNCHER = APP .. " Materials"
 
-local function launcher(id, title)
-    local g = page(title, 1)
-    if id == "materials" then
-        introduction(g, title, L["Review materials in the KeepThat window. It has room for the full list, search and shopping lists."])
-    end
-    add(g, "open", { type = "execute", width = 1.5, name = L["Open KeepThat"],
-        func = function()
-            if ns.Adapter and ns.Adapter.CloseGameSettings then ns.Adapter.CloseGameSettings() end
-            if ns.Log then ns.Log.Record("options", "launcher closed the game's Options and opened " .. id) end
-            Options.Open(id)
-        end })
-    return g
-end
-
-function Options.MaterialsLauncher()
-    return launcher("materials", L["Materials"])
-end
-
-function Options.IsOpen()
-    if sharedOpen() then return true end
-    local dialog = LibStub("AceConfigDialog-3.0")
-    local widget = dialog.OpenFrames and dialog.OpenFrames[APP]
-    return widget and widget.frame and widget.frame:IsShown() == true or false
-end
-
-local function closeOriginal()
-    local dialog = LibStub("AceConfigDialog-3.0")
-    -- Dialog:Close defers until the next frame and could close a new deep link.
-    local widget = dialog.OpenFrames and dialog.OpenFrames[APP]
-    if widget then widget:Hide() end
-end
+Options.IsOpen = sharedOpen
 
 function Options.Close()
     if Options.window then Options.window.Close() end
-    closeOriginal()
-end
-
-local function originalOpen(id, reason)
-    Options.fallbackReason = reason
-    if id:match("^integrations/") then id = "integrations" end
-    local dialog = LibStub("AceConfigDialog-3.0")
-    Options.CollapseMaterials(dialog)
-    dialog:Open(APP)
-    dialog:SelectGroup(APP, id)
-    pcall(Options.UpdateFooter)
 end
 
 function Options.Open(pageName)
     local id = pageName or "home"
     if id:match("^integrations/") and not ns.Presentation.pages[id] then id = "integrations" end
-    if Options.window and Options.window.id == "appearance" and id ~= "appearance" and ns.Toast then ns.Toast.CancelMove() end
-    closeOriginal()
-    -- The controller dispatches its own fallback on render errors.
-    if Options.window then Options.window.Open(id) else originalOpen(id) end
+    if id == "integrations" and ns.client ~= "era" then
+        local first = Options.INTEGRATIONS[1].key
+        for _, row in ipairs(Options.INTEGRATIONS) do
+            local status = integrationStatus(row.key)
+            if status and status.detected then first = row.key; break end
+        end
+        id = "integrations/" .. first
+    end
+    if not Options.window then
+        ns.addon:Print(L["KeepThat settings are unavailable. Check the installed libraries and reload."])
+        return false
+    end
+    if id == "profiles" and (not profilesPage or not ns.Libraries.Has("NewProfilesPage")) then
+        ns.addon:Print(L["Profile management is unavailable. Check the installed libraries and reload."])
+        return false
+    end
+    local opened, reason = Options.window.Open(id)
     if ns.Log then ns.Log.Record("options", "opened " .. id) end
+    return opened, reason
+end
+
+-- Only bind published fields. Neither registry refresh nor a launcher builds
+-- an Ace widget or walks the material tree.
+Options.bound={}
+local function register()
+    local registry=ns.Libraries and ns.Libraries.Call("NewSettingsRegistry")
+    if registry and type(registry.Register)=="function" then
+        local ok,registered=pcall(registry.Register,APP,Options.Tree)
+        if ok and registered then Options.registry=registry end
+    end
+end
+
+local function formPage(id,title,items)
+    Options.bound[id]=true
+    local page
+    return function(body,width,view)
+        if not page then
+            if not Options.registry then register() end
+            page=assert(ns.Libraries.Call("NewFormPage",{
+                id=id,title=title,scope=profile,app=APP,registry=Options.registry,items=items,
+                strings={disabled=L["Unavailable"],failed=L["Check the display settings and try again."]},
+            }))
+        end
+        local height=page.render(body,width,view)
+        if id=="advanced" and ns.Export and ns.Export.Recovery then
+            return ns.Export.Recovery(body,width,view,height)
+        end
+        return height
+    end
+end
+
+local function homeCards(parent)
+    local cards,bindings={},{}
+    local owner
+    for i,id in ipairs({"endgame","leveling"}) do
+        local option=Options.Tree().args.home.args[id]
+        cards[i]={id=id,title=option.name,description=option.desc}
+    end
+    local function read(id)
+        local binding=assert(Options.registry.Resolve(APP,{"home",id}))
+        bindings[id]=binding
+        local ok,value=binding.Read("get")
+        if not ok then error(value) end
+        local available,blocked=binding.Read("disabled")
+        return value, not available or blocked
+    end
+    local function change(id,value)
+        local function current()
+            return owner==profile() and sharedOpen() and Options.window.id=="home" and parent:IsVisible()
+        end
+        if current() then bindings[id].CommitIf(current,"set",value) end
+    end
+    local deck=assert(ns.Libraries.Call("NewChoiceCards",parent,cards,read,change,true))
+    return {frame=deck.frame,Refresh=function(width)
+        owner=profile()
+        return deck.Refresh(width)
+    end}
 end
 
 local function providerPages(pages)
-    if ns.client == "era" then return end
+    if ns.client == "era" then
+        pages[3].render=formPage("integrations",pages[3].title,{{bind={"integrations","era"}}})
+        return
+    end
     local lib = ns.Libraries
-    if not lib.Has or not lib.Has("IntegrationPages","NewFeaturePage") then return end
+
     local list = {}
     for i, row in ipairs(Options.INTEGRATIONS) do
         local key = row.key
-        list[i] = { id = key, title = row.name, description = integrationPurpose[key],
+        local function option() return Options.Tree().args.integrations.args["use_"..key] end
+        local items={
+            {create=function(parent)
+                local status=assert(lib.Call("NewStatus",parent))
+                return {frame=status.frame,Refresh=function(width)
+                    return status.Render(width,"info",L["Status"],Options.StatusLine(key))
+                end}
+            end},
+            {kind="check",title=L["Enable %s"]:format(row.name),scope=profile,
+                get=function() return option().get() end,
+                set=function(v) option().set(nil,v) end},
+        }
+        if key=="auctionator" then
+            items[#items+1]={bind={"integrations","options_auctionator"}}
+            for _,name in ipairs({"estimateLevelingCost","help_estimate","why_estimate"}) do
+                items[#items+1]={bind={"integrations","options_auctionator",name}}
+            end
+        end
+        list[i] = { id = key, title = row.name, description = integrationPurpose[key], help=integrationPurpose[key],
+            render=formPage("integrations/"..key,row.name,items),
             status = function() return Options.StatusText(key) end }
     end
-    local providers = lib.Call("IntegrationPages", L["Integrations"], list)
-    if not providers or not providers[1] or not providers[1].render then return end
+    local providers = lib.Call("IntegrationPages", L["Integrations"], list, {direct=true})
+    if not providers or #providers~=#list then
+        -- A different embedded copy may already own minor 17 at login.
+        providers={}
+        for _,row in ipairs(list) do
+            providers[#providers+1]={id="integrations/"..row.id,title=row.title,help=row.help,
+                group=L["Integrations"],render=row.render}
+        end
+    end
     table.remove(pages,3)
     for i, entry in ipairs(providers) do
         table.insert(pages,i+2,entry)
@@ -1539,123 +1663,100 @@ local function providerPages(pages)
     end
 end
 
--- The header action switches only between Default and this character.
--- AceDBOptions keeps its own confirmations for named profiles and copies.
-function Options.SwitchScope()
-    if testing() then return end
-    local window = Options.window
-    local dialog = window.scopeDialog or ns.Libraries.Call("NewConfirmation",window.frame)
-    if not dialog then return Options.Open("profiles") end
-    window.scopeDialog = dialog
-    local owner, character = profile(), not Options.CharacterProfileOn()
-    local function ready()
-        return not testing() and sharedOpen() and owner == profile(), L["Profile changed. Cancel and try again."]
-    end
-    local ok, opened, reason = pcall(dialog.Open,{
-        title=character and L["Use character settings?"] or L["Use shared settings?"],
-        summary=L["Both profiles keep their values. No settings are copied."],
-        label=L["Profile"], reason=L["Unsaved edits and toast movement will be discarded."],
-        confirmTitle=L["Switch profile"], cancelTitle=L["Cancel"], canConfirm=ready,
-        confirm=function() if ready() then Options.SetCharacterProfile(character) end end,
-    })
-    if not ok or (not opened and reason ~= "busy") then Options.Open("profiles") end
-end
-
 local function sharedWindow(pages)
-    if not ns.Libraries or not ns.Libraries.Call then return end
-    local choices = Options.Home(1).args
-    local cards = {}
-    for _, id in ipairs({ "endgame", "leveling" }) do
-        local option = choices[id]
-        cards[#cards + 1] = { id = id, title = option.name, description = option.desc }
+    if not ns.LTTProvider then return end
+    local provider,why=ns.LTTProvider(17,"NewSettingsWindow","NewTabbedPage","NewCommandList","NewSoundPicker")
+    if not provider then
+        ns.Log.Failure("options","LibThatThat-1.0: "..tostring(why))
+        return
     end
-    pages[1].cards = cards
+    pages[1].render=formPage("home",pages[1].title,{
+        {bind={"home","noCategories"}},{bind={"home","noSurfaces"}},
+        {bind={"home","h_cat"}},{bind={"home","categoryHelp"}},{create=homeCards},
+        {bind={"home","h_show"}},{bind={"home","displayHelp"}},{bind={"home","tooltip"}},
+        {bind={"home","recipeOrder"},reason=L["Turn on Tooltip line to change recipe order."]},
+        {heading=L["Notifications"]},{description=L["Choose when to receive material reminders."]},
+        {bind={"home","toast"}},{bind={"home","stockReminder"}},
+        {heading=L["Bags, bank and merchant"]},
+        {description=L["Choose where to tint item icons. Merchant includes the Buyback tab."]},
+        {bind={"home","mask"}},
+        {bind={"home","locations"},order={"bags","bank","merchant"},
+            reason=L["Turn on Icon tint to change locations. Saved choices stay the same."]},
+        {bind={"home","next"}},
+    })
+    pages[5].render=formPage("advanced",pages[5].title,{
+        {heading=L["Recording"]},{bind={"advanced","debugHelp"}},{bind={"advanced","debug"}},
+        {heading=L["Debug report"]},{description=L["Review the recorded events before sharing them."]},
+        {bind={"advanced","report"}},{heading=L["Clear"]},
+        {bind={"advanced","clearHelp"}},
+        {bind={"advanced","clear"},reason=L["No log entries."]},
+    })
     Options.collectionPage = collectionPage()
-    pages[2].render = Options.collectionPage
-    if Options.AppearancePage then pages[4].render = Options.AppearancePage() end
+    pages[2].render = function(...)
+        if not Options.collectionPage then Options.collectionPage = assert(collectionPage(),"collection unavailable") end
+        return Options.collectionPage(...)
+    end
+    if Options.AppearancePage then pages[4] = Options.AppearancePage() end
+    pages[#pages]=assert(provider.NewTabbedPage({id="about",title=L["About"],scope=profile,
+        help=L["Check the addon version, library providers and available commands."],tabs={
+            {id="summary",title=L["About"],render=aboutPage()},
+            {id="cli",title=L["CLI"],render=cliPage()},
+        }}))
     providerPages(pages)
-    local window = ns.Libraries.Call("NewSettingsWindow", {
-        app = APP, title = L["KeepThat"], icon = "Interface\\AddOns\\KeepThat\\Media\\icon.tga",
+    local window, reason = ns.Libraries.Call("NewSettingsWindow", {
+        formLayout={headings="rule",actions="flow",maxWidth=600},
+        personalProfiles=true,
+        native = true, app = APP, title = L["KeepThat"], addonTitle = L["Addon"], icon = "Interface\\AddOns\\KeepThat\\Media\\icon.tga",
         rgb = { 0, 0, 0 }, pages = pages,
         scope = function()
-            if testing() or Options.CharacterProfileOn() or db():GetCurrentProfile() == "Default" then return ns.Presentation.Scope() end
-            return L["Profile: %s"]:format(db():GetCurrentProfile())
+            if testing() then return ns.Presentation.Scope() end
+            local d = db()
+            local name = d:GetCurrentProfile()
+            local shown = ns.Libraries.Call("ProfileDisplayName", name, d.keys and d.keys.char, d.sv and d.sv.profiles)
+            return L["Profile: %s"]:format(shown or (name:gsub("|", "||")))
         end,
-        -- Minor 6 exposes two optional header slots. Use the ordinary
-        -- action slot without enabling the guide or changing Ace dispatch.
-        undo = ns.Libraries.Has and ns.Libraries.Has("NewConfirmation","NewStatus") and {
-            title=L["Switch profile"], enabled=function() return not testing() end, run=Options.SwitchScope,
-        } or nil,
-        fallback = originalOpen,
+        recovery = {
+            message=function(_,title) return L["Could not load %s. Try again or select another page."]:format(title) end,
+            retry=L["Retry"],
+            report=function(id,phase,reason)
+                Options.fallbackReason = id.." "..phase.." "..tostring(reason)
+                ns.Log.Failure("options",Options.fallbackReason)
+            end,
+        },
     })
     if type(window) == "table" and type(window.frame) == "table" and type(window.frame.IsShown) == "function"
         and type(window.Open) == "function" and type(window.Close) == "function" then return window end
+    ns.Log.Failure("options",reason or "settings unavailable")
 end
 
--- A TreeGroup fills its pane. Keep the search form in a scrolling first node
--- so short windows still have room for the profession tree and item details.
--- Only the two group shells differ. All controls and profession nodes are shared.
-local function browserTree(root)
-    local search = page(L["Search materials"], 1)
-    local materials = root.args.materials
-    local browser = page(materials.name, materials.order)
-    browser.childGroups = "tree"
-    browser.args.browse = search
-    for key, option in pairs(materials.args) do
-        local target = option.type == "group" and browser or search
-        target.args[key] = option
-    end
-    local tree = { type = root.type, name = root.name, childGroups = root.childGroups, args = {} }
-    for key, group in pairs(root.args) do tree.args[key] = group end
-    tree.args.materials = browser
-    if ns.client == "era" then return tree end
-    local integrations = root.args.integrations
-    local sub = page(integrations.name, integrations.order)
-    for key, option in pairs(integrations.args) do sub.args[key] = option end
-    for i, provider in ipairs(Options.INTEGRATIONS) do
-        local key = provider.key
-        local child = page(provider.name,i)
-        local use = integrations.args["use_"..key]
-        child.args["use_"..key] = use
-        child.args.status = {type="description",order=1,width="full",name=use.desc}
-        child.args.options = integrations.args["options_"..key]
-        sub.args[key] = child
-    end
-    tree.args.integrations = sub
-    return tree
-end
-
--- Journal changes invalidate both layouts together.
-local built, builtWith, browser, testMode
+-- Registry factories read the current journal only when requested.
+local built, builtWith
 function Options.Tree()
     local PJ = ns.ProfessionJournal
     -- A refreshed journal can return a new route through the same function.
     local with = ns.Context.extra and PJ and PJ.On and PJ.On() and ns.Context.Get() or false
-    if not built or with ~= builtWith or testMode ~= testing() then
-        testMode = testing()
-        built, builtWith, browser = Options.Build(), with, nil
-    end
-    if sharedOpen() then
-        browser = browser or browserTree(built)
-        return browser
+    if not built or with ~= builtWith then
+        built, builtWith = Options.Build(), with
     end
     return built
 end
 
 ns.Start(function(addon)
-    pcall(registerCard)
-    local registry = LibStub("AceConfigRegistry-3.0")
-    registry:RegisterOptionsTable(APP, Options.Tree)
+    register()
     local pages = {
-        { id = "home", title = L["Home"], group = L["Setup"], help = L["Choose what to keep"] },
+        { id = "home", title = L["Home"], group = L["Setup"], help = L["Choose materials to keep and where to show marks. KeepThat does not sell or move items."] },
         { id = "materials", title = L["Materials"], help = L["Choose a profession, then a material."] },
-        { id = "integrations", title = L["Integrations"], help = L["Connect your other addons"] },
+        { id = "integrations", title = L["Integrations"], group = L["Integrations"], help = L["Connect your other addons."] },
         { id = "appearance", title = L["Appearance"], group = L["Display"], help = L["Make recommendations easy to read"] },
-        { id = "advanced", title = L["Advanced"], group = L["Addon"], help = L["Troubleshooting"] },
-        { id = "profiles", title = L["Profiles"], help = L["Manage saved settings"] },
-        { id = "about", title = L["About"], help = L["Library versions and commands"] },
+        { id = "advanced", title = L["Advanced"], group = L["Addon"], help = L["Record and copy a report to diagnose problems."] },
+        { id = "about", title = L["About"] },
     }
     local launchers = {unpack(pages)}
+    profilesPage = ns.Libraries and ns.Libraries.Call("NewProfilesPage", Options.ProfileActions)
+    if profilesPage then
+        table.insert(pages, #pages, profilesPage)
+        table.insert(launchers, #launchers, {id="profiles", title=L["Profiles"]})
+    end
     local function updateMaterials()
         if sharedOpen() and Options.window.id == "materials" then Options.NotifyChange() end
     end
@@ -1670,17 +1771,11 @@ ns.Start(function(addon)
         end)
     end
     Options.window = sharedWindow(pages)
-    if Options.window and Options.window.frame.HookScript then
-        Options.window.frame:HookScript("OnHide",function()
-            if Options.window.scopeDialog then Options.window.scopeDialog.Close() end
-            if ns.Toast and ns.Toast.move then ns.Toast.CancelMove() end
-        end)
-    end
-    if Options.window and ns.Adapter.SettingsCloseButton then ns.Adapter.SettingsCloseButton(Options.window) end
-    local dialog = LibStub("AceConfigDialog-3.0")
-    dialog:SetDefaultSize(APP, 720, 560)
     -- A profile switch (or reset) changes every setting at once.
     local function refresh()
+        profileOwner = {}
+        if ns.Export and ns.Export.Close then ns.Export.Close() end
+        ns.Log.CancelClear()
         if ns.Toast then ns.Toast.CancelMove() end
         ns.Presentation.Migrate(addon.db.profile)
         ns.Presentation.Refresh()
@@ -1688,12 +1783,28 @@ ns.Start(function(addon)
     for _, event in ipairs({ "OnProfileChanged", "OnProfileCopied", "OnProfileReset" }) do
         addon.db.RegisterCallback(Options, event, refresh)
     end
-    -- Blizzard only hosts launchers. Never embed the full material tree there.
-    for _, entry in ipairs(launchers) do
-        local materials = entry.id == "materials"
-        local key = materials and Options.LAUNCHER or APP .. " " .. entry.id
-        registry:RegisterOptionsTable(key, materials and Options.MaterialsLauncher() or launcher(entry.id, entry.title))
-        if entry.id == "home" then dialog:AddToBlizOptions(key, APP)
-        else dialog:AddToBlizOptions(key, entry.title, APP) end
+    function Options.RegisterLaunchers()
+        if not Options.window then return end
+        -- LTT validates a concrete page at registration. Choose the active provider on click.
+        local providerPage=ns.client~="era" and "integrations/"..Options.INTEGRATIONS[1].key
+        local categories={}
+        for i,entry in ipairs(launchers) do
+            local key=entry.id=="materials" and Options.LAUNCHER or APP.." "..entry.id
+            local page=entry.id=="integrations" and providerPage or entry.id
+            categories[i]={id=page,key=key,title=entry.title}
+        end
+        Options.launcher=ns.Libraries.Call("NewSettingsLauncher",Options.window,{
+            app=APP,title=L["KeepThat"],action=L["Open KeepThat"],categories=categories,
+            open=function(id)
+                if id==providerPage then id="integrations" end
+                local opened,reason=Options.Open(id)
+                if opened and ns.Log then
+                    ns.Log.Record("options","launcher closed the game's Options and opened "..id)
+                end
+                return opened,reason
+            end,
+        })
+        return Options.launcher
     end
+    Options.RegisterLaunchers()
 end)

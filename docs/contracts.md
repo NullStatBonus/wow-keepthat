@@ -4,15 +4,29 @@ What the game and other addons actually provide, as measured with `/kt probe` (t
 
 ## Settings and library versions
 
-Both Classic Era and Forever use Blizzard settings checkboxes in the accessibility settings source. KeepThat uses the AceConfig tree and AceGUI checkbox behavior, with its own widget pool for large choices. The standard toggle remains available when registration is unavailable. The standalone frame restores its borrowed backdrop before release.
+KeepThat embeds LibThatThat 1.0.17. It uses the default Raised Steel buttons and the shared native copy window. Enter closes single-line links. Escape closes reports. Only a player copy command writes to the clipboard.
 
-The diagnostic version block follows the addon and client line. Each packaged library has `embedded`, `active`, `status`, `embeddedRevision`, `embeddedSHA256` and `activeSource`. Read the active minor from LibStub on each display or export. Its value can be missing, older, matching or newer. A minor alone cannot identify a source build. The report prints `activeSource=unknown` even for matching minors.
+LibThatThat minor 15 installs a tracker key handler only after deliberate row focus. Escape, refresh and hide remove it. LibStub keeps the first provider of an equal minor. An earlier private minor 17 can retain the duplicate compact heading and a smaller copy area. The report identifies the packaged source only. Materials keeps immediate filtering and uses no minor 15 options.
 
-The shared diagnostic window takes plain report text and a localized hint. Opening another report or a probe replaces it. The fallback uses the original AceGUI window. Short links retain their separate copy box.
+Materials uses `NewCollectionPage`, `NewDrawer`, `NewForm` and `NewStatus`. `Suspend()` releases typing and dismisses the inspector before Shopping lists opens. The one-use return restores only a still-visible item in the same profession and layout. The addon checks Auctionator availability and owns each export.
 
-Profiles uses the existing AceDB database through LibThatThat ProfileOptions and AceDBOptions-3.0 minor 17. The host wraps its own option records to confirm replacements and exclude the temporary test name. Reports use a generic scope for named profiles. The two-choice fallback remains available without the helper.
+`NewSettingsRegistry` registers the dynamic KeepThat option factory once. `NewFormPage` binds Home, provider fields, Era guidance and Advanced. The two choice cards commit independent registered toggles. Separate location choices keep saved values while disabled. `NewSettingsLauncher` publishes seven category identities. If Blizzard registration fails, `/kt` still works.
 
-LibThatThat 1.0.6 provides a native close button. The fallback for minor 5 replaces its clipped 30-pixel text action with UIPanelCloseButton. Both clients use this template. The shared Blizzard audio settings on Era and Forever bind Sound_EnableAllSound and Sound_EnableSFX. KeepThat checks them before a sound preview.
+Both `/kt` and `/keepthat` use one local FormatChatLine dispatch. Bare status gives scope, both categories, stock and directions. The previous full list is available with `status all`. Only `status stock` includes local names. No plan parses the bare reply.
+
+NewLogger appends `HH:MM:SS [KeepThat] [DEBUG] [area] message` to KeepThatDB.global.log when the active profile records. Errors use `[ERROR] [area] FAILED: message` so the existing failure checks still match. The session reason excludes the marker. The last 300 strings survive reload, including prior unprefixed strings. Server session time remains numeric in the login message. CheckThat matches new records with anchored patterns. The failure callback also runs with recording off. Confirmation expires on profile changes.
+
+Log.Report is private. Both public windows receive only SupportReport. It allows version, client, build, scope category, test and recording flags, selected toggles, source counts, integration states, the last failure category and library metadata. Untracked freshness is unknown. The copy excludes history, run IDs, names, arbitrary settings and raw errors. Probe is separate.
+
+The diagnostic version block follows the summary. Each packaged library has `embedded`, `active`, `status`, `embeddedRevision`, `embeddedSHA256` and `activeSource`. Read the active minor from LibStub on each display or export. Its value can be missing, older, matching or newer. A minor alone cannot identify a source build. The report prints `activeSource=unknown` even for matching minors.
+
+`NewCopyWindow(nil, {native=true})` replaces an open report or probe. On failure, Advanced shows a shared status with Retry and, when available, a selectable inline `NewMultiline` history. Retry reuses the original sanitized snapshot. Changing the profile discards the report. No error path prints it.
+
+LibThatThat 1.0.17 supplies the unchanged `NewProfilesPage` descriptor. The sidebar, compact picker, Blizzard launcher and `/kt settings profiles` share one window. Profiles has no AceConfig group or AceDBOptions dependency. When the helper is missing, direct requests explain the missing feature and other supported settings remain available.
+
+KeepThat reads raw keys from the existing AceDB store. The delete list excludes active, Default, personal, assigned, reserved and pending test restoration keys. A test session locks the page. LibThatThat confirms switch, reset, copy and delete once. KeepThat checks the current owner, scope and permissions before one raw AceDB operation. Profile callbacks invalidate pending decisions, cancel movement and refresh the active settings. No profile data is migrated by this page. Reports retain a generic scope for named profiles.
+
+LibThatThat supplies the shared close button. The shared Blizzard audio settings on Era and Forever bind Sound_EnableAllSound and Sound_EnableSFX. KeepThat checks them before a sound preview.
 
 ## KeepThat merchant query
 
@@ -37,7 +51,7 @@ Measured 2026-11-15, with EllesmereUI 9.8.6 (Bags module), Auctionator 347 and D
 - **Items:** the old globals `GetItemInfo`, `GetItemInfoInstant` and `GetItemCount` are **missing**; use `C_Item.*`.
 - **Containers:** only `C_Container.*` (47 functions). `ContainerFrame_Update`, `ContainerFrame_UpdateItems` and `BankFrameItemButton_Update` are missing; `ContainerFrameCombinedBags` and `BankFrame` exist. The Blizzard bag integration has to hook the item button mixins or the combined bag frame, not the old update functions.
 - **Skills:** `GetNumSkillLines` and `GetSkillLineInfo` are missing; `C_SkillInfo` has `GetNumSkillLines`, `GetSkillLineInfo`, `GetSkillLineInfoByID`, `ExpandSkillHeader` and `CollapseSkillHeader`. Its rows are `SkillLineAttributes` tables with `name`, `isHeader`, `isCollapsed` (no `isExpanded`) and `rank` (wow-api, build 1.60.1.71037, 2026-11-21). `C_TradeSkillUI` exists (147 functions).
-- **Frames:** `GetMouseFocus` is missing and `GetMouseFoci` exists. `Settings.RegisterCanvasLayoutCategory` exists and `InterfaceOptions_AddCategory` is missing, so AceConfigDialog's Settings path is the one used.
+- **Frames:** `GetMouseFocus` is missing and `GetMouseFoci` exists. `Settings.RegisterCanvasLayoutCategory` exists and `InterfaceOptions_AddCategory` is missing, so LibThatThat uses Blizzard canvas launchers.
 - **Addons:** only `C_AddOns.*`; the old globals (`GetNumAddOns`, `IsAddOnLoaded`) are missing.
 - **Loot strings** (no full stop at the end):
   - `LOOT_ITEM_SELF` = `You receive loot: %s`
@@ -218,9 +232,13 @@ Not yet probed. Only one bag addon can be enabled at a time.
 
 ## Local presentation contract v1 (2026-11-15)
 
-Source inspected inside this repository: bundled AceGUI `AceGUIWidget-Button.lua` uses `UIPanelButtonTemplate`; `AceGUIContainer-Frame.lua` uses the same native button template and `GameFontNormal`; `AceGUIWidget-Label.lua` uses `GameFontHighlightSmall`. AceConfigRegistry's real validator is exercised by `tests/test_smoke.lua` for both TOCs. Appearance uses existing AceConfig toggle/range/color/execute controls, not a new renderer. The Move frame uses those native button templates. Tooltip samples use a private `GameTooltipTemplate`, leaving GameTooltip, third-party rows and native tooltip chrome alone. No Blizzard checkout or live client was inspected during this repository-only implementation; template rendering and client compatibility still require the manual checks below.
+The active provider supplies all visible controls. Unpainted frame roots retain positioning, timers and event registration. `tools/library_pins.py` and `policy/libraries.rego` check the XML load order, runtime versions and prohibited host presentation paths.
 
 Custom toast geometry uses a 4-unit base, 8-unit inset, 280×40 minimum and 28-unit icon. Wrapped content grows the frame and stacking uses measured heights. Text uses client font objects, preferring GameFontHighlightSmall and falling back to GameFontNormal when available. Preferred fonts are resolved through Adapter; no fonts or global skins are installed. Missing CreateFrame disables Move with an explanation; creation errors are caught. Keyboard Escape cancels the transaction while other keys propagate. If keyboard propagation is missing, Move fails safely with an explanation; native Done/Cancel controls use the bundled button pattern. StaticPopupDialogs/StaticPopup_Show provide diagnostic-clear confirmation; if absent, diagnostics remain untouched. Missing item icons use 134400. Missing integrations retain existing status explanations and Classic Era restrictions.
+
+A real loot alert retires sample toasts. A sample cannot hide a live alert or consume its cooldown. Item tooltips register KeepThat at priority 10. A price section at 20 follows it regardless of registration order.
+
+The Forever 71427 client source calls `RebuildFromTooltipInfo` from `GameTooltip.lua` line 959. The primary non-append path calls `ClearLines` in `TooltipDataHandler.lua` line 274. The shared duplicate guard needs this clear when the same item refreshes. The unit fixture exercises redraw with and without the signal. Check stationary Shift press and release in both games. Also verify bag counts, protected buttons, actual color and focus after closing an item inspector.
 
 ### Public settings boundary
 
@@ -236,17 +254,19 @@ Custom toast geometry uses a 4-unit base, 8-unit inset, 280×40 minimum and 28-u
 | appearance.toast.scale | toastScale | integer 50–200 ↔ scale 0.5–2; 100 |
 | appearance.toast.locked | toastLocked | on/off boolean; off |
 
-Valid public setters invalidate Context, refresh visible toast/sample state and notify AceConfigRegistry. Locking cancels Move. Migration is run at initialization and profile callbacks; missing new alpha values inherit the exact old toastOpacity, including zero and fractional values. Get does not migrate or write. The old key is retained for compatibility, but no longer multiplies either rendered layer. Reset position touches only toastPosition. Profile changes cancel the old transaction before refreshing. Log reports flattened settings plus contract version, scope, sample count and Move state; clearing removes only diagnostics, not session loot deduplication or integrations.
+Public setters invalidate Context, refresh visible samples and notify the shared settings registry. Locking cancels Move. Migration is run at initialization and profile callbacks; missing new alpha values inherit the exact old toastOpacity, including zero and fractional values. Get does not migrate or write. The old key is retained for compatibility, but no longer multiplies either rendered layer. Reset position touches only toastPosition. Profile changes cancel the old transaction before refreshing. The private report includes flattened settings plus contract version, scope, sample count and Move state; clearing removes only diagnostics, not session loot deduplication or integrations.
 
 Lock blocks drag, Move, direct anchor save and Reset position. Unlock explicitly before resetting; reset preserves the other appearance and gameplay values.
 
 Tooltip preview refinement: choose a random item from the active catalog/routes union. Classify it through the plain model with a private hypothetical skill map at the start of its real route, both categories enabled and no integration callbacks. Native SetItemByID (SetHyperlink fallback) provides item content; uncached items show a catalog name and retry on cache arrival. Live and preview share `Tooltip.Draw`, including per-row ink. Only preview supplies a dummy bag count of 12 and a sample-data footer. The private tooltip is excluded from production hooks to prevent duplicate real classifications.
 
-LibThatThat minor 6 builds the standalone window once after registry setup. The title shows scope or the active named profile. AceConfigDialog owns dispatch, validation and confirmation. Its `confirm` string names a handler method, so the profile switch uses `confirm = true` and localized `confirmText`. Hiding the original AceGUI frame closes it immediately. Dialog’s deferred Close can otherwise dismiss a newly opened deep link.
+`NewSettingsWindow` uses `native=true`. The title shows the current profile or testing scope. A page error records its page, phase and cause locally. Retry rebuilds the presentation in the same window. No legacy renderer opens. `NewAbout` and `VersionReport` show active and embedded versions separately.
 
-The approved minor 6 provider supplies NewCollectionPage and NewCollectionBrowser. The current profile saves only a deliberate materialView choice (tree, ledger or gallery). Missing or invalid choices display Tree. A path uses the profession and item key. Marks use the category and numeric item ID. Only complete stock permits a numeric shortage. Registered Ace controls still own item edits, shopping lists and link copy. The Ace tree remains the fallback. Blizzard categories contain launchers only.
+The profile saves only a deliberate materialView choice (tree, ledger or gallery). Missing or invalid choices display Tree. A path uses the profession and item key. Marks use the category and numeric item ID. Only complete stock permits a numeric shortage. KeepThat owns every item change, link and export.
 
-Ordinary fields split at 400 usable pixels with 56 units for values and 62 for optional reset. Appearance uses the shared range row with KeepThat's 50–200 scale bounds because the editor defaults to 75–125. The toast stores colors.background as normalized RGB. Legacy ink remains the icon default until either opacity changes. Only Play auditions settings sounds. The copy-specific report and Blizzard link dialog remain in place. No independent general-purpose window needs NewWindow.
+NewForm arranges Appearance. NewAppearanceEditor receives typed descriptors, exact percentage entry and the native color picker. NewNotificationPreview includes NewSoundPicker. Only Play auditions a sound. Preview, mover and loot use NewToastStack. KeepThat owns count changes, session suppression, vertical movement and admission after classification.
+
+NewItemCue shows the isolated sample. NewIconOverlay draws ADD at ARTWORK/1 on ordinary buttons and BACKGROUND/1 on the EllesmereUI text host. Recheck the owner after combat. ItemTooltips.Register and AttachWithShift use one modifier listener. A tooltip without a native redraw method waits for the next hover. Native bag layering and stationary Shift on each provider still require client checks.
 
 ## Cross-character stock: how Syndicator reads bags, bank and mail (read 2026-11-16)
 
@@ -404,7 +424,6 @@ Wording is fixed: a reword is a plan change (`plans/keepthat*.yaml`). `ct lines 
 | `[tooltip] hooked <path>` (`postcall` or `settitem`) | once at login, when the item tooltips are hooked | none (the `hooks` entry reads live state) |
 | `[core] login <version> <client> session=<seconds>` | the last start line of every login; it differs each time, so CheckThat finds where a step began even when the log is full of repeats | kt.s1.2 |
 | `[tooltip] line added <itemID> via <path>` (`postcall` or `settitem`) | once per item and path per session | kt.s2.1, s2.3, s2.4 (diagnostic) |
-| `[tooltip] line skipped <itemID>: already on this tooltip` | once per item per session | kt.s2.2 (diagnostic) |
 | `[toast] shown <itemID>` | a toast is shown | kt.s3.1 |
 | `[toast] skipped <itemID>: shown this session` | once per item per session | none |
 | `[toast] sound <name> on <channel>` | the saved sound played | kt.s3.3 |
@@ -434,3 +453,17 @@ Wording is fixed: a reword is a plan change (`plans/keepthat*.yaml`). `ct lines 
 - `GameTooltip:RefreshData` does nothing in `ct test` on Forever, so the Shift redraw is tested there with a fake tooltip only (NullStatBonus/wow-checkthat#362).
 - `SetItemByID` gives no item link without a `GetItemInfo` mock; `SetHyperlink("item:<id>")` does.
 - Nil-read report of `make test-ct`, sorted against CheckThat's census (2026-12-03). All are absent from the real client and guarded: on Era `BankPanelItemButtonMixin`, `C_SkillInfo`, `NUM_TOTAL_EQUIPPED_BAG_SLOTS`, `RegionalUniqueNamesEnabled`, `TooltipDataProcessor`; on Forever `BankFrameItemButton_Update`, `ContainerFrame_Update`, `ContainerFrame_UpdateItems`, `GetItemIcon`. The rest are optional addons.
+
+### Settings release checks
+
+Use `make check` for both manifests, library inventories and the presentation boundary. `make plan` validates the four imports and exercises the offline foundation on both clients. The six foundation cards also have a named regression, a separate review map and a negative control for the Home opener. To run the extra handoff check, use a toolkit that supplies `check-plan` and a fresh, private staging directory. The CI version of CheckThat predates this command.
+
+```sh
+stage=$(mktemp -d)
+cp -R KeepThat "$stage/"
+mkdir "$stage/KeepThat/tests"
+cp tests/ct/test_foundation.lua tests/ct/scenarios.json tests/ct/faults.json "$stage/KeepThat/tests/"
+ct check-plan "$stage/KeepThat" plans/keepthat.yaml --build-dir build --out build/foundation.json
+```
+
+The supplemental review currently reports partial confidence for optional provider probes and item cache defaults. Both clients must still verify reload, actual bag and merchant layering, tooltip modifier transitions, audio and keyboard release. A passing Lua test alone supplies no in-game result. The optional data, display and settings feature plans still need their own handoff evidence before a guided run.

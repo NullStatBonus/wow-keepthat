@@ -3,15 +3,16 @@ package main
 import rego.v1
 
 # Reviewed XML order, all loaded scripts, generated metadata and both notices.
-package_hash := "11644b31ab07c3464ddd2b569f070244c60cacfaa04fa3fa2486ad6f49053881"
+package_hash := "2e6ac2e67d89510d0f1384354bb95d784cf3ad03938410329b440387ba797870"
 
-line(active, status) := sprintf("LibThatThat-1.0 embedded=6 active=%s status=%s embeddedRevision=3ea343289b964c84e94ccf47279bab3cbf4e6b16 embeddedSHA256=ba6ef8d1e507b0ec6d537163f4f55560821459e6482f39205d7ccdb03e421d9d activeSource=unknown", [active, status])
+line(active, status) := sprintf("LibThatThat-1.0 embedded=17 active=%s status=%s embeddedRevision=793d01fd8cdda5ee18992f908873db8327a7e2f1 embeddedSHA256=d51258ac28d82bf483713559b97efcb6ad5fbc38b5d70f5e6507382c282797e5 activeSource=unknown", [active, status])
 
-expected := [line("8", "newer"), line("6", "matching"), line("8", "newer"), line("2", "older"), line("unknown", "missing")]
+expected := [line("18", "newer"), line("17", "matching"), line("18", "newer"), line("2", "older"), line("unknown", "missing")]
 
 valid if {
     input.package == package_hash
     input.runtime == expected
+    input.violations == []
 }
 
-deny contains "Library package or runtime diagnostics differ from the reviewed pins" if not valid
+deny contains "Library pin, diagnostics or UX boundary failed. Check build/libraries.json" if not valid

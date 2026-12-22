@@ -19,7 +19,7 @@ ns.Overlay = {
         textures[button] = textures[button] or { shown = false, IsShown = function(self) return self.shown end }
         textures[button].shown = id == 3371 or id == 12360
     end,
-    TextureFor = function(button) return textures[button] end,
+    Visible = function(button) return textures[button].shown end,
 }
 local logs = {}
 ns.Log = { Record = function(area, msg) logs[#logs + 1] = ("[%s] %s"):format(area, msg) end }

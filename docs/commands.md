@@ -19,7 +19,8 @@ This page lists every `/kt` slash command and every public setting key supported
 | `/kt find <name>` | Finds materials by client or English name; one match opens its page, several open Materials filtered to the name. |
 | `/kt demo` | Previews three sample loot toasts, a sample tooltip and a tint sample even with features off. Repeating replaces samples; real loot state stays separate. |
 | `/kt preview [kind]` | Lists preview kinds, or shows one sample toast, tooltip, tint or copy box. |
-| `/kt status [topic]` | With no topic, show settings and integration status. Use `appearance` for toast controls, `diagnostics` for debug recording and log size, `domain` for category marks or `stock` for counts. |
+| `/kt status [topic]` | Show scope, Endgame, Leveling and stock. Use `/kt status all` for all settings keys and integrations. Use `appearance` for toast controls, `diagnostics` for debug recording and log size, `domain` for category marks or `stock` for counts. |
+| `/kt status all` | Show the full status list. All commands also accept `/keepthat` in place of `/kt`. |
 | `/kt status stock` | Lists the characters counted in your stock and which banks or mailboxes are not counted yet. |
 | `/kt help [topic]` | Lists commands or targeted appearance, diagnostics or domain help. |
 | `/kt help stock` | Explains the stock commands and settings. |
@@ -32,7 +33,7 @@ This page lists every `/kt` slash command and every public setting key supported
 | --- | --- |
 | `/kt debug on` | Starts recording diagnostics. |
 | `/kt debug off` | Stops recording. |
-| `/kt log` | Copy settings, integration states, failures and recorded lines. Press Escape while the shared report has focus to close it. |
+| `/kt log` | Review a support summary. If the window fails, use **Retry** on **Advanced**. Names, raw errors and history stay local. Press Escape while the shared report has focus to close it. |
 | `/kt log clear` | Confirms before clearing recorded diagnostics and failures; keeps your gameplay data and settings. |
 
 See [Reporting a problem](faq.md#reporting-a-problem) for step-by-step bug-report instructions.

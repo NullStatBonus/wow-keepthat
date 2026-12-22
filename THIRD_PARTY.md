@@ -7,7 +7,7 @@ own recipe data.
 
 ## Ace3 libraries
 
-AceDBOptions-3.0 minor 17 uses the same [Ace3 revision](https://github.com/WoWUIDev/Ace3/tree/ac3d1225037e0dc74e025a72342c0f7824aae147/AceDBOptions-3.0) as AceDB. Its unmodified Lua file has SHA-256 `77c3eb9956348bd5d6b44ab090f590d6e6f0a4854dba742c2046cfc9ffaefce6`.
+The package loads LibStub, CallbackHandler, AceAddon, AceEvent, AceDB, AceConsole and AceConfigRegistry. LibThatThat provides all settings and dialogs.
 
 `KeepThat/Libs/` holds an unmodified subset of Ace3 (https://github.com/WoWUIDev/Ace3). See
 `KeepThat/Libs/LICENSE-Ace3.txt` and `KeepThat/Libs/VERSIONS.txt`.
@@ -46,11 +46,11 @@ copied into KeepThat's files or saved variables (its license is All Rights Reser
 
 ## LibThatThat
 
-KeepThat embeds LibThatThat-1.0 minor 6 from the [1.0.6 source pin](https://github.com/NullStatBonus/wow-libthatthat/tree/3ea343289b964c84e94ccf47279bab3cbf4e6b16), commit `3ea343289b964c84e94ccf47279bab3cbf4e6b16`. Copyright © 2026 NullStatBonus, [MIT license](KeepThat/Libs/LibThatThat-1.0/LICENSE). The existing LibStub 2 public-domain notice remains in its source.
+KeepThat embeds LibThatThat-1.0 minor 17 from the [1.0.17 source pin](https://github.com/NullStatBonus/wow-libthatthat/tree/793d01fd8cdda5ee18992f908873db8327a7e2f1), commit `793d01fd8cdda5ee18992f908873db8327a7e2f1`. Copyright © 2026 NullStatBonus, [MIT license](KeepThat/Libs/LibThatThat-1.0/LICENSE). The existing LibStub 2 public-domain notice remains in its source.
 
 | File | SHA-256 |
 | --- | --- |
-| LibThatThat-1.0.lua | `ba6ef8d1e507b0ec6d537163f4f55560821459e6482f39205d7ccdb03e421d9d` |
+| LibThatThat-1.0.lua | `d51258ac28d82bf483713559b97efcb6ad5fbc38b5d70f5e6507382c282797e5` |
 | LICENSE | `97c6dbe62f6bdf1e6ef47d2a4a62d23536352e3b8361056fe184a61510d24e36` |
-| Versions.lua (KeepThat) | `d04ef13f9dc43a1e6595563006f5f4956f8fd340d9154d39484ca92e791664c9` |
+| Versions.lua (KeepThat) | `0e250d32a43e346ef67284049ad667ab070f1dddb8fe78de489e46788b628393` |
 | LibStub.lua | `26401bc42c26d1d1b6f7ad9410aa464edcbe4d32d74ebadeeecd8c0110236f7d` |

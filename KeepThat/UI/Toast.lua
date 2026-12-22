@@ -22,6 +22,13 @@ local Toast = {
 }
 ns.Toast = Toast
 
+function Toast.Style(p)
+    local c = p.colors and p.colors.background or {}
+    return {color={c.r or 0,c.g or 0,c.b or 0},scale=p.toastScale or 1,
+        background=p.toastBackgroundOpacity or p.toastOpacity or 0.8,
+        text=p.toastTextOpacity or p.toastOpacity or 1,icon=p.toastIconOpacity or p.toastTextOpacity or p.toastOpacity or 1}
+end
+
 -- itemID, count, name from a chat message; nil when it is not the player's own loot.
 function Toast.Parse(message, patterns)
     if type(message) ~= "string" then return nil end
@@ -103,65 +110,22 @@ Toast.WIDTH, Toast.HEIGHT = (ns.Presentation or {}).width or 280, (ns.Presentati
 Toast.FADE_IN = 0.3
 
 local function buildFrame(create, parent, strata)
-    local f, layers
-    if ns.Libraries then f, layers = ns.Libraries.Call("NewPanel", parent, { 0, 0, 0 }) end
-    if not f or type(layers) ~= "table" or not layers.fill then
-        f = create("Frame", nil, parent)
-        local bg = f:CreateTexture(nil, "BACKGROUND")
-        bg:SetAllPoints()
-        bg:SetColorTexture(0, 0, 0, 1)
-        layers = { fill = bg }
-    end
-    local bg = layers.fill
-    f:SetSize(Toast.WIDTH, Toast.HEIGHT)
+    -- Each entry moves and fades independently. LTT owns the entire visible row.
+    local f = create("Frame", nil, parent)
     f:SetFrameStrata(strata)
-    local accent = f:CreateTexture(nil, "BORDER")
-    accent:SetSize(2, 24)
-    accent:SetPoint("LEFT", 3, 0)
-    local icon = f:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(28, 28)
-    icon:SetPoint("LEFT", 8, 0)
-    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)    -- trim the default icon border
-    local title = f:CreateFontString(nil, "OVERLAY", ns.Adapter.FontName and ns.Adapter.FontName("GameFontHighlightSmall") or "GameFontHighlightSmall")
-    title:SetPoint("TOPLEFT", 44, -6)
-    title:SetWidth(Toast.WIDTH - 52)
-    title:SetJustifyH("LEFT")
-    title:SetWordWrap(true)
-    title:SetTextColor(0.867, 0.867, 0.867)
-    local sub = f:CreateFontString(nil, "OVERLAY", ns.Adapter.FontName and ns.Adapter.FontName("GameFontHighlightSmall") or "GameFontHighlightSmall")
-    sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
-    sub:SetWidth(Toast.WIDTH - 52)
-    sub:SetJustifyH("LEFT")
-    sub:SetWordWrap(true)
-    sub:SetTextColor(0.667, 0.667, 0.667)
-    layers.accent, layers.icon = accent, icon
-    layers.text = function(a) title:SetAlpha(a); sub:SetAlpha(a) end
+    local stack = assert(ns.Libraries.Call("NewToastStack", f, Toast.WIDTH, 1))
+    local items = {}
     local function style()
-        local p = profile()
-        local bgAlpha = p.toastBackgroundOpacity
-        if bgAlpha == nil then bgAlpha = p.toastOpacity or 0.8 end
-        local ink = p.toastTextOpacity
-        if ink == nil then ink = p.toastOpacity or 1 end
-        local iconAlpha = p.toastIconOpacity or ink
-        local c = p.colors and p.colors.background
-        if bg.SetColorTexture then bg:SetColorTexture(c and c.r or 0, c and c.g or 0, c and c.b or 0, 1) end
-        if not (ns.Libraries and ns.Libraries.Call("ApplySurface", layers, bgAlpha, ink, iconAlpha)) then
-            if layers.edge then layers.edge(bgAlpha, bgAlpha > 0) end
-            bg:SetAlpha(bgAlpha); accent:SetAlpha(bgAlpha)
-            if bgAlpha == 0 then bg:Hide(); accent:Hide() else bg:Show(); accent:Show() end
-            icon:SetAlpha(iconAlpha); layers.text(ink)
-        end
-        f:SetScale(p.toastScale or 1)
+        local options = Toast.Style(profile())
+        f:SetScale(options.scale)
+        options.scale = 1
+        assert(stack.Render(items, options.background, options.text, options.icon, options))
+        f:SetSize(Toast.WIDTH, stack.height)
     end
-    local function set(ic, titleText, subText, c)
+    local function set(ic, title, subtitle, c)
+        items[1] = {icon=ic or 134400, text=title, subtitle=subtitle ~= "" and subtitle or nil,
+            accent={c.r,c.g,c.b}}
         style()
-        icon:SetTexture(ic or 134400)
-        title:SetText(titleText)
-        sub:SetText(subText)
-        accent:SetColorTexture(c.r, c.g, c.b, 0.45)
-        local th = title.GetStringHeight and title:GetStringHeight() or 12
-        local sh = sub.GetStringHeight and sub:GetStringHeight() or 12
-        f:SetHeight(math.max(Toast.HEIGHT, th + sh + 16))
     end
     return f, set, style
 end
@@ -240,17 +204,12 @@ function Toast.BeginMove()
     return true
 end
 
--- The editor owns the move session while its page is visible. The sample
--- buttons and Escape dispatch to that same session.
-local editor
 function Toast.CancelMove()
-    if editor then editor.cancel:Click(); return end
     if controller and Toast.move then pcall(controller.Cancel, session) end
     if endMove() then host.finish(false) end
 end
 
 function Toast.DoneMove()
-    if editor then editor.done:Click(); return Toast.move == nil end
     if not Toast.move then return false end
     if controller then
         local ok, saved = pcall(controller.Done, session)
@@ -291,30 +250,18 @@ local function showMover()
                 if key == "ESCAPE" then Toast.CancelMove() end
             end)
         end
-        for i, label in ipairs({ L["Done"], L["Cancel"] }) do
-            local b = create("Button", nil, mover, "UIPanelButtonTemplate")
-            b:SetSize(100, 24); b:SetPoint("TOPLEFT", mover, "BOTTOMLEFT", (i - 1) * 108, -8)
-            b:SetText(label); b:SetScript("OnClick", i == 1 and Toast.DoneMove or Toast.CancelMove)
-        end
+        local actions = create("Frame",nil,mover)
+        actions:SetPoint("TOPLEFT",mover,"BOTTOMLEFT",0,-8)
+        local group = assert(ns.Libraries.Call("NewActions",actions,Toast.WIDTH,{
+            {id="done",title=L["Done"],run=Toast.DoneMove},
+            {id="cancel",title=L["Cancel"],run=Toast.CancelMove},
+        }))
+        actions:SetSize(Toast.WIDTH,group.height)
     end
     if moverStyle then moverStyle() end
     local point, x, y = Toast.Position(1, {})
     mover:ClearAllPoints(); mover:SetPoint(point, parent, point, x, y); mover:Show()
     return true
-end
-
-function Toast.EditorHost(getEditor)
-    return {
-        owner = host.owner, locked = host.locked, stop = host.stop,
-        candidate = host.candidate, commit = host.commit, finish = host.finish,
-        preview = function()
-            Toast.CancelMove()
-            startMove()
-            editor = getEditor()
-            return showMover()
-        end,
-        apply = function() editor = nil; endMove() end,
-    }
 end
 
 function Toast.ShowMover()
@@ -333,7 +280,7 @@ function Toast.factory(sample)
     local create = ns.Adapter.Resolve("CreateFrame")
     local parent = ns.Adapter.Resolve("UIParent")
     if type(create) ~= "function" then return nil end
-    local f, set, style = buildFrame(create, parent, sample and "FULLSCREEN_DIALOG" or "HIGH")
+    local f, set = buildFrame(create, parent, sample and "FULLSCREEN_DIALOG" or "HIGH")
     f:EnableMouse(false)
     f:Hide()
     return {
@@ -345,7 +292,6 @@ function Toast.factory(sample)
             f:SetPoint(point, parent, point, x, y)
         end,
         SetAlpha = function(_, a)
-            style()
             f:SetAlpha(a)
         end,
         Height = function() return f:GetHeight() end,
@@ -403,13 +349,20 @@ function Toast.Chime()
     return playSound()
 end
 
+local function clearSamples()
+    for _,e in ipairs(Toast.samples) do
+        e.frame:Hide()
+        Toast.sampleFree[#Toast.sampleFree+1]=e.frame
+    end
+    Toast.samples={}
+end
+
 -- only: optional number, show just that many of the samples (1 = the endgame sample, for /kt test toast).
 function Toast.Demo(only, sample)
+    if #Toast.active>0 or #Toast.queue>0 then return false,"busy" end
     local colors = profile().colors or {}
     local A = ns.Adapter
-    -- Start from a clean stack: exactly three samples, never more than the usual maximum.
-    for _, e in ipairs(Toast.samples) do e.frame:Hide(); Toast.sampleFree[#Toast.sampleFree + 1] = e.frame end
-    Toast.samples = {}
+    clearSamples()
     for i, d in ipairs(Toast.DEMO) do
         if only and i > only then break end
         if sample then d = Toast.DEMO[sample] end
@@ -425,7 +378,6 @@ function Toast.Demo(only, sample)
         frame:SetAlpha(Toast.Alpha(0))
         frame:Show()
     end
-    for _, e in ipairs(Toast.active) do e.frame:Hide() end
     Toast.Layout(Toast.samples, nil, true)
     if not sample then playSound() end -- explicit slash demos keep their sound
     return true
@@ -455,7 +407,8 @@ local function startNext()
             frame:Set(content(entry))
             frame:SetAlpha(Toast.Alpha(0))
             Toast.active[#Toast.active + 1] = entry
-            if #Toast.samples == 0 then frame:Show() else frame:Hide() end
+            if #Toast.samples>0 then clearSamples() end
+            frame:Show()
         end
     end
     Toast.Layout(Toast.active)
@@ -493,7 +446,6 @@ end
 
 -- Advance time by dt seconds: fade and retire toasts, then show queued ones.
 function Toast.Tick(dt)
-    local hidden = #Toast.samples > 0 -- real toasts hidden behind samples at the start of this tick
     for i = #Toast.samples, 1, -1 do
         local e = Toast.samples[i]; e.age = e.age + dt
         if e.age >= Toast.SHOW then e.frame:Hide(); Toast.sampleFree[#Toast.sampleFree + 1] = e.frame; table.remove(Toast.samples, i)
@@ -501,8 +453,7 @@ function Toast.Tick(dt)
     end
     for i = #Toast.active, 1, -1 do
         local e = Toast.active[i]
-        -- Hidden behind samples: its life (and fade-in) waits until they clear.
-        if not hidden then e.age = e.age + dt end
+        e.age = e.age + dt
         if e.age >= Toast.SHOW then
             e.frame:Hide()
             Toast.free[#Toast.free + 1] = e.frame
@@ -514,9 +465,6 @@ function Toast.Tick(dt)
     startNext()
     Toast.Layout(Toast.active, dt)
     Toast.Layout(Toast.samples, dt)
-    for _, e in ipairs(Toast.active) do
-        if #Toast.samples > 0 then e.frame:Hide() else e.frame:Show() end
-    end
 end
 
 function Toast.Refresh()

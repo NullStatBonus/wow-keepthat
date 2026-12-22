@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -28,16 +33,10 @@ jobs:
           path: .checkthat
       - name: Install LuaJIT and Python
         run: sudo apt-get update && sudo apt-get install -y luajit python3 python3-yaml python3-jsonschema
-      - name: Tests (Lua, Python and ct test)
-        run: make test
-      - name: Validate plans and run CheckThat offline on Era and Forever
-        run: make plan
       - name: Install OPA for library checks
         uses: open-policy-agent/setup-opa@34a30e8a924d1b03ce2cf7abe97250bbb1f332b5 # v2
         with:
           version: v1.10.1
-      - name: Checks
-        run: make check
       - name: Check out BigWigs packager
         uses: actions/checkout@v4
         with:
@@ -48,7 +47,13 @@ jobs:
       - name: Verify distribution before upload
         run: |
           bash tools/package.sh .packager/release.sh
+          mkdir -p build
           cp .release/*.zip build/KeepThat.zip
+      - name: Unit, package and startup checks on both clients
+        run: make ci PACKAGE=build/KeepThat.zip
+      - name: Complete integration and offline plans
+        if: github.event_name == 'workflow_dispatch'
+        run: make integration
       - uses: actions/upload-artifact@v4
         with:
           name: KeepThat-candidate

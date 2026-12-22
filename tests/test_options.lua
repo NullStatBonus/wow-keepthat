@@ -487,19 +487,42 @@ era.Adapter.RecipeRecordable = function() return false end
 eq(era.Options.Home(1).args.recipeOrder.hidden(), true, "no learned sort when unsupported")
 eq(ip.args.status_baganator, nil, "the message shows once, not under every addon")
 
--- Fallback profile switch without AceDBOptions.
-local current, switched = "Default", {}
-ns.addon.db.GetCurrentProfile = function() return current end
-ns.addon.db.SetProfile = function(_, p) current = p; switched[#switched + 1] = p end
-ns.addon.db.keys = { char = "Pauly - Realm" }
-local adv = ns.Options.Profiles(5)
-eq(adv.args.charProfile.get(), false, "starts on the account profile")
-before = ns.invalidated
-adv.args.charProfile.set(nil, true)
-eq(current, "Pauly - Realm", "switches to the character's profile")
-adv.args.charProfile.set(nil, false)
-eq(current, "Default", "and back to Default")
-eq(ns.invalidated, before + 2, "profile switches invalidate")
+-- The shared page reads raw keys and rechecks permissions at the write boundary.
+do
+    local d = ns.addon.db
+    local char, active = "Smith - Realm", "Default"
+    local writes = 0
+    d.keys = { char = char }
+    d.sv = { profiles = { Default={}, Craft={}, Used={}, Restore={}, ["KeepThat Test"]={}, ["Alt - Realm"]={} },
+        profileKeys = { [char]=active, ["Alt - Realm"]="Used" },
+        char = { ["Tester - Realm"]={testSettings={profile="Restore"}} } }
+    d.GetCurrentProfile = function() return active end
+    d.SetProfile = function(_, key) active=key; writes=writes+1 end
+    local actions = ns.Options.ProfileActions
+    local a = actions.read()
+    eq(a.active,active,"shared profile")
+    eq(a.character,char,"personal key")
+    eq(a.deletable.Craft,true,"unused named profile")
+    for _,key in ipairs({"Default","Used","Alt - Realm","Restore","KeepThat Test"}) do
+        eq(a.deletable[key],nil,"protected "..key)
+        eq(actions.apply("delete",key,active),false,"cannot delete "..key)
+    end
+    eq(#a.names,5,"hidden test profile")
+    for _,key in ipairs({"KeepThat Test","keepthat test","craft","Default",char,"","a|b",string.rep("x",51)}) do
+        eq(actions.apply("create",key,active),false,"invalid or duplicate name")
+    end
+    eq(actions.apply("copy","KeepThat Test",active),false,"no test source")
+    eq(actions.apply("switch","KeepThat Test",active),false,"no test target")
+    d.sv.profileKeys.Other="Craft"
+    eq(actions.apply("delete","Craft",active),false,"recheck assignments")
+    eq(actions.apply("switch",char,"Old"),false,"no stale source")
+    eq(writes,0,"reading and refusals never write")
+    eq(actions.apply("switch",char,active),true,"switch to unsaved personal key")
+    eq(active,char,"personal scope")
+    eq(actions.apply("switch","Default",active),true,"return to shared")
+    eq(writes,2,"one setter per switch")
+end
+H.load("Debug/Log.lua", ns)
 ns.Options.Advanced(6).args.debug.set(nil, true)
 eq(ns.addon.db.profile.debug, true, "debug toggle writes the profile")
 
@@ -512,94 +535,83 @@ eq(about.args.cmd_kt.name, "|cffdddddd/kt|r  |cffaaaaaaOpen these settings.|r", 
 local tree = ns.Options.Build()
 for _, k in ipairs({ "home", "materials", "integrations", "advanced", "about" }) do eq(tree.args[k] ~= nil, true, "page " .. k) end
 
--- Registration runs from ns.Start with the Ace libraries.
-local registered, bliz, selected, opened = {}, {}, {}, 0
+-- Register one data source and route all seven launcher identities through LTT.
+local registered, selected, opened = {}, {}, 0
 local callbacks = {}
-local notified
--- One shared AceConfigDialog fake, so its session tree state survives between calls.
-local treeGroups = {}
-local collapsedAtOpen
-local fakeAce = {
-    Status = { KeepThat = { status = { groups = { groups = treeGroups } }, children = {} } },
-    SetDefaultSize = function() end,
-    AddToBlizOptions = function(_, app, title, parent, path)
-        bliz[#bliz + 1] = (app ~= "KeepThat" and app .. ":" or "") .. title .. ">" .. tostring(parent) .. ">" .. tostring(path)
-    end,
-    Open = function() opened = opened + 1; collapsedAtOpen = treeGroups["materials\001tailoring"] == nil end,
-    SelectGroup = function(_, app, ...) selected[#selected + 1] = table.concat({...}, "/") end,
-}
-_G.LibStub = function(lib)
-    if lib == "AceConfigRegistry-3.0" then
-        return { RegisterOptionsTable = function(_, app, o) registered[app] = o end,
-            NotifyChange = function(_, app) notified = app end }
+local notified, launcher, query, path, missingProfiles
+ns.LTTProvider=function() return {NewTabbedPage=function(page) return page end},17 end
+ns.Libraries={Has=function() return false end,Call=function(method,config,options)
+    if method=="NewSettingsRegistry" then
+        return {Register=function(app,o) registered[app]=o;return true end,
+            Notify=function(app) notified=app end}
+    elseif method=="NewProfilesPage" and not missingProfiles then
+        return {id="profiles",title="Profiles"}
+    elseif method=="NewSettingsWindow" then
+        eq(config.native,true,"requires a native settings window")
+        eq(config.personalProfiles,true,"display the personal profile consistently")
+        eq(config.formLayout.headings,"rule","section rules")
+        eq(config.formLayout.actions,"flow","group related actions")
+        eq(config.formLayout.maxWidth,600,"reading width")
+        local roots={}
+        for _,page in ipairs(config.pages) do
+            if not page.sub then roots[#roots+1]=page.id end
+        end
+        local tail=missingProfiles and "advanced,about" or "advanced,profiles,about"
+        local integrations = ns.client=="era" and "integrations" or
+            "integrations/baganator,integrations/bagnon,integrations/ellesmereui,integrations/auctionator,integrations/professionjournal"
+        eq(table.concat(roots,","),"home,materials,"..integrations..",appearance,"..tail,"settings order")
+        return {frame={IsShown=function() return false end},Close=function() end,
+            Open=function(id) opened=opened+1; selected[#selected+1]=id; return true end}
+    elseif method=="NewSettingsLauncher" then
+        launcher=options
+        return options
     end
-    return fakeAce
-end
+end}
 ns.addon.db.RegisterCallback = function(_, event) callbacks[#callbacks + 1] = event end
 eq(#ns.started, 1, "Options registers one starter")
 ns.started[1](ns.addon)
 eq(type(registered.KeepThat), "function", "options table registered")
 eq(registered.KeepThat().args.home ~= nil, true, "registered table has the pages")
-eq(bliz[1], "KeepThat home:KeepThat>nil>nil", "Home is the AddOns entry")
-eq(bliz[2], "KeepThat Materials:Materials>KeepThat>nil", "Materials in the game's Settings window is the launcher")
-eq(bliz[3], "KeepThat integrations:Integrations>KeepThat>nil", "sub pages are listed under it")
-eq(bliz[7], "KeepThat about:About>KeepThat>nil", "in the same order")
-eq(#bliz, 7, "seven pages")
-eq(type(registered["KeepThat Materials"]), "table", "launcher table registered")
-local launcher = registered["KeepThat Materials"]
-eq(launcher.args.open.name, "Open KeepThat", "launcher offers Open KeepThat")
-for _, w in pairs(launcher.args) do eq(w.type ~= "group", true, "launcher holds no material tree") end
-local closedSettings = 0
-ns.Adapter.CloseGameSettings = function() closedSettings = closedSettings + 1 end
+eq(launcher.title,"KeepThat","Home is the AddOns entry")
+eq(launcher.action,"Open KeepThat","one launcher action")
+eq(#launcher.categories,7,"all launchers")
+for i,key in ipairs({"home","Materials","integrations","appearance","advanced","profiles","about"}) do
+    eq(launcher.categories[i].key,"KeepThat "..key,"category identity")
+    eq(launcher.categories[i].id,key=="integrations" and "integrations/baganator" or key:lower(),"category route")
+    eq(launcher.categories[i].args,nil,"no rendered material tree")
+end
+eq(registered["KeepThat Materials"],nil,"no duplicate registry")
 local optionsLog = {}
 ns.Log = { Record = function(a, m) optionsLog[#optionsLog + 1] = "[" .. a .. "] " .. m end }
-launcher.args.open.func()
-eq(optionsLog[1], "[options] launcher closed the game's Options and opened materials", "the launcher logs that it closed the game's Options")
-eq(optionsLog[2], "[options] opened materials", "and that the window opened on Materials")
-eq(closedSettings, 1, "Open KeepThat closes the game's Settings window")
+launcher.open(launcher.categories[2].id)
+eq(optionsLog[1], "[options] opened materials", "the window opened on Materials")
 eq(selected[#selected], "materials", "and opens KeepThat on Materials")
 eq(opened, 1, "the KeepThat window opened")
 opened, selected = 0, {}
 eq(#callbacks, 3, "profile callbacks registered")
 ns.Options.Open()
+eq(optionsLog[2],"[options] launcher closed the game's Options and opened materials","launcher evidence")
 eq(optionsLog[3], "[options] opened home", "Open logs the page, Home by default")
 ns.Log = nil
 eq(opened, 1, "Open opens the dialog")
 eq(selected[1], "home", "on the Home page")
 ns.realNotify()
 eq(notified, "KeepThat", "search refresh notifies the KeepThat registry")
--- Professions under Materials start collapsed; other open nodes and Materials itself stay.
--- AceConfigDialog's own layout: the tree's status is Status[app].status.groups, expanded nodes in its .groups.
-local fakeDialog = { Status = { KeepThat = {
-    status = { groups = { selected = "materials", groups = { materials = true, ["materials\001blacksmithing"] = true,
-        ["materials\001blacksmithing\001i12360"] = true, appearance = true } } },
-    children = {},
-} } }
-ns.Options.CollapseMaterials(fakeDialog)
-local tree = fakeDialog.Status.KeepThat.status.groups.groups
-eq(tree["materials\001blacksmithing"], nil, "profession under Materials collapses")
-eq(tree["materials\001blacksmithing\001i12360"], nil, "nested node collapses")
-eq(tree.materials, true, "Materials itself keeps its state")
-eq(tree.appearance, true, "other pages keep their state")
-eq(fakeDialog.Status.KeepThat.status.groups.selected, "materials", "the selected page is kept")
-ns.Options.CollapseMaterials({})
-ns.Options.CollapseMaterials(nil)
-treeGroups["materials\001tailoring"] = true
-ns.Options.OpenMaterial({ category = "endgame", profession = "blacksmithing", itemID = ARC })
-eq(collapsedAtOpen, true, "opening a material collapses the other professions first")
-eq(opened, 2, "material opens dialog")
-eq(selected[2], "materials/blacksmithing/i12360", "material selects complete path")
--- /kt find with several matches: Materials filtered, only professions with a visible match expanded.
-treeGroups["materials\001tailoring"] = true
-ns.Options.OpenSearch("arcanite bar", { { profession = "blacksmithing", visible = true },
-    { profession = "engineering" }, { profession = "alchemy", visible = false } })
-eq(treeGroups["materials\001blacksmithing"], true, "a profession with a match is expanded")
-eq(treeGroups["materials\001engineering"], true, "every one with a match")
-eq(treeGroups["materials\001alchemy"], nil, "one whose match is hidden by Home is not")
-eq(treeGroups["materials\001tailoring"], nil, "others are collapsed")
-eq(selected[#selected], "materials", "the window opens on Materials")
-eq(ns.Options.Materials(2).args.search.get(), "arcanite bar", "with the search set to the query")
-ns.Options.ClearSearch()
+ns.Options.window.frame.IsShown = function() return true end
+ns.Options.window.collection = {
+    filter=0, SetQuery=function(q) query=q end,
+    Select=function(group,id) path=group.."/"..id; return true end,
+}
+ns.Options.OpenMaterial({ profession="blacksmithing",itemID=ARC })
+eq(path,"blacksmithing/i12360","deep link selects the item in the collection")
+ns.Options.OpenSearch("arcanite bar",{})
+eq(query,"arcanite bar","search goes to the shared collection")
+eq(selected[3],"materials","search opens Materials")
+missingProfiles=true
+ns.started[1](ns.addon)
+eq(#launcher.categories,6,"missing Profiles does not suppress unrelated launchers")
+eq(launcher.categories[6].id,"about","About remains last")
+ns.Options.window = nil
 -- Page context follows current scope and feature state, including nested pages.
 local contextual = ns.Options.Build()
 for _, key in ipairs({ "home", "materials", "integrations", "appearance", "about" }) do
@@ -608,7 +620,7 @@ end
 eq(plainName(contextual.args.advanced.args.scope), ns.Presentation.Scope(), "Advanced scope")
 eq(contextual.args.home.args.endgame.descStyle, "inline", "choice outcome is visible")
 eq(contextual.args.home.args.leveling.descStyle, "inline", "leveling choice outcome is visible")
-eq(contextual.args.profiles.args.charProfile.descStyle == "inline", true, "Fallback explains profile scope and effect")
+eq(contextual.args.profiles,nil,"no registered Ace profile group")
 local appearance = contextual.args.appearance.args
 ns.addon.db.profile.toast = false
 eq(appearance.toastHelp.hidden(), false, "disabled toast has visible next step")
@@ -672,7 +684,12 @@ do
     ns.addon.db.profile.toast = true
     packs = nil
     eq(s.get(), "auction", "missing pack shows Auction open")
-    eq(a.playSound.func(),false,"missing pack does not play a different sound")
+    eq(a.playSound.func(),true,"preview uses the same fallback as live loot")
+    eq(plays[#plays][1],5274,"missing pack previews Auction open")
+    packs = { ["Air Horn"] = "horn.ogg" }
+    eq(s.get(),"lsm:Air Horn","restored pack is selected again")
+    eq(a.playSound.func(),true,"restored pack plays")
+    eq(plays[#plays][1],"horn.ogg","preview recovers the pack")
     eq(ns.addon.db.profile.toastSound, "lsm:Air Horn", "saved choice kept")
 
     -- Channel.
@@ -723,6 +740,60 @@ do
     source.setMark(LINEN,"leveling",true,"tailoring")
     eq(source.getMark(LINEN,"leveling","tailoring"),true,"individual re-enable")
     eq(p.materialView,nil,"inspection is read only")
+end
+
+-- A shopping list belongs to one profession, regardless of the current search.
+do
+    local ns=fresh()
+    ns.addon.db.profile.leveling=true
+    local source=ns.Options.CollectionSource()
+    local function groups() return unpack(source.groups()) end
+    local bs,tailor=groups()
+    eq(#(bs.actions or {}),0,"no disabled export rows without Auctionator")
+    eq(#source.shoppingLists(),0,"no lists without Auctionator")
+    local available, calls, estimates=true,0,0
+    ns.AuctionatorExport={
+        Available=function() return available end,
+        EstimateLines=function(profession)
+            estimates=estimates+1
+            eq(profession,"tailoring","only price a profession with leveling materials")
+            return {"At least 12g.", "One price is unknown."}
+        end,
+        Export=function(profession,category)
+            calls=calls+1
+            eq(profession,"tailoring","whole profession")
+            eq(category,"leveling","correct list")
+            return true,1
+        end,
+    }
+    bs,tailor=groups()
+    eq(#(bs.actions or {}),0,"no export rows with Auctionator")
+    eq(estimates,0,"no pricing while browsing")
+    local sewing,smith=unpack(source.shoppingLists("tailoring"))
+    eq(smith.exportEndgame,true,"endgame action")
+    eq(smith.exportLeveling,false,"only endgame for this profession")
+    eq(smith.summary,nil,"no estimate without a leveling list")
+    eq(sewing.summary,"At least 12g. One price is unknown.","estimate and caveat together")
+    eq(estimates,1,"price once per refresh")
+    eq(sewing.exportLeveling,true,"leveling action")
+    eq(sewing.id,"tailoring","selected profession first")
+    eq(smith.id,"blacksmithing","other professions remain available")
+    eq(calls,0,"render never writes a shopping list")
+    source.run("exportLeveling","blacksmithing")
+    source.run("exportLeveling","tailoring")
+    eq(calls,1,"dispatch only eligible actions")
+    ns.addon.db.profile.disabled.leveling[LINEN]=true
+    source.run("exportLeveling","tailoring")
+    eq(calls,1,"no empty replacement after the last mark is removed")
+    eq(source.shoppingLists()[2].exportLeveling,false,"unmarked list unavailable")
+    ns.addon.db.profile.disabled.leveling[LINEN]=nil
+    available=false
+    source.run("exportLeveling","tailoring")
+    bs,tailor=groups()
+    eq(calls,1,"stale action rechecks availability")
+    eq(#source.shoppingLists(),0,"integration turned off")
+    eq(#(tailor.actions or {}),0,"no orphaned estimate or exports")
+    eq(estimates,1,"unavailable provider never queried for prices")
 end
 
 H.done()

@@ -88,7 +88,7 @@ KeepThat SHALL report a fact once for each result, at the point where the code d
 - **THEN** CheckThat records two `toast.seq` facts with different values
 
 ### Requirement: Debug lines for plan checks
-While debug recording is on, each behavior the test plan checks SHALL write one debug line at its decision point with the values that prove it. Refusals and skips SHALL write a line, failures SHALL start with `FAILED:`, a toggle SHALL write a line in both directions, and no line SHALL contain a character name or chat text.
+While debug recording is on, each behavior the test plan checks SHALL write one debug line at its decision point with the values that prove it. Refusals and skips SHALL write a line, failure messages after the area SHALL start with `FAILED:`, a toggle SHALL write a line in both directions, and no line SHALL contain a character name or chat text.
 
 #### Scenario: Toast shown and skipped
 - **WHEN** a marked item is looted twice in one session with the loot toast on
@@ -105,6 +105,10 @@ While debug recording is on, each behavior the test plan checks SHALL write one 
 #### Scenario: Repeated tooltip refresh
 - **WHEN** the player keeps the mouse over a marked item while its tooltip refreshes many times
 - **THEN** the log has at most one line for that item on that tooltip path in the session
+
+#### Scenario: Shared error recording
+- **WHEN** a test profile swap fails while recording is on
+- **THEN** the stored line includes `[ERROR] [testsettings] FAILED: ` before the reason and exactly one session failure retains the original reason
 
 ### Requirement: Plan checks the version first
 The first step of the test plan SHALL check, without player input, that the KeepThat version under test is at least the version the plan was written for.

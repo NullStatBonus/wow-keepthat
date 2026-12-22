@@ -53,7 +53,7 @@ sections:
     action:
       kind: manual
       text: CheckThat reads the KeepThat version.
-    expect: The KeepThat version is 1.0.0 or newer.
+    expect: The KeepThat version is 1.0.6 or newer.
     verify:
     - assertions
     call:
@@ -66,14 +66,14 @@ sections:
       addon: KeepThat
       key: entry.version
       op: ge
-      value: 10000
-      label: KeepThat is 1.0.0 or newer
+      value: 10006
+      label: KeepThat is 1.0.6 or newer
     - kind: log
       source: debug
       contains: '[checkthat] entries registered:'
       scope: session
       diagnostic: true
-    notes: The entry returns major*10000 + minor*100 + patch, so 1.0.0 is 10000.
+    notes: The entry returns major*10000 + minor*100 + patch, so 1.0.6 is 10006.
   - id: kt.s12.2
     title: Debug log on
     action:
@@ -103,12 +103,12 @@ sections:
     assertions:
     - kind: log
       source: debug
-      pattern: ^%[checkthat%] run hook registered$
+      pattern: ^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[checkthat%] run hook registered$
       scope: run
       label: KeepThat registered its run hook at login
     - kind: log
       source: debug
-      pattern: '^%[testsettings%] on: run .+, kept$'
+      pattern: '^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[testsettings%] on: run .+, kept$'
       scope: run
       label: Test settings stayed on for this run after the reload
     - kind: log
@@ -130,7 +130,7 @@ sections:
     - Only what is still needed
     action:
       kind: manual
-      text: On Materials, export the Tailoring leveling materials.
+      text: In Materials → Shopping lists, select Export leveling list under Tailoring.
     expect:
     - 'Auctionator''s Shopping tab has a list named KeepThat: Tailoring Leveling.'
     - The list includes a direct ingredient you still need.
@@ -143,7 +143,7 @@ sections:
     assertions:
     - kind: log
       source: debug
-      pattern: '^%[auctionator%] export tailoring leveling: [1-9]%d* items$'
+      pattern: '^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[auctionator%] export tailoring leveling: [1-9]%d* items$'
       scope: attempt
       label: KeepThat wrote the Tailoring Leveling list
     - kind: fact
@@ -175,9 +175,9 @@ sections:
       text:
       - Open the Integrations page.
       - Turn on Estimate leveling cost.
-      - Open Materials, then Tailoring.
+      - Open Shopping lists in Materials.
     expect:
-    - The page shows the cost for known purchases or explains why an estimate is unavailable.
+    - Tailoring shows a cost for known purchases or explains why an estimate is unavailable.
     - Press Pass.
     notes: The player checks how the estimate appears on Materials.
     verify:
@@ -191,8 +191,8 @@ sections:
       source: debug
       scope: attempt
       sequence:
-      - pattern: ^%[auctionator%] estimate on$
-      - pattern: '^%[auctionator%] estimate tailoring: %d+ copper, %d+ priced, %d+ unknown$'
+      - pattern: ^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[auctionator%] estimate on$
+      - pattern: '^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[auctionator%] estimate tailoring: %d+ copper, %d+ priced, %d+ unknown$'
       label: Turning the estimate on writes a new Tailoring estimate
     - kind: fact
       source: facts
@@ -244,12 +244,12 @@ sections:
     assertions:
     - kind: log
       source: debug
-      pattern: '^%[stock%] bank counted: %d+ materials$'
+      pattern: '^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[stock%] bank counted: %d+ materials$'
       scope: attempt
       label: KeepThat counted the bank
     - kind: log
       source: debug
-      pattern: '^%[stock%] mailbox counted: %d+ materials$'
+      pattern: '^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[stock%] mailbox counted: %d+ materials$'
       scope: attempt
       label: KeepThat counted the mailbox
   - id: kt.s8.2
@@ -324,7 +324,7 @@ sections:
     assertions:
     - kind: log
       source: debug
-      pattern: '^%[skills%] .*collapsed headers: [^(]'
+      pattern: '^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[skills%] .*collapsed headers: [^(]'
       scope: attempt
     clients:
     - classic-era
@@ -350,8 +350,8 @@ sections:
       source: debug
       scope: attempt
       sequence:
-      - pattern: '^%[professionjournal%] off: 0 materials listed'
-      - pattern: '^%[professionjournal%] on: [1-9]%d* materials listed'
+      - pattern: '^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[professionjournal%] off: 0 materials listed'
+      - pattern: '^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[professionjournal%] on: [1-9]%d* materials listed'
       label: The Profession Journal materials leave and come back
     - kind: fact
       source: facts
@@ -386,12 +386,12 @@ sections:
     assertions:
     - kind: log
       source: debug
-      pattern: ^%[recipes%] tailoring complete=true known=%d+
+      pattern: ^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[recipes%] tailoring complete=true known=%d+
       scope: attempt
       label: KeepThat recorded the Tailoring recipes
     - kind: log
       source: debug
-      pattern: '^%[recipes%] recipe probe: tailoring source=.* stale=0 .*mismatches=0 '
+      pattern: '^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[recipes%] recipe probe: tailoring source=.* stale=0 .*mismatches=0 '
       scope: attempt
       label: A recipe read matched the game with nothing stale
     reload: after_action

@@ -54,7 +54,7 @@ run("preview bogus"); eq(preview, "tint", "invalid preview no action")
 run("log clear trailing"); eq(confirm, nil, "surplus log argument no action")
 run("log clear"); eq(confirm, true, "clear requests confirmation")
 eq(run("help appearance")[1]:find("appearance.toast.scale", 1, true) ~= nil, true, "targeted keys")
-eq(run("status")[1], "Shared settings", "status includes scope")
+eq(run("status all")[1], "Shared settings", "status includes scope")
 eq(run("status diagnostics")[2], "Debug recording is off.", "focused diagnostics")
 eq(run("status domain")[2], "Endgame materials are off.", "domain marks")
 eq(run("status appearance")[2]:match("^appearance") ~= nil, true, "appearance values")
@@ -100,11 +100,13 @@ T.factory = function()
 end
 p.toast = true; T.Handle(12360, 2)
 local live, seen = T.active[1], T.seen
-T.Demo(); T.Demo()
-eq(#T.samples, 3, "repeat replaces samples")
+eq(T.Demo(),false,"sample yields to live loot")
+eq(#T.samples,0,"no sample obscures the live queue")
 eq(T.active[1], live, "demo retains live entry")
 eq(T.seen, seen, "demo retains dedup map")
 T.Handle(12360, 3); eq(live.count, 5, "real loot combines only with live entry")
+T.Tick(10); T.Demo(); T.Demo()
+eq(#T.samples,3,"repeated samples replace one another")
 eq(T.samples[1].count, 1, "sample count remains synthetic")
 T.Tick(5); eq(#T.samples, 0, "samples expire")
 H.load("Debug/Log.lua", ns)
@@ -126,15 +128,23 @@ p.toast = false
 eq(appearance.args.textOpacity.disabled(), true, "dependent appearance disabled")
 eq(appearance.args.textOpacity.get(), 25, "disabled controls retain values")
 eq(ns.Options.Home(1).args.toastMove, nil, "movement relocated off Home")
--- Native confirmation cancellation and acceptance, with no gameplay writes.
+-- A missing confirmation cannot clear records. Only an accepted current answer can.
 H.load("Core/Adapter.lua", ns)
-ns.Adapter.env = { StaticPopupDialogs = {}, StaticPopup_Show = function() return {} end }
+ns.Adapter.env = {}
 ns.addon.db.global.log = { "keep" }
+eq(ns.Adapter.ConfirmClearLog(ns.Log.Clear),false,"no fallback confirmation")
+local request
+ns.Libraries={Has=function() return true end,Call=function()
+    return {Open=function(o) request=o;return true end}
+end}
 ns.Adapter.ConfirmClearLog(ns.Log.Clear)
-local popup = ns.Adapter.env.StaticPopupDialogs.KEEPTHAT_CLEAR_LOG
-eq(popup.hideOnEscape, true, "confirmation supports Escape cancellation")
 eq(#ns.addon.db.global.log, 1, "requesting confirmation leaves log intact")
-popup.OnAccept()
+ns.addon.db.global.log[2]="new line"
+request.confirm()
+eq(#ns.addon.db.global.log, 2, "stale approval ignored")
+ns.Adapter.ConfirmClearLog(ns.Log.Clear)
+request.confirm()
+ns.Libraries=nil
 eq(#ns.addon.db.global.log, 0, "explicit accept clears log")
 eq(p.toastTextOpacity, 0.25, "confirmation never clears settings")
 -- Render contract with actual drawing code and measured synthetic text heights.
@@ -154,6 +164,8 @@ local function node(kind)
     function n:SetScript(k, fn) self.scripts[k] = fn end
     function n:SetPoint(point, parent, relative, x, y) self.point, self.x, self.y = point, x, y end
     function n:GetPoint() return self.point, nil, self.point, self.x, self.y end
+    function n:SetShown(value) self.shown=value end
+    function n:SetFontObject() end
     function n:Show() self.shown = true end
     function n:Hide() self.shown = false end
     function n:IsShown() return self.shown end
@@ -165,23 +177,28 @@ local function node(kind)
     end
     return n
 end
+H.load("Libs/LibStub/LibStub.lua", ns)
+H.load("Libs/LibThatThat-1.0/LibThatThat-1.0.lua", ns)
+H.load("Core/Libraries.lua", ns)
 ns.Adapter.env = { CreateFrame = function(kind) return node(kind) end, UIParent = {} }
+CreateFrame = ns.Adapter.env.CreateFrame
 H.load("UI/Toast.lua", ns); T = ns.Toast
 p.toastBackgroundOpacity, p.toastTextOpacity, p.toastScale = 0, 0.8, 1.5
 local f = T.factory()
 f:Set(nil, string.rep("Long localized title ", 8), string.rep("Endgame recommendation ", 10), p.colors.endgame)
 eq(made[1].height > 40, true, "long copy grows frame")
-eq(made[2].alpha, 0, "zero background alpha")
-eq(made[3].alpha, 0, "zero accent alpha")
-eq(made[4].alpha, 0.2, "changing text leaves icon opacity alone")
-eq(made[4].texture, 134400, "missing icon fallback")
-eq(made[5].alpha, 0.8, "new title follows independent ink")
+eq(made[3].shown, false, "zero background alpha")
+eq(made[4].shown, false, "zero accent alpha")
+eq(made[5].alpha, 0.2, "changing text leaves icon opacity alone")
+eq(made[5].texture, 134400, "missing icon fallback")
+eq(made[6].alpha, 0.8, "new title follows independent ink")
 eq(made[1].scale, 1.5, "scale applies to frame")
 p.toastBackgroundOpacity = 1; p.toastTextOpacity = 0.25
+f:Set(nil, "Item", "Reason", p.colors.endgame)
 f:SetAlpha(0.5)
 eq(made[1].alpha, 0.5, "lifetime fade is separate")
-eq(made[2].alpha, 1, "background refresh applies")
-eq(made[5].alpha, 0.25, "existing text refresh applies")
+eq(made[3].alpha, 1, "background refresh applies")
+eq(made[6].alpha, 0.25, "existing text refresh applies")
 local anchor = p.toastPosition
 T.ShowMover()
 local mover
@@ -196,21 +213,19 @@ mover.scripts.OnDragStop(mover)
 eq(p.toastPosition, anchor, "real drag-stop does not save")
 T.DoneMove(); eq(p.toastPosition.y, -70, "Done commits measured frame point")
 -- Repeat with the actual helper. A later provider must not bypass the profile guard.
-H.load("Libs/LibStub/LibStub.lua", ns)
-H.load("Libs/LibThatThat-1.0/LibThatThat-1.0.lua", ns)
-H.load("Core/Libraries.lua", ns)
 local panel = #made
 local shared = T.factory()
 p.toastBackgroundOpacity = 0
 shared:Set(1, "Item", "Reason", p.colors.endgame)
-eq(made[panel + 2].shown, false, "zero hides shared fill")
-eq(made[panel + 3].shown, false, "zero hides shared stripe")
-eq(made[panel + 4].width, 28, "compact icon")
-eq(made[panel + 4].alpha, 0.2, "shared layer preserves icon opacity")
+eq(made[panel + 3].shown, false, "zero hides shared fill")
+eq(made[panel + 4].shown, false, "zero hides shared stripe")
+eq(made[panel + 5].width, 28, "compact icon")
+eq(made[panel + 5].alpha, 0.2, "shared layer preserves icon opacity")
 p.toastBackgroundOpacity = 0.8
+shared:Set(1,"Item","Reason",p.colors.endgame)
 shared:SetAlpha(1)
-eq(made[panel + 2].shown, true, "restored fill")
-eq(made[panel + 2].alpha, 0.8, "independent background")
+eq(made[panel + 3].shown, true, "restored fill")
+eq(made[panel + 3].alpha, 0.8, "independent background")
 T.ShowMover()
 mover.scripts.OnKeyDown(mover, "ESCAPE")
 eq(T.move, nil, "shared move cancelled")

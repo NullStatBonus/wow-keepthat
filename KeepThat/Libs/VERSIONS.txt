@@ -12,19 +12,10 @@ Modules (MAJOR, MINOR as read from the shipped files):
   AceAddon-3.0            13
   AceEvent-3.0            4
   AceDB-3.0               40
-  AceDBOptions-3.0        17
   AceConsole-3.0          7
-  AceGUI-3.0              41
-    widgets: BlizOptionsGroup 26, DropdownGroup 22, Frame 30, InlineGroup 22, ScrollFrame 26,
-             SimpleGroup 20, TabGroup 38, TreeGroup 49, Window 8, Button 24, CheckBox 27,
-             ColorPicker 29, Dropdown 36 (pullout 5), Dropdown items 1-4, EditBox 29, Heading 21,
-             Icon 22, InteractiveLabel 21, Keybinding 27, Label 29, MultiLineEditBox 33, Slider 24
-  AceConfig-3.0           3
-    AceConfigRegistry-3.0 22
-    AceConfigCmd-3.0      14
-    AceConfigDialog-3.0   93
+  AceConfigRegistry-3.0   22
 
-Not shipped: AceHook-3.0 (removed in 0.4.1), AceBucket, AceComm, AceLocale,
+Not shipped: AceGUI, AceDBOptions, AceConfigDialog, AceConfigCmd, AceConfig, AceHook-3.0 (removed in 0.4.1), AceBucket, AceComm, AceLocale,
 AceSerializer, AceTab, AceTimer.
 
 Updating:

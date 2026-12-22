@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: KeepThat
 ## Notes: Mark crafting materials for endgame and leveling, compare guide estimates and see stock across characters.
-## Version: 1.0.0
+## Version: 1.0.6
 ## Author: NullStatBonus
 ## SavedVariables: KeepThatDB
 ## OptionalDeps: Baganator, Bagnon, EllesmereUI, EllesmereUIBags, Auctionator, DFLProfessionJournal
