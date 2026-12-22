@@ -16,20 +16,29 @@ Thanks for helping. KeepThat is a WoW Classic addon (Lua) that adds a short tool
    ```
    make test     # LuaJIT tests plus Python tests, and ct test when the CheckThat tools (ct) are found
    make check    # TOC, library policy and version checks; CI and the release workflow run the same
-   make plan     # check the in-game test plans with the installed CheckThat tools (ct; see docs/test-plan.md); CI runs it too
+   make plan     # check the in-game test plans with the installed CheckThat tools (ct; see docs/test-plan.md)
    ```
 
 3. In game, `/reload` after a change, and `/console scriptErrors 1` so errors show as popups.
 
 ### Raise the CheckThat pin
 
-CI and the release workflow check out CheckThat at a commit pinned in `.github/workflows/ci.yml` and `release.yml` (`ref:`), and run `make test` and `make plan` with `CT="python3 .checkthat/tools/ct.py"`. The pin is a commit, not a tag, because CheckThat tags a release only when its addon code changes.
+CI and the release workflow check out CheckThat at a commit pinned in `.github/workflows/ci.yml` and `release.yml` (`ref:`), using `CT="python3 .checkthat/tools/ct.py"`. The pin is a commit, not a tag, because CheckThat tags a release only when its addon code changes.
 
 Raise it in both files, to the same commit, when this repository needs a newer `ct test` or fake-client feature, or when the contract in CheckThat's `docs/agent-integration.md` moves. Check it first: clone CheckThat at that commit outside this repository, then run `make test CT="python3 <clone>/tools/ct.py"` and the same for `make plan`.
+
+## Test scope
+
+During development use `make test-fast FOCUS=test_core.lua` for a single Lua file or `ct test KeepThat --tests tests/ct --client both --name "part of a case name"` for affected behavior.
+`make ci` runs unit and static checks plus startup from staged tracked files on Era and Forever. GitHub uses the validated BigWigs ZIP for startup. Pushes to main and pull requests run these checks.
+
+Once work is complete, `make integration` runs the full simulator suite and plans, and `make test-full` includes those and unit tests. Run `make verify-release` on the finished commit before merging. Manual CI also runs the full tests. Release checks remain unchanged.
 
 ## How changes are made
 
 Behavior is specified in `openspec/specs/`. A change to behavior goes through an OpenSpec change under `openspec/changes/` (proposal, design, spec deltas, tasks), is implemented against its tasks, and is archived when done. Archiving applies the deltas to the main specs and bumps the version. Bug fixes that restore specified behavior can skip the proposal; add a test that fails without the fix.
+
+For a UI change, include the player task, an interactive example and evidence for the affected behavior. The [local UX guidance and test paths](AGENTS.md#addon-ux) are sufficient for contributing.
 
 ## Code
 

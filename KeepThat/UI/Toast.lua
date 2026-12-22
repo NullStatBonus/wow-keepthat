@@ -359,7 +359,7 @@ end
 
 -- only: optional number, show just that many of the samples (1 = the endgame sample, for /kt test toast).
 function Toast.Demo(only, sample)
-    if #Toast.active>0 or #Toast.queue>0 then return false end
+    if #Toast.active>0 or #Toast.queue>0 then return false,"busy" end
     local colors = profile().colors or {}
     local A = ns.Adapter
     clearSamples()

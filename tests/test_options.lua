@@ -539,7 +539,7 @@ for _, k in ipairs({ "home", "materials", "integrations", "advanced", "about" })
 local registered, selected, opened = {}, {}, 0
 local callbacks = {}
 local notified, launcher, query, path, missingProfiles
-ns.LTTProvider=function() return {},17 end
+ns.LTTProvider=function() return {NewTabbedPage=function(page) return page end},17 end
 ns.Libraries={Has=function() return false end,Call=function(method,config,options)
     if method=="NewSettingsRegistry" then
         return {Register=function(app,o) registered[app]=o;return true end,
@@ -548,6 +548,18 @@ ns.Libraries={Has=function() return false end,Call=function(method,config,option
         return {id="profiles",title="Profiles"}
     elseif method=="NewSettingsWindow" then
         eq(config.native,true,"requires a native settings window")
+        eq(config.personalProfiles,true,"display the personal profile consistently")
+        eq(config.formLayout.headings,"rule","section rules")
+        eq(config.formLayout.actions,"flow","group related actions")
+        eq(config.formLayout.maxWidth,600,"reading width")
+        local roots={}
+        for _,page in ipairs(config.pages) do
+            if not page.sub then roots[#roots+1]=page.id end
+        end
+        local tail=missingProfiles and "advanced,about" or "advanced,profiles,about"
+        local integrations = ns.client=="era" and "integrations" or
+            "integrations/baganator,integrations/bagnon,integrations/ellesmereui,integrations/auctionator,integrations/professionjournal"
+        eq(table.concat(roots,","),"home,materials,"..integrations..",appearance,"..tail,"settings order")
         return {frame={IsShown=function() return false end},Close=function() end,
             Open=function(id) opened=opened+1; selected[#selected+1]=id; return true end}
     elseif method=="NewSettingsLauncher" then
@@ -565,7 +577,7 @@ eq(launcher.action,"Open KeepThat","one launcher action")
 eq(#launcher.categories,7,"all launchers")
 for i,key in ipairs({"home","Materials","integrations","appearance","advanced","profiles","about"}) do
     eq(launcher.categories[i].key,"KeepThat "..key,"category identity")
-    eq(launcher.categories[i].id,key:lower(),"category route")
+    eq(launcher.categories[i].id,key=="integrations" and "integrations/baganator" or key:lower(),"category route")
     eq(launcher.categories[i].args,nil,"no rendered material tree")
 end
 eq(registered["KeepThat Materials"],nil,"no duplicate registry")
@@ -672,7 +684,12 @@ do
     ns.addon.db.profile.toast = true
     packs = nil
     eq(s.get(), "auction", "missing pack shows Auction open")
-    eq(a.playSound.func(),false,"missing pack does not play a different sound")
+    eq(a.playSound.func(),true,"preview uses the same fallback as live loot")
+    eq(plays[#plays][1],5274,"missing pack previews Auction open")
+    packs = { ["Air Horn"] = "horn.ogg" }
+    eq(s.get(),"lsm:Air Horn","restored pack is selected again")
+    eq(a.playSound.func(),true,"restored pack plays")
+    eq(plays[#plays][1],"horn.ogg","preview recovers the pack")
     eq(ns.addon.db.profile.toastSound, "lsm:Air Horn", "saved choice kept")
 
     -- Channel.
@@ -752,13 +769,15 @@ do
     bs,tailor=groups()
     eq(#(bs.actions or {}),0,"no export rows with Auctionator")
     eq(estimates,0,"no pricing while browsing")
-    local smith,sewing=unpack(source.shoppingLists())
+    local sewing,smith=unpack(source.shoppingLists("tailoring"))
     eq(smith.exportEndgame,true,"endgame action")
     eq(smith.exportLeveling,false,"only endgame for this profession")
     eq(smith.summary,nil,"no estimate without a leveling list")
     eq(sewing.summary,"At least 12g. One price is unknown.","estimate and caveat together")
     eq(estimates,1,"price once per refresh")
     eq(sewing.exportLeveling,true,"leveling action")
+    eq(sewing.id,"tailoring","selected profession first")
+    eq(smith.id,"blacksmithing","other professions remain available")
     eq(calls,0,"render never writes a shopping list")
     source.run("exportLeveling","blacksmithing")
     source.run("exportLeveling","tailoring")

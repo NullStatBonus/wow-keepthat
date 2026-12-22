@@ -44,7 +44,8 @@ Turn on **Loot toast** on **Home** (off by default) and KeepThat shows a small p
 - **Behavior:** it fades in, stays about four seconds, fades out gently, ignores the mouse, and sits near the top center of the screen. The newest toast shows at that position and older ones glide up above it.
 - **Deduplication & queue:** each item toasts once per session (login or reload). If a waiting alert loses its mark before it appears, a later eligible pickup can still alert you. More of the same item looted while its toast is showing are added to its count, and pickups after it faded show nothing. At most three toasts show at once; others wait and show as earlier ones fade.
 - **What triggers it:** only items you loot count. Purchases, mail, trades, and crafting or quest rewards do not toast.
-- **Sound:** when a new toast appears it plays a sound (the auction house opening sound by default). In **Appearance**, pick **None**, one of ten game sounds (*Auction open*, *Level up*, *Quest complete*, *Ready check*, *Raid warning*, *PvP queue ready*, *Murloc aggro*, *Bell toll* for Alliance or Horde, *Battle.net toast*), or a sound pack registered with LibSharedMedia when another addon provides it. Choose a sound, then select **Play** to hear it. Selecting a sound is silent. Looting several items at once plays one sound, and adding to a toast's count is silent. The sound plays on the **Master** channel so you hear it with game sound effects off; choose **Sound effects** to follow that setting instead. KeepThat ships no sound files; if a chosen sound pack is removed, the default plays.
+- **Sound:** when a new toast appears it plays a sound (the auction house opening sound by default). In **Appearance**, pick **None**, one of ten game sounds (*Auction open*, *Level up*, *Quest complete*, *Ready check*, *Raid warning*, *PvP queue ready*, *Murloc aggro*, *Bell toll* for Alliance or Horde, *Battle.net toast*), or a sound pack registered with LibSharedMedia when another addon provides it. Choose a sound, then select **Play** to hear it. Selecting a sound is silent. Looting several items at once plays one sound, and adding to a toast's count is silent. The sound plays on the **Master** channel so you hear it with game sound effects off; choose **Sound effects** to follow that setting instead. KeepThat ships no sound files. If a chosen pack is missing, **Play** and live loot use **Auction open**. KeepThat remembers your choice and uses it again when the pack returns.
+- The framed sample in **Appearance** follows your current settings. **Preview loot** shows a silent sample. If loot notifications are still in progress, wait for them to finish and select **Retry**. **Item tooltip** and **Icon tint** each explain when their sample cannot open.
 
 ### Icon tint (optional)
 
@@ -89,7 +90,7 @@ KeepThat works on its own; other addons only add to it. On Classic Era, third-pa
 
 ### Integrations page
 
-On Classic Era, Integrations explains why third-party support is unavailable. On Forever, select a provider for its status and controls. Opening a page leaves permissions unchanged.
+On Classic Era, Integrations explains why third-party support is unavailable. On Forever, choose a provider directly under **Integrations** for its status and controls. The general shortcut opens the first detected provider, or Baganator when none is detected. Opening a page leaves permissions unchanged.
 
 ### Merchant checks
 
@@ -103,7 +104,7 @@ With Auctionator installed, KeepThat can turn the materials you still need into 
 
 - Leveling lists prefer direct purchases. If a recipe requires 18 bolts, the list omits the cloth used only to make those bolts. KeepThat still marks that cloth for crafters. With complete stock, the quantity is the difference between the guide target and your supply. With incomplete stock, affected searches have no quantity or cost. A counted supply that covers the target prevents a search even when other counts are missing. Endgame lists are searches without quantities.
 - Exporting the same profession and category again replaces that KeepThat list. Your own Auctionator lists are never touched.
-- Shopping lists appears only on WoW Forever with a working, enabled Auctionator integration. A category without marked materials cannot replace a list. **Back** or **Escape** returns to the same material, search and scroll position. Nothing errors.
+- Shopping lists appears only on WoW Forever with a working, enabled Auctionator integration. A category without marked materials cannot replace a list. If you selected a material, its profession appears first. **Back** or **Escape** returns to the same material, search and scroll position.
 - **Estimate leveling cost** (**Integrations** page, in the "Auctionator options" box under Auctionator, off by default) adds a gold estimate for the leveling materials you still need. It appears under each profession in **Shopping lists**, and while you hold Shift over a leveling material its leveling details also show the cost of the quantity you still need. One setting turns on both.
 - The estimate uses prices from Auctionator's last scan. It is a guide, not a promised price or quantity. A price Auctionator does not have, or that is older than about 21 days, counts as unknown, never as zero. With any unknown price the page says "At least" (rounded down) and how many materials could not be priced; if no price is known it shows no amount. Materials with no count are unknown too. In the tooltip, the cost line sits directly below the count.
 - If an Auctionator price function is missing or fails, only the estimate stops for the session and `/kt log` shows the integration state. The export keeps working.
@@ -121,7 +122,7 @@ When DFL Profession Journal is installed, its leveling route counts as one more 
 
 For reusable layout and interaction decisions, see [DESIGN.md](../DESIGN.md).
 
-Type `/kt` or choose **Open KeepThat** under **Options > AddOns > KeepThat**. Each Blizzard page opens its matching page in the standalone window. The title shows the active profile or test mode. Changes apply without a reload. Open **Profiles** and select **Switch profile** to switch between Default and this character. Use the profile list for named settings.
+Type `/kt` or choose **Open KeepThat** under **Options > AddOns > KeepThat**. Each Blizzard page opens its matching page in the standalone window. The line below **KeepThat** shows **Profile: Default**, your active profile name, or **Test settings**. Changes apply without a reload. Open **Profiles** and select **Switch profile** to switch between Default and this character. Use the profile list for named settings.
 
 Drag the title area to move the window or the lower corner to resize it. Press **Alt+Up** or **Alt+Down** to change pages. In narrow or short windows, the page menu replaces the sidebar and the separate page heading. Press **Escape** outside combat to close the window.
 
@@ -131,7 +132,7 @@ If a page fails, choose **Retry** in that window. If a report cannot open, **Adv
 
 ### Materials views
 
-Open **Materials** or use `/kt find <name>`. Search by part of a name and press Enter to select a result. Clear search to see all matching categories. Search and selection last for this session. Switching views keeps your query and marks. Only your view choice is saved with the profile.
+Open **Materials** or use `/kt find <name>`. Search by part of a name and press Enter to select a result. Clear search to see all matching categories. Search and selection last for this session. Switch between the **Tree**, **Ledger** and **Gallery** tabs to keep your query, selected material and marks. Only your view choice is saved with the profile.
 
 - **Tree** opens by default. Expand a profession and select a material. In a narrow window, select **Back** to return to the list.
 - On first opening Tree, KeepThat expands a learned profession when available. Otherwise the first visible group opens. Explicit selections and searches take priority.
@@ -150,7 +151,7 @@ If a page fails to load, select **Retry** or choose another page. The settings w
 - **Appearance:** choose category and background colors, icon tint strength, separate **Background opacity**, **Text opacity** and **Icon opacity** (0–100%), and **Scale** (50–200%). The sample previews color changes while the picker is open. Cancel to keep the saved color. Enter a percentage and press Enter to apply or Escape to discard. Choose a sound and channel. Select **Play** to hear it. Choose a loot sample and select **Preview loot**, even with live loot off. If the sample fails, select **Retry**. Warnings explain why **Play** or **Move** is unavailable. Unlock the position and select **Move**. Drag the sample and select **Done** to save. Cancel, Escape, locking, closing or changing profiles discards the move. **Reset position** changes only the anchor.
 - **Profiles:** open `/kt settings profiles`. **Switch profile** changes between shared and character settings. **New** and **Okay** create a profile with defaults. **Existing Profiles** switches without copying. **Copy From** replaces the active settings. **Reset Profile** restores the active profile to defaults. These changes affect everyone using that profile. **Delete a Profile** lists only unused named profiles. Check the names before confirming. During a test, use `/kt testsettings off` to restore your own settings. If Profiles is unavailable, reinstall the complete addon and reload. Other settings remain available.
 - **Advanced:** Turn on recording to keep up to 300 lines locally. **Show debug report** opens a support summary. Resize the window to see more text or scroll to the end. Review it before copying. **Clear log** removes diagnostics after confirmation. Changing profiles cancels the request.
-- **About:** see the addon version and the embedded and active LibThatThat versions. Select **Library versions** to expand the Ace3 list. A newer active version can come from another addon. The source shown belongs to the packaged file. Use **Advanced → Show debug report** for full revisions and file hashes. Press Ctrl+C to copy the selected report or Escape to close it. For a single link, press Ctrl+C to copy, then Enter to close.
+- **About:** see the addon version, getting started tips and a comparison of embedded and active libraries. Open **CLI** for commands. A newer active version can come from another addon. The source shown belongs to the packaged file. Use **Advanced → Show debug report** for full revisions and file hashes. Press Ctrl+C to copy the selected report or Escape to close it. For a single link, press Ctrl+C to copy, then Enter to close.
 
 ## Where the data comes from
 

@@ -120,8 +120,8 @@ function Options.Home(order)
     end
     gap(g, "g1")
 
-    add(g, "h_show", { type = "header", name = L["Where to show it"] })
-    note(g, "displayHelp", grey(L["Hold Shift on a tooltip for details. Toasts show looted materials. Icon tint marks items in the selected locations."]))
+    add(g, "h_show", { type = "header", name = L["Item tooltips"] })
+    note(g, "displayHelp", grey(L["Hold Shift on a tooltip for details."]))
     profileToggle(g, "tooltip", L["Tooltip line"], L["Add a short line to the tooltip of a material worth keeping."])
     -- Recipe order (spec settings "Recipe order setting"; design D8): under the line it orders, disabled with it.
     add(g, "recipeOrder", { type = "select", width = 1.5, name = L["Recipe order"],
@@ -213,11 +213,11 @@ function Options.Appearance(order)
             changed()
         end })
     add(g, "playSound", { type="execute", name=L["Play"],
-        disabled=function() return not profile().toast or not S.Resolve(profile().toastSound, packs()) end,
+        disabled=function() return not profile().toast or g.args.toastSound.get() == S.none end,
         func=function()
-            local key = profile().toastSound
+            local key = g.args.toastSound.get()
             if ns.Adapter.SoundMuted and ns.Adapter.SoundMuted(channel()) then return false end
-            if not profile().toast or key == S.none or not S.Resolve(key, packs()) then return false end
+            if not profile().toast or key == S.none then return false end
             return S.Play(key, channel(), ns.Adapter)
         end })
     add(g, "toastSoundChannel", { type = "select", name = L["Sound channel"],
@@ -230,8 +230,8 @@ function Options.Appearance(order)
     local previews = add(g, "previews", { type = "group", inline = true, name = L["Preview"], args = {} })
     add(previews, "toast", { type = "execute", name = L["Loot toast"], width = 0.8, func = function() ns.Toast.Demo(1, 1) end })
     add(previews, "tooltip", { type = "execute", name = L["Item tooltip"], width = 0.8,
-        desc = L["Hold Shift for sample skills and counts."], func = function() ns.Tooltip.Preview() end })
-    add(previews, "tint", { type = "execute", name = L["Icon tint"], width = 0.8, func = function() ns.Adapter.ShowTintSample(profile()) end })
+        desc = L["Hold Shift for sample skills and counts."], func = function() return ns.Tooltip.Preview() end })
+    add(previews, "tint", { type = "execute", name = L["Icon tint"], width = 0.8, func = function() return ns.Adapter.ShowTintSample(profile()) end })
 
     local position = add(g, "position", { type = "group", inline = true, name = L["Toast position"], args = {} })
     local function moving() return ns.Toast and ns.Toast.move ~= nil end
@@ -813,7 +813,7 @@ end
 -- A record holds a path, never a second copy of the player's marks. Resolve
 -- the registered nodes again after a journal, profile or inventory refresh.
 function Options.CollectionSource()
-    local controls, source = {}, {}
+    local controls, source = {}, {tabStyle="underline"}
     source.categories = {
         { id = "endgame", label = L["Keep for endgame"], rgb = {0.64,0.21,0.93} },
         { id = "leveling", label = L["Keep for leveling"], rgb = {0.12,1,0} },
@@ -852,7 +852,7 @@ function Options.CollectionSource()
             if not button.hidden() and not button.disabled() then button.func() end
         end
     end
-    function source.shoppingLists()
+    function source.shoppingLists(preferred)
         local lists = {}
         if not shoppingAvailable() then return lists end
         for profession,args in pairs(controls) do
@@ -864,7 +864,10 @@ function Options.CollectionSource()
             end
             lists[#lists+1] = list
         end
-        table.sort(lists,function(a,b) return a.title < b.title end)
+        table.sort(lists,function(a,b)
+            if a.id == preferred or b.id == preferred then return a.id ~= b.id and a.id == preferred end
+            return a.title < b.title
+        end)
         return lists
     end
     function source.groups()
@@ -951,10 +954,10 @@ function Options.CollectionSource()
 end
 
 -- The drawer owns its own scroll position. The collection stays mounted underneath.
-local function shoppingDrawer(body, view, source)
+local function shoppingDrawer(body, view, source, selectedProfession)
     local lib = ns.Libraries
     local shop = { forms = {} }
-    local owner, intro, footer, viewportHeight
+    local owner, intro, footer, viewportHeight, preferred
     local function professionForm(parent, group)
         local form
         local function export(key, title)
@@ -988,7 +991,7 @@ local function shoppingDrawer(body, view, source)
         local y = intro.Render(width,"info",L["Auctionator"],
             L["Export marked materials for a whole profession. Search and filters do not change these lists."])
         for _,form in pairs(shop.forms) do form.frame:Hide() end
-        for _,group in ipairs(source.shoppingLists()) do
+        for _,group in ipairs(source.shoppingLists(preferred)) do
             local form = shop.forms[group.id] or professionForm(parent,group)
             shop.forms[group.id], form.list = form, group
             form.frame:SetPoint("TOPLEFT",0,-y-12)
@@ -1002,6 +1005,7 @@ local function shoppingDrawer(body, view, source)
     shop.drawer = assert(lib.Call("NewDrawer",body,{back=L["Back"],render=render}))
     shop.button = assert(lib.Call("NewControl",body,{kind="button",title=L["Shopping lists"],run=function()
         if not shoppingAvailable() or not body:IsVisible() then return end
+        preferred = selectedProfession()
         local resume = view.collection.Suspend()
         if not resume then return end
         local back = view.Guard(function() if view.Refresh() then resume() end end)
@@ -1034,7 +1038,7 @@ local function collectionPage()
     return function(body,w,view,h)
         width = w
         if not view.shopping and shoppingAvailable() and lib.Has("NewDrawer","NewControl","NewForm","NewStatus") then
-            view.shopping = shoppingDrawer(body,view,source)
+            view.shopping = shoppingDrawer(body,view,source,function() return current and current.group end)
         end
         top = view.shopping and view.shopping.layout(w,h) or 0
         if not source.clear and lib.Has("NewItemCue","NewActionMenu","NewStatus") then
@@ -1218,15 +1222,20 @@ Options.INTEGRATIONS = {
 
 -- ns.Integrations.Status(key) is written by the integrations; it may be missing, and its answer is
 -- read defensively: { detected = bool, working = bool, reason = string }.
-function Options.StatusText(key)
-    if ns.client == "era" then return L["Not available on Classic Era."] end
+local function integrationStatus(key)
     local fn = ns.Integrations and ns.Integrations.Status
-    local ok, s = false, nil
-    if type(fn) == "function" then ok, s = pcall(fn, key) end
-    if not ok or type(s) ~= "table" then return L["Status not known yet."] end
+    if type(fn) ~= "function" then return end
+    local ok, status = pcall(fn, key)
+    if ok and type(status) == "table" then return status end
+end
+
+function Options.StatusText(key, status)
+    if ns.client == "era" then return L["Not available on Classic Era."] end
+    local s = status or integrationStatus(key)
+    if not s then return L["Status not known yet."] end
     if not s.detected then return L["Not detected."] end
     if s.working then return L["Detected and working."] end
-    local reason = s.reason or ""
+    local reason = type(s.reason) == "string" and s.reason or ""
     if reason == "off" then return L["Detected, turned off here."] end
     if reason == "not started" then return L["Detected, starts when its setting is on."] end
     if reason == "not on Classic Era" then return L["Not available on Classic Era."] end
@@ -1237,11 +1246,9 @@ end
 
 -- Status line under each addon: grey, short, amber only for a failure (the reason is in /kt log).
 function Options.StatusLine(key)
-    local status = Options.StatusText(key)
-    local fn = ns.Integrations and ns.Integrations.Status
-    local ok, st = false, nil
-    if type(fn) == "function" then ok, st = pcall(fn, key) end
-    if ok and type(st) == "table" and type(st.reason) == "string" and st.reason:find("^failed: ") then
+    local st = integrationStatus(key)
+    local status = Options.StatusText(key, st)
+    if st and type(st.reason) == "string" and st.reason:find("^failed: ") then
         return ("|cffd9a066%s|r"):format(L["Stopped after an error. See /kt log."])
     end
     return grey(status)
@@ -1401,12 +1408,12 @@ function Options.Advanced(order)
     local g = page(L["Advanced"], order)
     introduction(g, L["Troubleshooting"], L["Record and copy a report to diagnose problems."])
     add(g, "debug", {
-        type = "toggle", width = "full", name = L["Record debug information"],
+        type = "toggle", width = "full", name = L["Enable debug recording"],
         get = function() return profile().debug end,
         set = function(_, value) ns.Log.SetDebug(value == true); changed() end,
     })
     note(g, "debugHelp", grey(L["Turn recording on. Repeat the problem. Open the report. Press Ctrl+A, then Ctrl+C to copy it. Turn recording off."]))
-    add(g,"clear",{type="execute",name=L["Clear log"],
+    add(g,"clear",{type="execute",name=L["Clear recording"],
         disabled=function() return #db().global.log==0 and #ns.Log.failures==0 end,
         func=function()
             ns.Log.ConfirmClear(Options.NotifyChange)
@@ -1423,6 +1430,16 @@ end
 
 -- About: the name large, the version small and grey, one sentence, then the commands (neutral) with grey
 -- explanations, each on its own line.
+local function commandList()
+    return {
+        { "kt", "/kt", L["Open these settings."] },
+        { "find", "/kt find <name>", L["Find a material and open its settings when there is one match."] },
+        { "demo", "/kt demo", L["Show sample toasts, a random item tooltip and an isolated tint."] },
+        { "debug", "/kt debug on", L["Record diagnostics while you repeat a problem."] },
+        { "log", "/kt log", L["Copy the debug report to share it."] },
+    }
+end
+
 function Options.About(order)
     local g = page(L["About"], order)
     add(g, "title", { type = "description", fontSize = "large", width = "full", name = L["KeepThat"], hidden = sharedOpen })
@@ -1432,13 +1449,7 @@ function Options.About(order)
     text(g, "what", L["Marks the materials worth keeping, so you do not sell what you will need later."])
     gap(g, "g1")
     add(g, "h_cmds", { type = "header", name = L["Commands"] })
-    local commands = {
-        { "kt", "/kt", L["Open these settings."] },
-        { "find", "/kt find <name>", L["Find a material and open its settings when there is one match."] },
-        { "demo", "/kt demo", L["Show sample toasts, a random item tooltip and an isolated tint."] },
-        { "debug", "/kt debug on", L["Record diagnostics while you repeat a problem."] },
-        { "log", "/kt log", L["Copy the debug report to share it."] },
-    }
+    local commands = commandList()
     for _, c in ipairs(commands) do
         text(g, "cmd_" .. c[1], L["|cffdddddd%s|r  %s"]:format(c[2], grey(c[3])))
     end
@@ -1451,29 +1462,51 @@ function Options.About(order)
     return g
 end
 
--- NewFeaturePage owns NewAbout sizing and requests another layout on expansion.
-local function aboutPage()
-    local render,commands,help
-    return function(body,width,view)
-        if not render then
-            local args=Options.Tree().args.about.args
-            local lines={}
-            for _,key in ipairs({"cmd_kt","cmd_find","cmd_demo","cmd_debug","cmd_log",
-                "h_help","helpAppearance","helpDomain","helpDiagnostics","commandHelp"}) do
-                lines[#lines+1]=args[key].name
+local function cliPage()
+    local form
+    return function(body,width)
+        if not form then
+            local entries={}
+            for _,cmd in ipairs(commandList()) do entries[#entries+1]={cmd[2],cmd[3]} end
+            local function rows(list)
+                return function(parent) return assert(ns.Libraries.Call("NewCommandList",parent,list)) end
             end
-            commands=assert(ns.Libraries.Call("NewStatus",body))
-            help=table.concat(lines,"\n")
-            render=assert(ns.Libraries.Call("NewFeaturePage",{
-                {id="home",title=args.version.name,description=args.what.name},
-            },ns.LibThatThatPins,{
-                libraries=L["Library versions"],embedded=L["embedded"],active=L["active"],
-                missing=L["missing"],older=L["older"],newer=L["newer"],matching=L["matching"],
+            form=assert(ns.Libraries.Call("NewForm",body,{
+                {heading=L["Commands"]},
+                {description=L["Enter commands in chat. Replace text in angle brackets with your own value."]},
+                {create=rows(entries)},
+                {heading=L["Find the right command"]},
+                {description=L["Use topic help for more options and examples."]},
+                {create=rows({
+                    {"/kt help appearance",L["Visual settings, valid values and focused previews."]},
+                    {"/kt help domain",L["Finding materials and opening feature pages."]},
+                    {"/kt help diagnostics",L["Recording, copying and clearing diagnostic reports."]},
+                })},
+                {description=Options.Tree().args.about.args.commandHelp.name},
+            }))
+            form.frame:SetPoint("TOPLEFT")
+        end
+        return form.Refresh(width)
+    end
+end
+
+local function aboutPage()
+    local about
+    return function(body, width)
+        if not about then
+            about = assert(ns.Libraries.Call("NewAbout", body, math.max(width, 180), ns.LibThatThatPins, {
+                heading = L["KeepThat · Version %s"]:format(tostring(ns.version or "unknown")),
+                purpose = L["Mark materials worth saving for your professions."],
+                gettingStarted = L["Getting started"],
+                guide = L["Choose what to mark on Home. Use Materials to review recipes and stock across characters."],
+                libraries = L["Libraries"],
+                libraryHelp = L["Compare the included versions with the ones loaded for this session."],
+                library = L["Library"], embedded = L["Embedded"], active = L["Active"], status = L["Status"],
+                missing = L["Missing"], older = L["Older"], newer = L["Newer"], matching = L["Matching"],
             }))
         end
-        local y=render(body,width,view)+8
-        commands.frame:SetPoint("TOPLEFT",0,-y)
-        return y+commands.Render(width,"info",L["Commands"],help)
+        assert(about.Refresh(width))
+        return about.height
     end
 end
 
@@ -1503,6 +1536,14 @@ end
 function Options.Open(pageName)
     local id = pageName or "home"
     if id:match("^integrations/") and not ns.Presentation.pages[id] then id = "integrations" end
+    if id == "integrations" and ns.client ~= "era" then
+        local first = Options.INTEGRATIONS[1].key
+        for _, row in ipairs(Options.INTEGRATIONS) do
+            local status = integrationStatus(row.key)
+            if status and status.detected then first = row.key; break end
+        end
+        id = "integrations/" .. first
+    end
     if not Options.window then
         ns.addon:Print(L["KeepThat settings are unavailable. Check the installed libraries and reload."])
         return false
@@ -1584,27 +1625,34 @@ local function providerPages(pages)
     local list = {}
     for i, row in ipairs(Options.INTEGRATIONS) do
         local key = row.key
-        local items={{bind={"integrations","use_"..key}}}
+        local function option() return Options.Tree().args.integrations.args["use_"..key] end
+        local items={
+            {create=function(parent)
+                local status=assert(lib.Call("NewStatus",parent))
+                return {frame=status.frame,Refresh=function(width)
+                    return status.Render(width,"info",L["Status"],Options.StatusLine(key))
+                end}
+            end},
+            {kind="check",title=L["Enable %s"]:format(row.name),scope=profile,
+                get=function() return option().get() end,
+                set=function(v) option().set(nil,v) end},
+        }
         if key=="auctionator" then
             items[#items+1]={bind={"integrations","options_auctionator"}}
             for _,name in ipairs({"estimateLevelingCost","help_estimate","why_estimate"}) do
                 items[#items+1]={bind={"integrations","options_auctionator",name}}
             end
         end
-        list[i] = { id = key, title = row.name, description = integrationPurpose[key],
+        list[i] = { id = key, title = row.name, description = integrationPurpose[key], help=integrationPurpose[key],
             render=formPage("integrations/"..key,row.name,items),
             status = function() return Options.StatusText(key) end }
     end
-    -- Provider list creation may be unavailable during login. Reserve the
-    -- same native pages and retry just the index when it is opened.
-    local providers = lib.Call("IntegrationPages", L["Integrations"], list)
-    if not providers or not providers[1] or not providers[1].render then
-        providers={{id="integrations",title=L["Integrations"],render=function(...)
-            local pages=assert(lib.Call("IntegrationPages",L["Integrations"],list))
-            return pages[1].render(...)
-        end}}
+    local providers = lib.Call("IntegrationPages", L["Integrations"], list, {direct=true})
+    if not providers or #providers~=#list then
+        -- A different embedded copy may already own minor 17 at login.
+        providers={}
         for _,row in ipairs(list) do
-            providers[#providers+1]={id="integrations/"..row.id,title=row.title,sub=true,
+            providers[#providers+1]={id="integrations/"..row.id,title=row.title,help=row.help,
                 group=L["Integrations"],render=row.render}
         end
     end
@@ -1617,39 +1665,55 @@ end
 
 local function sharedWindow(pages)
     if not ns.LTTProvider then return end
-    local provider,why=ns.LTTProvider(17,"NewSettingsWindow")
+    local provider,why=ns.LTTProvider(17,"NewSettingsWindow","NewTabbedPage","NewCommandList","NewSoundPicker")
     if not provider then
         ns.Log.Failure("options","LibThatThat-1.0: "..tostring(why))
         return
     end
     pages[1].render=formPage("home",pages[1].title,{
-        {bind={"home","intro"}},{bind={"home","noCategories"}},{bind={"home","noSurfaces"}},
+        {bind={"home","noCategories"}},{bind={"home","noSurfaces"}},
         {bind={"home","h_cat"}},{bind={"home","categoryHelp"}},{create=homeCards},
         {bind={"home","h_show"}},{bind={"home","displayHelp"}},{bind={"home","tooltip"}},
         {bind={"home","recipeOrder"},reason=L["Turn on Tooltip line to change recipe order."]},
-        {bind={"home","toast"}},{bind={"home","stockReminder"}},{bind={"home","mask"}},
+        {heading=L["Notifications"]},{description=L["Choose when to receive material reminders."]},
+        {bind={"home","toast"}},{bind={"home","stockReminder"}},
+        {heading=L["Bags, bank and merchant"]},
+        {description=L["Choose where to tint item icons. Merchant includes the Buyback tab."]},
+        {bind={"home","mask"}},
         {bind={"home","locations"},order={"bags","bank","merchant"},
             reason=L["Turn on Icon tint to change locations. Saved choices stay the same."]},
-        {bind={"home","locationsHelp"}},{bind={"home","next"}},
+        {bind={"home","next"}},
     })
     pages[5].render=formPage("advanced",pages[5].title,{
-        {bind={"advanced","intro"}},{bind={"advanced","debug"}},{bind={"advanced","debugHelp"}},
+        {heading=L["Recording"]},{bind={"advanced","debugHelp"}},{bind={"advanced","debug"}},
+        {heading=L["Debug report"]},{description=L["Review the recorded events before sharing them."]},
+        {bind={"advanced","report"}},{heading=L["Clear"]},
+        {bind={"advanced","clearHelp"}},
         {bind={"advanced","clear"},reason=L["No log entries."]},
-        {bind={"advanced","clearHelp"}},{bind={"advanced","report"}},
     })
     Options.collectionPage = collectionPage()
     pages[2].render = function(...)
         if not Options.collectionPage then Options.collectionPage = assert(collectionPage(),"collection unavailable") end
         return Options.collectionPage(...)
     end
-    if Options.AppearancePage then pages[4].render = Options.AppearancePage() end
+    if Options.AppearancePage then pages[4] = Options.AppearancePage() end
+    pages[#pages]=assert(provider.NewTabbedPage({id="about",title=L["About"],scope=profile,
+        help=L["Check the addon version, library providers and available commands."],tabs={
+            {id="summary",title=L["About"],render=aboutPage()},
+            {id="cli",title=L["CLI"],render=cliPage()},
+        }}))
     providerPages(pages)
     local window, reason = ns.Libraries.Call("NewSettingsWindow", {
+        formLayout={headings="rule",actions="flow",maxWidth=600},
+        personalProfiles=true,
         native = true, app = APP, title = L["KeepThat"], addonTitle = L["Addon"], icon = "Interface\\AddOns\\KeepThat\\Media\\icon.tga",
         rgb = { 0, 0, 0 }, pages = pages,
         scope = function()
             if testing() then return ns.Presentation.Scope() end
-            return L["Profile: %s"]:format(db():GetCurrentProfile())
+            local d = db()
+            local name = d:GetCurrentProfile()
+            local shown = ns.Libraries.Call("ProfileDisplayName", name, d.keys and d.keys.char, d.sv and d.sv.profiles)
+            return L["Profile: %s"]:format(shown or (name:gsub("|", "||")))
         end,
         recovery = {
             message=function(_,title) return L["Could not load %s. Try again or select another page."]:format(title) end,
@@ -1680,12 +1744,12 @@ end
 ns.Start(function(addon)
     register()
     local pages = {
-        { id = "home", title = L["Home"], group = L["Setup"], help = L["Choose what to keep"] },
+        { id = "home", title = L["Home"], group = L["Setup"], help = L["Choose materials to keep and where to show marks. KeepThat does not sell or move items."] },
         { id = "materials", title = L["Materials"], help = L["Choose a profession, then a material."] },
-        { id = "integrations", title = L["Integrations"], help = L["Connect your other addons"] },
+        { id = "integrations", title = L["Integrations"], group = L["Integrations"], help = L["Connect your other addons."] },
         { id = "appearance", title = L["Appearance"], group = L["Display"], help = L["Make recommendations easy to read"] },
-        { id = "advanced", title = L["Advanced"], group = L["Addon"], help = L["Troubleshooting"] },
-        { id = "about", render=aboutPage(), title = L["About"], help = L["Library versions and commands"] },
+        { id = "advanced", title = L["Advanced"], group = L["Addon"], help = L["Record and copy a report to diagnose problems."] },
+        { id = "about", title = L["About"] },
     }
     local launchers = {unpack(pages)}
     profilesPage = ns.Libraries and ns.Libraries.Call("NewProfilesPage", Options.ProfileActions)
@@ -1721,14 +1785,18 @@ ns.Start(function(addon)
     end
     function Options.RegisterLaunchers()
         if not Options.window then return end
+        -- LTT validates a concrete page at registration. Choose the active provider on click.
+        local providerPage=ns.client~="era" and "integrations/"..Options.INTEGRATIONS[1].key
         local categories={}
         for i,entry in ipairs(launchers) do
             local key=entry.id=="materials" and Options.LAUNCHER or APP.." "..entry.id
-            categories[i]={id=entry.id,key=key,title=entry.title}
+            local page=entry.id=="integrations" and providerPage or entry.id
+            categories[i]={id=page,key=key,title=entry.title}
         end
         Options.launcher=ns.Libraries.Call("NewSettingsLauncher",Options.window,{
             app=APP,title=L["KeepThat"],action=L["Open KeepThat"],categories=categories,
             open=function(id)
+                if id==providerPage then id="integrations" end
                 local opened,reason=Options.Open(id)
                 if opened and ns.Log then
                     ns.Log.Record("options","launcher closed the game's Options and opened "..id)

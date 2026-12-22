@@ -54,3 +54,19 @@ ct.test("a short copy fills the window and a long report still scrolls",function
     field.edit:GetScript("OnEscapePressed")(field.edit)
     ctx.ok(not window.frame:IsShown() and not field.edit:HasFocus())
 end)
+
+ct.test("settings header identifies the active profile literally",function(ctx)
+    local options,db=ctx.ns.Options,ctx.ns.addon.db
+    options.Open("home")
+    local function header(value)
+        for _,region in ipairs({options.window.frame:GetRegions()}) do
+            if region:GetObjectType()=="FontString" and region:IsVisible() and region:GetText()==value then return true end
+        end
+    end
+    ctx.ok(header("KeepThat") and header("Profile: Default"),"default profile")
+    options.Open("profiles")
+    db:SetProfile("A|B")
+    ctx.advance(.1)
+    ctx.eq(db:GetCurrentProfile(),"A|B")
+    ctx.ok(header("Profile: A||B"),"literal profile name")
+end)

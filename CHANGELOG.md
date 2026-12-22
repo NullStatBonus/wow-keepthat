@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.0.6
+
+- Changed: **About.** See getting started tips and compare included and active libraries without expanding a list.
+
+## 1.0.5
+
+- Fixed: **Settings.** KeepThat was missing from the AddOns list on WoW Forever.
+
+## 1.0.4
+
+- Changed: **Windows.** Separate Appearance controls and move command help to the CLI tab.
+- Changed: **Settings.** Explain each Settings section without repeating the Home summary.
+- Changed: **Close.** Use the shared slate button with a crimson hover.
+
+## 1.0.3
+
+- Switch Materials views with tabs that keep your search and selected item. Open provider settings directly under Integrations on Forever.
+- Changed: **Appearance.** Related preview actions sit together and wrap in narrow windows.
+- Changed: **Previews.** Retry a busy loot preview when the live notifications finish. Tooltip and tint failures identify the affected sample.
+- Changed: **Settings.** Short buttons and choices stay compact. About displays the version and opens the debug report.
+- Fixed: **Sound.** When a sound pack is missing, Play now uses the same fallback as live loot. Your saved cue returns when the pack is available.
+- Fixed: **Settings header** could treat profile names as formatting. It now shows literal names.
+
 ## 1.0.2
 
 - Fixed: **Compact settings.** The page name appeared twice. The page menu now shows it once.
