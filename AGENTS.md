@@ -27,7 +27,11 @@ Maintainers with a local `wow-addon-ux` checkout can consult **Other addons, Set
 
 ## Testing
 
-- Cover each new behavior with an automated test. Temporarily break the behavior, verify the test fails for the expected reason, then restore the behavior and verify it passes.
+- Cover each new behavior with a focused test. Confirm it fails for the intended reason before the fix and passes after it. If the code already exists, temporarily break the behavior to confirm the test catches it.
+- During edits, run only affected tests. Once behavior and output formats settle, run the affected callers together and each affected end-to-end workflow once. Reuse passing results until a relevant input changes or a failure needs investigation.
+- For client comparisons, select the UI sources explicitly and confirm which providers loaded on Era and Forever. Check exit codes and fresh outputs. Keep timed benchmarks separate from competing workloads.
+- Use `make test` for the full suite and `make check` for packaging and version checks. Confirm `make test` ran `test-ct` on both clients. If it skipped CheckThat, run `make test-ct` once with the tools available. Keep `make plan` for plan verification.
+- Defer a required local check to CI only when a push hook confirms a single non-release feature branch and the target requires a PR with that check on the current merge candidate. Keep local checks for direct pushes to `main`, releases, tags and any unconfirmed or mixed destination.
 - For UI changes, check the affected flow on Classic Era and WoW Forever with CheckThat `--confidence`.
 - Skip browser testing for a flow when its offline checks pass with HIGH confidence on both clients. For lower or missing confidence, inspect the gap and use a focused browser check only where it can add evidence. Keep live-only checks for playtesting. This does not replace owner approval of a new visual design.
 - Keep manual checks short and few. Give each player step one action (`action.text`), then an `expect` that states the result in words a player understands. Put the proof for the reviewer in `reviewer` and `assertions`. Never ask the player to read or interpret a log line.
