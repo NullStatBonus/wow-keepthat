@@ -190,7 +190,11 @@ end
 
 function Log.Clear()
     local log = Log.Writer()
-    if log then return log.Clear() end
+    if log then
+        local ok, reason = log.Clear()
+        if ok then Log.failures = {} end -- the logger reports no change when no lines were recorded
+        return ok, reason
+    end
     local lines = store()
     if lines then for i = #lines, 1, -1 do lines[i] = nil end end
     Log.failures = {}
@@ -223,7 +227,9 @@ function Log.ConfirmClear(refresh)
         local opened = ns.Adapter.ConfirmClearLog(function()
             if pending ~= dismiss or profile ~= ns.addon.db.profile then return dismiss() end
             pending = nil
-            if accept() and refresh then refresh() end
+            if not accept() then return end
+            Log.failures = {}
+            if refresh then refresh() end
         end, dismiss)
         if not opened then dismiss() end
         return opened

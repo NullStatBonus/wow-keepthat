@@ -38,12 +38,13 @@ local function fakeTooltip(name, scripts)
 end
 
 -- Builds a fresh addon namespace on a fake client. kind = "postcall" (Forever) or "settitem" (Era).
-local function setup(kind)
+local function setup(kind, shared)
     local ns = {}
     H.locale(ns)
     H.load("Core/Defaults.lua", ns)
     H.load("Core/Adapter.lua", ns)
     H.load("Core/Adapter_Tooltip.lua", ns)
+    H.load("Core/Adapter_Stock.lua", ns)
     H.load("Model/RecipeKnowledge.lua", ns)
     H.load("Model/Wording.lua", ns)
 
@@ -127,10 +128,14 @@ local function setup(kind)
             events[key]=function(...) self.handler(self,...) end
         end}
     end
+    local later = {}
+    env.C_Timer = { After = function(_, fn) later[#later + 1] = fn end }
+    -- Another addon that shares the library can register its item hook first.
+    if shared then LibStub("LibThatThat-1.0").ItemTooltips.Attach(env.GameTooltip) end
     H.load("UI/Tooltip.lua", ns)
     eq(#starters, 1, kind .. ": the tooltip registers one starter")
     starters[1](addon)
-    return { ns = ns, env = env, tips = tips, show = show, failures = failures, events = events, logs = logs,
+    return { ns = ns, env = env, tips = tips, show = show, failures = failures, events = events, logs = logs, later = later,
         profile = addon.db.profile, postCalls = postCalls }
 end
 
@@ -138,6 +143,24 @@ local function lineTexts(lines)
     local t = {}
     for _, l in ipairs(lines) do t[#t + 1] = l.text end
     return table.concat(t, " | ")
+end
+
+-- A tooltip that another addon creates gets the line on its first item, whichever addon hooked first.
+for _, shared in ipairs({ false, true }) do
+    local s = setup("postcall", shared)
+    local own = fakeTooltip("OtherAddonTooltip", { "OnTooltipCleared" })
+    own.Fill, own.RefreshData = s.tips.GameTooltip.Fill, s.tips.GameTooltip.RefreshData
+    for _ = 1, 2 do
+        s.show(own, ARCANITE)
+        for i = #s.later, 1, -1 do table.remove(s.later, i)() end
+        eq(#own.lines, 1, "unlisted tooltip: one line, shared hook " .. tostring(shared))
+    end
+    local blocked = fakeTooltip("Blocked", {})
+    function blocked:IsForbidden() return true end
+    function blocked:HookScript() error("forbidden") end
+    blocked.Fill = own.Fill
+    s.show(blocked, ARCANITE)
+    eq(#blocked.lines + #s.failures, 0, "a forbidden tooltip is left alone")
 end
 
 for _, kind in ipairs({ "postcall", "settitem" }) do

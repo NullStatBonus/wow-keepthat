@@ -976,6 +976,10 @@ ct.test("Shopping lists stay outside material rows and preserve browser state",f
         ctx.eq(b.mode,mode)
     end
     open()
+    ctx.slash("/kt find Arcanite Bar")
+    ctx.ok(not shop.drawer.frame:IsShown() and b.frame:IsVisible(),"/kt find uncovers the material")
+    ctx.eq(b.selected[2],"i12360")
+    open()
     available=false
     export:Click()
     ctx.eq(calls,1)

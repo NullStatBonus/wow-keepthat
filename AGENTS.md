@@ -27,7 +27,7 @@ Maintainers with a local `wow-addon-ux` checkout can consult **Other addons, Set
 
 ## Testing
 
-- Cover each new behavior with a focused test. Confirm it fails for the intended reason before the fix and passes after it. If the code already exists, temporarily break the behavior to confirm the test catches it.
+- Add a test only where it guards a player-visible failure, saved data or an integration boundary. Extend an existing test first. For a bug fix, see the check fail once before the fix. Rely on the existing suite for regressions.
 - During edits, run only affected tests. Once behavior and output formats settle, run the affected callers together and each affected end-to-end workflow once. Reuse passing results until a relevant input changes or a failure needs investigation.
 - For client comparisons, select the UI sources explicitly and confirm which providers loaded on Era and Forever. Check exit codes and fresh outputs. Keep timed benchmarks separate from competing workloads.
 - Use `make test` for the full suite and `make check` for packaging and version checks. Confirm `make test` ran `test-ct` on both clients. If it skipped CheckThat, run `make test-ct` once with the tools available. Keep `make plan` for plan verification.
@@ -45,7 +45,7 @@ Maintainers with a local `wow-addon-ux` checkout can consult **Other addons, Set
 
 CheckThat integration: doc 9, api 5, plan 5, offline 9, ctx 8
 
-- To update the integration, follow https://raw.githubusercontent.com/NullStatBonus/wow-checkthat/main/docs/agent-integration.md.
+- To update the integration, start at https://raw.githubusercontent.com/NullStatBonus/wow-checkthat/main/docs/agent-integration.md. Follow the contract from the same release tag or review commit as the toolkit.
 - Before any change to the CheckThat integration file, a plan or a ct test, fetch that file and compare its ct-integration block with the stamp above. If any number there is higher, follow its Procedure first.
 - All CheckThat calls live in `KeepThat/Integrations/CheckThat.lua` and are guarded; the addon works without CheckThat.
 - Before handing a plan to a tester, run the Verify commands of that file on each plan.

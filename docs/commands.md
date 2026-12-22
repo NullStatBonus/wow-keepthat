@@ -17,7 +17,7 @@ This page lists every `/kt` slash command and every public setting key supported
 | `/kt` | Opens the settings on the Home page. |
 | `/kt settings [page]` | Opens Home, Materials, Integrations, Appearance, Profiles, Advanced or About; page names are case insensitive. |
 | `/kt find <name>` | Finds materials by client or English name; one match opens its page, several open Materials filtered to the name. |
-| `/kt demo` | Previews three sample loot toasts, a sample tooltip and a tint sample even with features off. Repeating replaces samples; real loot state stays separate. |
+| `/kt demo` | Previews three sample loot toasts, a sample tooltip and a tint sample even with features off. Repeating replaces samples; real loot state stays separate. If live loot toasts are showing, it asks you to wait. |
 | `/kt preview [kind]` | Lists preview kinds, or shows one sample toast, tooltip, tint or copy box. |
 | `/kt status [topic]` | Show scope, Endgame, Leveling and stock. Use `/kt status all` for all settings keys and integrations. Use `appearance` for toast controls, `diagnostics` for debug recording and log size, `domain` for category marks or `stock` for counts. |
 | `/kt status all` | Show the full status list. All commands also accept `/keepthat` in place of `/kt`. |
@@ -42,7 +42,7 @@ See [Reporting a problem](faq.md#reporting-a-problem) for step-by-step bug-repor
 
 | Command | What it does |
 | --- | --- |
-| `/kt test toast` | Shows one sample loot toast. |
+| `/kt test toast` | Shows one sample loot toast, or asks you to wait while live loot toasts are showing. |
 | `/kt test tooltip` | Shows a random real material tooltip with sample profession skills and bag counts; hold Shift for details. |
 | `/kt test copy` | Shows the copy-link box. |
 | `/kt testsettings` | Says whether test settings are on. |

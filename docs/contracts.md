@@ -47,7 +47,7 @@ Measured 2026-11-15, with EllesmereUI 9.8.6 (Bags module), Auctionator 347 and D
 
 ### Client APIs
 
-- **Tooltips:** `TooltipDataProcessor.AddTooltipPostCall` and `Enum.TooltipDataType.Item` exist; `GameTooltip` has no `OnTooltipSetItem` script. Use the post-call path (design D5).
+- **Tooltips:** `TooltipDataProcessor.AddTooltipPostCall` and `Enum.TooltipDataType.Item` exist; `GameTooltip` has no `OnTooltipSetItem` script. Use the post-call path (design D5). LibThatThat draws only on attached tooltips, so KeepThat attaches any other non-forbidden item tooltip the first time this event reports it.
 - **Items:** the old globals `GetItemInfo`, `GetItemInfoInstant` and `GetItemCount` are **missing**; use `C_Item.*`.
 - **Containers:** only `C_Container.*` (47 functions). `ContainerFrame_Update`, `ContainerFrame_UpdateItems` and `BankFrameItemButton_Update` are missing; `ContainerFrameCombinedBags` and `BankFrame` exist. The Blizzard bag integration has to hook the item button mixins or the combined bag frame, not the old update functions.
 - **Skills:** `GetNumSkillLines` and `GetSkillLineInfo` are missing; `C_SkillInfo` has `GetNumSkillLines`, `GetSkillLineInfo`, `GetSkillLineInfoByID`, `ExpandSkillHeader` and `CollapseSkillHeader`. Its rows are `SkillLineAttributes` tables with `name`, `isHeader`, `isCollapsed` (no `isExpanded`) and `rank` (wow-api, build 1.60.1.71037, 2026-11-21). `C_TradeSkillUI` exists (147 functions).
@@ -456,7 +456,7 @@ Wording is fixed: a reword is a plan change (`plans/keepthat*.yaml`). `ct lines 
 
 ### Settings release checks
 
-Use `make check` for both manifests, library inventories and the presentation boundary. `make plan` validates the four imports and exercises the offline foundation on both clients. The six foundation cards also have a named regression, a separate review map and a negative control for the Home opener. To run the extra handoff check, use a toolkit that supplies `check-plan` and a fresh, private staging directory. The CI version of CheckThat predates this command.
+Use `make check` for both manifests, library inventories and the presentation boundary. `make plan` validates the four imports and exercises the offline foundation on both clients. The six foundation cards also have a named regression, a separate review map and a negative control for the Home opener. To run the extra handoff check, use a toolkit that supplies `check-plan` and a fresh, private staging directory. CI does not run it.
 
 ```sh
 stage=$(mktemp -d)

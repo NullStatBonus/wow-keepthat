@@ -60,6 +60,9 @@ ct.test("LTT tint follows stock and third-party slot owners through recycling an
         ctx.eq(tint(),nil,owner.." rechecked current slot")
         paint(12360)
         ctx.ok(tint())
+        b:Hide()
+        b:Show()
+        ctx.ok(tint(),owner.." keeps its tint after the bag closes and opens")
         ns.Overlay.Hide(b)
         ctx.eq(tint(),nil)
     end

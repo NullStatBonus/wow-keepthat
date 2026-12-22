@@ -235,7 +235,9 @@ function A.ConfirmClearLog(accept, cancel)
                 confirmTitle=ns.L["Clear log"], cancelTitle=ns.L["Cancel"], canConfirm=eligible,
                 confirm=function() if eligible() then accept() end end, cancel=cancel,
             })
-            if ok and (opened or reason == "busy") then return true end
+            if ok and opened then return true end
+            -- Another confirmation is on screen. Ours never opened, and closing it is not ours to do.
+            if ok and reason == "busy" then return false end
             if dialog.Close then pcall(dialog.Close) end
         end
     end

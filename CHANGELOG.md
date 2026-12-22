@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.7
+
+- Fixed: **Icon tint** could disappear when you hid and showed the interface. The tint now returns.
+- Fixed: **Tooltips** from other addons did not show the KeepThat line on WoW Forever. They show it again.
+- Fixed: **Find.** `/kt find` left the material behind an open Shopping lists drawer. The drawer now closes first.
+- Fixed: **Samples.** `/kt test toast` and `/kt demo` reported samples that did not show. They now ask you to wait.
+- Fixed: **Clear log** could stop until a reload, or keep old failures. It now recovers and clears them.
+- Fixed: **Chat.** KeepThat gave no answer when a library was missing. It now tells you to check your installation.
+
 ## 1.0.6
 
 - Changed: **About.** See getting started tips and compare included and active libraries without expanding a list.

@@ -28,6 +28,28 @@ end
 A.ITEM_TOOLTIPS = { "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2",
     "ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2" }
 
+-- Runs fn(tooltip, itemID) for every item tooltip the game fills, also one another addon made. True when
+-- hooked; Classic Era has no such event.
+function A.OnItemTooltip(fn)
+    local itemType = A.Resolve("Enum.TooltipDataType.Item")
+    local add = A.Resolve("TooltipDataProcessor.AddTooltipPostCall")
+    if type(add) ~= "function" or itemType == nil then return false end
+    return (pcall(add, itemType, function(tooltip, data)
+        local ok, forbidden = method(tooltip, "IsForbidden")
+        if ok and forbidden then return end
+        fn(tooltip, type(data) == "table" and tonumber(data.id) or A.TooltipItemID(tooltip))
+    end))
+end
+
+-- Fills a tooltip again if it still shows; the data path first, then its owner.
+function A.RedrawTooltip(tooltip, itemID)
+    local okShown, shown = method(tooltip, "IsShown")
+    if not okShown or not shown then return false end
+    local hasInfo, info = method(tooltip, "GetPrimaryTooltipInfo")
+    if (not hasInfo or info) and method(tooltip, "RefreshData") then return true end
+    return A.RefreshTooltip(tooltip, itemID)
+end
+
 -- Adds one line (wrapped) and resizes the tooltip. Returns ok, err so the caller can turn itself off.
 function A.TooltipAddLine(tooltip, text, r, g, b)
     local ok, err = method(tooltip, "AddLine", text, r, g, b, true)

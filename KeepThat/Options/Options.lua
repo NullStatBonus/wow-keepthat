@@ -1114,6 +1114,9 @@ local function navigateCollection(query, result, found)
     local w = Options.window
     if not w then return Options.Open("materials") end
     local ok, opened = pcall(function()
+        -- Opening the page that is already open keeps its drawer over the browser.
+        local shop = w.shopping
+        if shop and shop.drawer.frame:IsShown() then shop.drawer.Close() end
         Options.Open("materials")
         local browser = w.collection
         if w.status then return true end
