@@ -132,9 +132,35 @@ local function section(itemID,shift)
     return {rows=rows}
 end
 
-local cleanup = {}
+local cleanup, attached = {}, {}
+local watching, late
 function Tooltip.Detach()
     for i=#cleanup,1,-1 do cleanup[i](); cleanup[i]=nil end
+    attached = {}
+end
+
+-- Each tooltip is tried once. An unsupported one stays without the line.
+local function attach(tips, tip)
+    if attached[tip] then return end
+    attached[tip] = true
+    local detach, why = tips.AttachWithShift(tip,ns.Adapter.RefreshTooltip)
+    if detach then cleanup[#cleanup+1] = detach end
+    return detach, why
+end
+
+-- The shared library draws only on attached tooltips. Attach any other item tooltip the first time it shows
+-- an item. Our hook runs before the library's unless another addon made the library hook first: then the
+-- library has already passed this tooltip by, so fill it once more.
+local function watchOthers(tips, lib)
+    if watching then return end
+    late = lib.tooltipPost
+    watching = ns.Adapter.OnItemTooltip(function(tip, id)
+        if disabled or not cleanup[1] or attached[tip] then return end
+        local ok, detach = pcall(attach, tips, tip)
+        if ok and detach and late and id then
+            ns.Adapter.After(0, function() ns.Adapter.RedrawTooltip(tip, id) end)
+        end
+    end)
 end
 
 function Tooltip.Attach()
@@ -143,6 +169,7 @@ function Tooltip.Attach()
     local tips = lib and lib.ItemTooltips
     if not (tips and tips.Register and tips.AttachWithShift) then return end
     local ok,err = pcall(function()
+        watchOthers(tips, lib)
         cleanup[1] = assert(tips.Register("KeepThat","materials",10,function(id,shift)
             local success,value = pcall(section,id,shift)
             if success then return value end
@@ -150,7 +177,7 @@ function Tooltip.Attach()
         end))
         for _,name in ipairs(ns.Adapter.ITEM_TOOLTIPS) do
             local tip = ns.Adapter.Resolve(name)
-            if tip then cleanup[#cleanup+1] = assert(tips.AttachWithShift(tip,ns.Adapter.RefreshTooltip)) end
+            if tip then assert(attach(tips, tip)) end
         end
         assert(cleanup[2],"no item tooltips")
     end)

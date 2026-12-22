@@ -19,6 +19,8 @@ ns.Overlay = Overlay
 
 local records = setmetatable({}, { __mode = "k" })   -- [button] = { itemID, location, host, owner, mark }
 
+local hooked = setmetatable({}, { __mode = "k" })    -- frames whose OnShow repaints their button
+
 local function profile()
     return ns.addon and ns.addon.db and ns.addon.db.profile or ns.defaults and ns.defaults.profile or {}
 end
@@ -76,6 +78,18 @@ local function paint(button, rec)
     release(rec)
 end
 
+-- The shared overlay clears its textures when the frame hides. Bag addons can show an unchanged button again
+-- without an update, so repaint it then.
+local function repaintOnShow(button, rec)
+    local frame = rec.host or button
+    if hooked[frame] then return end
+    hooked[frame] = ns.Adapter.HookShow(frame, function()
+        if records[button] ~= rec or rec.pending or (rec.host or button) ~= frame then return end
+        local ok, err = pcall(paint, button, rec)
+        if not ok and ns.Log then ns.Log.Failure("overlay", err) end
+    end)
+end
+
 function Overlay.Apply(button, itemID, location, host, owner, bag, slot)
     if type(button) ~= "table" then return end
     local rec = records[button]
@@ -93,6 +107,7 @@ function Overlay.Apply(button, itemID, location, host, owner, bag, slot)
     rec.bag,rec.slot = bag,slot
     rec.owner = owner
     paint(button, rec)
+    if rec.mark then repaintOnShow(button, rec) end
 end
 
 -- Hide whatever this button shows (a placeholder or emptied slot).

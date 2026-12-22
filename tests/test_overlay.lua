@@ -28,7 +28,7 @@ local function fakeButton()
     return b
 end
 
-local ns = { Start = function() end }
+local ns = { Start = function() end, Adapter = { HookShow = function() return true end } }
 H.locale(ns)
 local textureFor=H.overlays(ns)
 H.load("Core/Defaults.lua", ns)

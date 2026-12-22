@@ -86,7 +86,10 @@ function Slash.Run(args, deps)
         if kind ~= "toast" and kind ~= "tooltip" and kind ~= "tint" and kind ~= "copy" then
             return { L["Previews: /kt preview toast, /kt preview tooltip, /kt preview tint, /kt preview copy."] }
         end
-        if deps.preview then deps.preview(kind) end
+        if deps.preview then
+            local _, reason = deps.preview(kind)
+            if reason == "busy" then return { L["Wait for the current loot notifications to finish."] } end
+        end
         return {}
     elseif cmd == "find" then
         if rest == "" then return { L["Usage: /kt find <name>"] } end
@@ -138,13 +141,15 @@ function Slash.Run(args, deps)
         end
     elseif cmd == "demo" and rest == "" then
         -- Always shows the visuals, whatever the settings: sample toasts and a sample tooltip.
-        deps.demo()
+        local _, _, _, reason = deps.demo()
+        if reason == "busy" then return { L["Wait for the current loot notifications to finish."] } end
         return { L["Showing sample toasts, a tooltip and an isolated tint. Hold Shift over the tooltip for details."] }
     elseif cmd == "test" then
         -- One explicit in-game test at a time, like /cvn test <kind> in Closest Vendor.
         local kind = rest:lower()
         if kind == "toast" then
-            deps.testToast()
+            local _, reason = deps.testToast()
+            if reason == "busy" then return { L["Wait for the current loot notifications to finish."] } end
             return { L["Showing one sample loot toast."] }
         elseif kind == "tooltip" then
             deps.testTooltip()
@@ -179,9 +184,11 @@ end
 
 -- /kt demo: sample toasts, a sample tooltip and the tint sample. Logs what was shown, then "ended" once
 -- when the tint sample hides (the last sample to end; the toasts and tooltip fade on their own).
--- Returns what it showed: the number of sample toasts on screen, and whether the tooltip and the tint are.
+-- Returns what it showed: the number of sample toasts on screen, whether the tooltip and the tint are, and
+-- "busy" when live toasts kept the samples away.
 function Slash.Demo(deps)
-    local toasts = tonumber(deps.testToastAll()) or 0
+    local toasts, reason = deps.testToastAll()
+    toasts = tonumber(toasts) or 0
     local tooltip = deps.testTooltip() and true or false
     local tint = deps.showTint(function()
         if ns.Log and ns.Log.Record then ns.Log.Record("demo", "ended") end
@@ -189,7 +196,15 @@ function Slash.Demo(deps)
     if ns.Log and ns.Log.Record then
         ns.Log.Record("demo", ("started: toasts=%d tooltip=%s tint=%s"):format(toasts, tostring(tooltip), tostring(tint)))
     end
-    return toasts, tooltip, tint
+    return toasts, tooltip, tint, reason
+end
+
+-- Whether the samples show, and why not.
+local function sampleToasts(only)
+    if not (ns.Toast and ns.Toast.Demo) then return false end
+    local ok, shown, reason = pcall(ns.Toast.Demo, only)
+    if not ok then return false end
+    return shown, reason
 end
 
 function Slash.Register(addon)
@@ -201,9 +216,10 @@ function Slash.Register(addon)
         probe = ns.Probe,
         show = function(...) return ns.Export.Show(...) end,
         open = function(page) return ns.Options.Open(page) end,
-        testToast = function() if ns.Toast and ns.Toast.Demo then pcall(ns.Toast.Demo, 1) end end,
+        testToast = function() return sampleToasts(1) end,
         testToastAll = function()
-            if not (ns.Toast and ns.Toast.Demo and pcall(ns.Toast.Demo)) then return 0 end
+            local started, reason = sampleToasts()
+            if not started then return 0, reason end
             local shown = 0
             for _, e in ipairs(ns.Toast.samples) do
                 local ok, visible = pcall(e.frame.IsShown, e.frame)
@@ -214,7 +230,7 @@ function Slash.Register(addon)
         testTooltip = function() if ns.Tooltip.Preview then return ns.Tooltip.Preview() end end,
         showTint = function(onEnd) return ns.Adapter.ShowTintSample(addon.db.profile, onEnd) end,
         preview = function(kind)
-            if kind == "toast" then deps.testToast()
+            if kind == "toast" then return deps.testToast()
             elseif kind == "tooltip" then deps.testTooltip()
             elseif kind == "copy" then deps.testCopy()
             elseif kind == "tint" then ns.Adapter.ShowTintSample(addon.db.profile) end
@@ -235,9 +251,13 @@ function Slash.Register(addon)
     Slash.deps = deps
     function addon:Print(text)
         local lib = ns.LTTProvider and ns.LTTProvider(12, "FormatChatLine")
-        if not lib then return end
-        local ok,line = pcall(lib.FormatChatLine,L["KeepThat"],text)
-        if ok and type(line)=="string" then ns.Adapter.LocalMessage(line) end
+        local ok,line
+        if lib then ok,line = pcall(lib.FormatChatLine,L["KeepThat"],text) end
+        -- Without the shared formatter the message must still show, above all the one that reports it missing.
+        if not ok or type(line)~="string" then
+            line = ("[%s] %s"):format(L["KeepThat"], (tostring(text):gsub("%c"," "):gsub("|","||")))
+        end
+        ns.Adapter.LocalMessage(line)
     end
     local function run(args)
         for _, line in ipairs(Slash.Run(args, deps)) do addon:Print(line) end

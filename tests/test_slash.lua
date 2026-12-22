@@ -79,6 +79,12 @@ ns.Slash.Run("test toast", d3); ns.Slash.Run("test TOOLTIP", d3); ns.Slash.Run("
 eq(table.concat(ran, ","), "toast,tooltip,copy", "each test type runs its own test")
 eq(ns.Slash.Run("test", d3)[1], "Tests: /kt test toast, /kt test tooltip, /kt test copy. /kt demo shows them all.", "no type lists them")
 eq(#ran, 3, "listing runs nothing")
+local wait = "Wait for the current loot notifications to finish."
+local d4 = { testToast = function() return false, "busy" end, preview = function() return false, "busy" end,
+    demo = function() return 0, true, true, "busy" end }
+for _, command in ipairs({ "test toast", "preview toast", "demo" }) do
+    eq(ns.Slash.Run(command, d4)[1], wait, command .. " never claims a sample that live toasts blocked")
+end
 
 local matches, selected, query = {}, nil, nil
 local findDeps = { find = function(q) query = q; return matches end,

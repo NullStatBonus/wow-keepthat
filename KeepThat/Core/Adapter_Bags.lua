@@ -49,6 +49,11 @@ function A.HookMethod(target, method, fn)
     return (pcall(hook, target, method, fn))
 end
 
+-- Runs fn() each time the frame shows; true when hooked.
+function A.HookShow(frame, fn)
+    return (pcall(function() frame:HookScript("OnShow", fn) end))
+end
+
 local function call(obj, method, ...)
     local ok, f = pcall(function() return obj[method] end)
     if not ok or type(f) ~= "function" then return nil end

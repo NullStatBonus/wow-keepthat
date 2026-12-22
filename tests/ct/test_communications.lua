@@ -93,6 +93,21 @@ ct.test("live recording, cancellation, stale confirmation, rollover and reload",
     ctx.ns.Adapter.clearDialog.confirm:Click()
     ctx.eq(#KeepThatDB.global.log,0)
     ctx.eq(#ctx.ns.Log.failures,0)
+    -- Failures are kept while recording is off, so the log can be empty.
+    ctx.ns.Log.Failure("core","unrecorded")
+    ctx.eq(#KeepThatDB.global.log,0)
+    -- Another addon's confirmation must not leave ours pending.
+    local other=LibStub("LibThatThat-1.0").NewConfirmation(UIParent)
+    ctx.ok(other.Open({title="Other",summary="Other",label="Other",reason="Other",confirmTitle="Yes",cancelTitle="No",
+        confirm=function() end}))
+    local said=#ctx.said()
+    ctx.slash("/kt log clear")
+    ctx.ok((ctx.said()[said+1] or ""):find("Diagnostics were retained",1,true),"a busy dialog is reported")
+    other.Close()
+    ctx.slash("/kt log clear")
+    ctx.ok(ctx.ns.Adapter.clearDialog.frame:IsShown(),"clear works after the other dialog closes")
+    ctx.ns.Adapter.clearDialog.confirm:Click()
+    ctx.eq(#ctx.ns.Log.failures,0,"failures clear with an empty log")
     ctx.eq(#ctx.sent(),0)
 end)
 
@@ -129,18 +144,23 @@ ct.test("shared errors retain the existing plan failure marker exactly once",fun
     ctx.ok(not log.SupportReport():find("swap: test failure",1,true))
 end)
 
-ct.test("missing and throwing formatters cannot send an unformatted response",function(ctx)
+ct.test("missing and throwing formatters still answer locally in escaped plain text",function(ctx)
     local lib=LibStub("LibThatThat-1.0")
     local format=lib.FormatChatLine
     local n=#ctx.said()
     lib.FormatChatLine=nil
     ctx.slash("/kt status")
+    ctx.ok(#ctx.said()>n,"a missing formatter still answers")
+    ctx.ok(ctx.said()[n+1]:find("[KeepThat]",1,true))
     lib.FormatChatLine=function() error("unavailable") end
-    ctx.slash("/kt status")
-    ctx.eq(#ctx.said(),n)
+    n=#ctx.said()
+    ctx.ns.addon:Print("a|b")
+    ctx.ok((ctx.said()[n+1] or ""):find("a||b",1,true),"a throwing formatter still answers, pipes escaped")
     lib.FormatChatLine=format
+    n=#ctx.said()
     ctx.slash("/kt status")
     ctx.ok(ctx.said()[n+1]:find("[KeepThat]",1,true))
+    ctx.eq(#ctx.sent(),0)
 end)
 
 ct.test("a damaged embed with only an older formatter still explains missing settings locally",function(ctx)

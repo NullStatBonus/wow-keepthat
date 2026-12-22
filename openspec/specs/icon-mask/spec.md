@@ -60,3 +60,10 @@ If a bag addon cannot be integrated with, for example because it is a version wi
 #### Scenario: Unexpected bag addon version
 - **WHEN** EllesmereUI Bags is loaded but its item buttons are not where the integration expects them
 - **THEN** EllesmereUI Bags works normally without overlays, no Lua error is shown, and the debug report names the disabled integration
+
+### Requirement: Tint survives hiding
+A tinted icon SHALL show its tint again when its button or bag shows again, without waiting for the bag addon to update it.
+
+#### Scenario: Interface hidden and shown
+- **WHEN** an open bag has tinted items and the player hides and shows the interface
+- **THEN** the same items are tinted
