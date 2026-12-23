@@ -103,5 +103,7 @@ CheckThat runs the in-game test plan. Write plans with the `/ct-test-plan` skill
 
 - **During development, run FOCUSED tests only.** Use `make test-fast FOCUS=...` or the smallest relevant test command. Exercise affected player flows on both simulated clients. Do not run exhaustive suites on intermediate edits, saves, pushes or playtest installs.
 - `make ci` reproduces the routine automated checks. GitHub runs these on PRs and main. Keep manual full runs for independent reproduction.
-- **Only after implementation and focused checks are complete**, commit the finished candidate and run `make verify-release` locally before merge. This runs CI checks and the full suite, including `make integration`. Keep logs and the exact commit. A failure blocks merge.
-- Immediately before merge, require `make verify-status` on the clean PR head, green required GitHub checks and any required owner playtest approval. A different commit or dirty tree invalidates the result. Return to focused tests during fixes, then repeat full verification once work is complete. For coordinated changes verify each affected repository.
+- **Run the full suite once per piece of work.** Run `make test-full` when the code is complete and name the commit in the PR. The maintainer runs it on the `wsl` machine over ssh, not on the main computer. Fix a failure and rerun only the tests that failed.
+- **Do not repeat the full suite** after a merge from the base branch, a conflict fix, a review fix or a docs edit. Run focused tests for the files that changed. Repeat it only when the owner asks.
+- Before merge, require the green required GitHub checks, the owner's approval and any required owner playtest. Do not run `make verify-release` for a merge.
+- Run `make verify-release` only before a release tag. A failure blocks the tag.
