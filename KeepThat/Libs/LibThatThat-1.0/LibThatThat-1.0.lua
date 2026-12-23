@@ -4,8 +4,27 @@ if type(stub) ~= "table" or type(stub.minor) ~= "number" or not (stub.minor >= 2
     or type(stub.libs) ~= "table" or type(stub.minors) ~= "table" then
     return nil, "LibStub 2 required"
 end
-local lib = stub:NewLibrary("LibThatThat-1.0", 17)
+local lib = stub:NewLibrary("LibThatThat-1.0", 19)
 if not lib then return end
+
+-- Live state that every copy from minor 19 on shares. UI built by an older copy
+-- keeps reading these tables, so only add fields and never change their meaning.
+local function weak() return setmetatable({},{__mode="k"}) end
+lib.buttonStyles=lib.buttonStyles or weak() -- [frame]=button style its children inherit
+lib.popupColors=lib.popupColors or weak() -- [frame]=rgb for the popups its children open
+lib.formLayouts=lib.formLayouts or weak() -- [frame]=layout its forms inherit
+lib.focus=lib.focus or {} -- target=focused control, release=drops that focus
+lib.windows=lib.windows or {} -- open window frames, front last. clicks=frame that watches the mouse
+lib.layers=lib.layers or {} -- open popup frames, newest last. question=the one open decision
+lib.launchers=lib.launchers or {} -- [app]=published Game Settings entry
+lib.settingsClaims=lib.settingsClaims or weak() -- [getter]={source,active,lease}
+lib.profileRenderers=lib.profileRenderers or weak() -- [render]=true for a shared Profiles page
+lib.aceFaces=lib.aceFaces or weak() -- [button]=face lent to an Ace button
+lib.tooltipShift=lib.tooltipShift or {watched={}} -- watched[tip]={{redraw}}, down=last Shift state, events=frame
+-- The registry of a copy before minor 19, if one loaded first. It can vouch for its own claims.
+if lib.legacyRegistry==nil then lib.legacyRegistry=lib.NewSettingsRegistry or false end
+local roots,popupColors,formLayouts,focusState=lib.buttonStyles,lib.popupColors,lib.formLayouts,lib.focus
+local windows,layers=lib.windows,lib.layers
 
 local function invoke(fn, ...)
     local ok, result = pcall(fn, ...)
@@ -482,6 +501,7 @@ local function validCloseStyle(style)
 end
 
 local acquireCopyFrame, palettes, nativeCopy
+local gallery={}
 local function copyContent(kind,title,text,hint)
     if kind ~= "diagnostics" and kind ~= "export" and kind ~= "quick" then return nil,"kind" end
     if not validText(title) or not validText(hint)
@@ -498,12 +518,14 @@ function lib.NewCopyWindow(gui,options)
     local style=options and options.buttonStyle
     if style==nil then style="steel" end
     if not palettes[style] then return nil,"buttonStyle" end
+    if options and options.rgb~=nil and not gallery.rgb(options.rgb) then return nil,"rgb" end
     if options and options.native==true then
         if gui~=nil or (options.closed~=nil and type(options.closed)~="function") then return nil,"options" end
         if options.selectTitle~=nil and not validText(options.selectTitle) then return nil,"selectTitle" end
         if options.compactActions~=nil and type(options.compactActions)~="boolean" then return nil,"compactActions" end
-        return nativeCopy(style,options.closed,options.selectTitle,options.compactActions,closeStyle)
+        return nativeCopy(style,options.closed,options.selectTitle,options.compactActions,closeStyle,options.rgb)
     end
+    if options and options.rgb~=nil then return nil,"rgb" end
     if type(gui) ~= "table" or type(gui.Create) ~= "function" or type(gui.Release) ~= "function" then
         return nil, "AceGUI"
     end
@@ -636,7 +658,6 @@ palettes = {
     outline={edge={.76,.60,.33},top={.065,.055,.04},bottom={.065,.055,.04},ink={1,.92,.76}},
     gold={edge={.93,.8,.53},top={.92,.79,.51},bottom={.79,.60,.31},ink={.16,.1,.025}},
 }
-local roots=setmetatable({},{__mode="k"})
 function lib.SetButtonStyle(root,style)
     if type(root)~="table" or root==UIParent or type(root.GetParent)~="function" then return nil,"parent" end
     if style~=nil and not palettes[style] then return nil,"buttonStyle" end
@@ -693,16 +714,15 @@ local function ring(b,shown)
     if b.focusRing then for _,t in ipairs(b.focusRing) do t:SetShown(shown) end end
 end
 
-local releaseFocus,focusTarget
 local function clearFocus()
-    if releaseFocus then releaseFocus() end
+    if focusState.release then focusState.release() end
 end
 local function takeFocus(b,release)
     clearFocus()
-    releaseFocus,focusTarget=release,b
+    focusState.release,focusState.target=release,b
     if not b.focusRing then
         local function lost()
-            if focusTarget==b then clearFocus() end
+            if focusState.target==b then clearFocus() end
         end
         b:HookScript("OnHide",lost)
         b:HookScript("OnDisable",lost)
@@ -715,7 +735,7 @@ local function takeFocus(b,release)
     ring(b,true)
 end
 local function dropFocus(b,release)
-    if releaseFocus==release then releaseFocus,focusTarget=nil,nil end
+    if focusState.release==release then focusState.release,focusState.target=nil,nil end
     b:UnregisterEvent("PLAYER_REGEN_DISABLED")
     ring(b,false)
 end
@@ -1118,7 +1138,24 @@ function lib.VersionReport(pins)
     return table.concat(lines, "\n")
 end
 
-local gallery={formRoots=setmetatable({},{__mode="k"})}
+-- Popups follow the nearest owner that names a color. Everything else keeps its default.
+gallery.rgb=rgb
+function gallery.colors(o)
+    if o.rgb~=nil and not rgb(o.rgb) then return "rgb" end
+    if o.popupRgb~=nil and not rgb(o.popupRgb) then return "popupRgb" end
+end
+function gallery.popup(parent,options)
+    if options~=nil and type(options)~="table" then return nil,"options" end
+    if options and options.rgb~=nil then
+        if not rgb(options.rgb) then return nil,"rgb" end
+        return options.rgb
+    end
+    local owner=parent
+    while owner do
+        if popupColors[owner] then return popupColors[owner] end
+        owner=owner.GetParent and owner:GetParent()
+    end
+end
 
 function gallery.validLayout(o)
     return o==nil or type(o)=="table"
@@ -1129,7 +1166,7 @@ end
 
 function gallery.layoutFor(parent)
     while parent and parent~=UIParent do
-        local layout=gallery.formRoots[parent]
+        local layout=formLayouts[parent]
         if layout then return layout end
         parent=parent.GetParent and parent:GetParent()
     end
@@ -1628,6 +1665,7 @@ function lib.NewCompanionWindow(host, options)
         return nil, "scrollStep"
     end
     if options.background ~= nil and not level(options.background) then return nil, "background" end
+    if options.rgb~=nil and not rgb(options.rgb) then return nil,"rgb" end
     if settings ~= nil and (type(settings) ~= "table" or not validText(settings.title)
         or type(settings.run) ~= "function") then return nil, "settings" end
     if onClose ~= nil and type(onClose) ~= "function" then return nil, "onClose" end
@@ -1660,7 +1698,8 @@ function lib.NewCompanionWindow(host, options)
     f:SetFrameStrata("HIGH")
     f:EnableMouse(true)
     local view = {frame=f, width=width, height=height}
-    local bg = color(f, .06, .08, .11, 1)
+    local tint=options.rgb or {.06,.08,.11}
+    local bg = color(f, tint[1], tint[2], tint[3], 1)
     local edge = stripe(f)
     function view.SetBackground(alpha)
         return lib.ApplySurface({fill=bg, accent=edge}, alpha, 1, 1)
@@ -2066,14 +2105,14 @@ function lib.NewFeaturePage(entries, pins, strings)
     end
 end
 
--- Separate the registrations from a previously loaded minor 5 pane.
--- Older live panes keep their registered layout until released.
-local paneType = "LibThatThatSettingsPaneV4"
-local rows = "LibThatThatRowsV4"
+-- Ace pools widgets by type and keeps the first factory. Panes from before
+-- minor 19 use private state, so never reuse their registrations.
+local paneType = "LibThatThatSettingsPaneV5"
+local rows = "LibThatThatRowsV5"
 
 -- Ace still owns the click, validation and confirmation. Lease only the
 -- appearance of execute buttons while their enclosing LTT pane is active.
-local aceFaces=setmetatable({},{__mode="k"})
+local aceFaces=lib.aceFaces
 local function dressCommands(pane,group,style)
     for _,widget in ipairs(group.children or {}) do
         if widget.type=="Button" and widget.text and not pane.buttons[widget] then
@@ -2382,7 +2421,6 @@ end
 
 -- Native top-level compositing keeps each window's paint together. Separate
 -- the input levels too, including drawers and their nested controls.
-local windows,windowClicks={}
 local function windowOwner(hit)
     while hit and hit~=UIParent and not hit:IsForbidden() do
         for _,w in ipairs(windows) do
@@ -2396,7 +2434,7 @@ local function forgetWindow(f)
     for i,w in ipairs(windows) do
         if w==f then table.remove(windows,i); break end
     end
-    if #windows<2 and windowClicks then windowClicks:UnregisterEvent("GLOBAL_MOUSE_DOWN") end
+    if #windows<2 and windows.clicks then windows.clicks:UnregisterEvent("GLOBAL_MOUSE_DOWN") end
 end
 
 local function raiseWindow(f)
@@ -2410,15 +2448,15 @@ local function raiseWindow(f)
     for i,w in ipairs(windows) do w:SetFrameLevel(1+(i-1)*32) end
     f:Raise()
     if #windows==2 then
-        if not windowClicks then
-            windowClicks=CreateFrame("Frame")
-            windowClicks:SetScript("OnEvent",function()
+        if not windows.clicks then
+            windows.clicks=CreateFrame("Frame")
+            windows.clicks:SetScript("OnEvent",function()
                 -- A click on an exposed control need not reach its root.
                 local owner=windowOwner(GetMouseFoci()[1])
                 if owner then raiseWindow(owner) end
             end)
         end
-        windowClicks:RegisterEvent("GLOBAL_MOUSE_DOWN")
+        windows.clicks:RegisterEvent("GLOBAL_MOUSE_DOWN")
     end
 end
 
@@ -2445,6 +2483,7 @@ local function windowFrame(host,view,minimum)
     assert(f,surface)
     view.frame,view.surface = f,surface
     roots[f]=host.buttonStyle
+    popupColors[f]=host.popupRgb
     windowRoot(f)
     f:SetResizable(true)
     f:SetResizeBounds(340,minimum)
@@ -2460,7 +2499,7 @@ local function windowFrame(host,view,minimum)
 end
 
 -- Reserved routes never delegate to a registered group or a legacy opener.
-local profiles={renderers=setmetatable({},{__mode="k"})}
+local profiles={renderers=lib.profileRenderers}
 local function profileRoute(id,path)
     if type(id)=="string" and id:lower()=="profiles" then return true end
     for _,key in ipairs(path or {}) do
@@ -2505,7 +2544,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
     if gui then registerPane(gui) end
     local recover=host.recovery or (not gui and {})
     local f,surface=windowFrame(host,view)
-    gallery.formRoots[f]=view.formLayout
+    formLayouts[f]=view.formLayout
     local icon = f:CreateTexture(nil,"ARTWORK")
     icon:SetTexture(host.icon or "Interface\\Buttons\\UI-GroupLoot-Coin-Up")
     place(icon,f,14,12,32,32)
@@ -2601,6 +2640,7 @@ local function buildWindow(host, gui, registry, dialog, view, navigation, firstA
         if picker then picker.Clear() end
     end
     f:SetScript("OnHide",function()
+        if f:IsVisible() then return end -- a late event from building the frame, after it opened
         if f:IsShown() then f:Hide() end -- parent disappeared while the root was shown
         forgetWindow(f)
         cleanup()
@@ -2995,6 +3035,8 @@ function lib.NewSettingsWindow(host)
     if type(host)=="table" and host.buttonStyle~=nil and not palettes[host.buttonStyle] then return nil,"buttonStyle" end
     if type(host)~="table" or not validText(host.app) or not validText(host.title)
         or not entriesValid(host.pages) then return nil,"settings" end
+    local tint=gallery.colors(host)
+    if tint then return nil,tint end
     if host.pageOrder~=nil and host.pageOrder~="given" then return nil,"pageOrder" end
     if host.personalProfiles~=nil and type(host.personalProfiles)~="boolean" then return nil,"personalProfiles" end
     if not gallery.validLayout(host.formLayout) then return nil,"formLayout" end
@@ -3064,7 +3106,7 @@ end
 do
     -- Blizzard keeps published categories for the session. Keep one native
     -- canvas per key, dropping the window and router when the host releases.
-    local launchers={}
+    local launchers=lib.launchers
     local function publish(s,api)
         local root
         for _,item in ipairs(s.rows) do
@@ -3182,7 +3224,7 @@ end
 do
     -- Ace has no public unregister. Reattach only to the exact getter and source
     -- we previously registered. Never replace another addon's registration.
-    local claims=setmetatable({},{__mode="k"})
+    local claims=lib.settingsClaims
     local event="ConfigTableChange"
     local ui="LibThatThat-1.0"
     local inherited={"get","set","func","confirm","hidden","disabled","validate"}
@@ -3251,6 +3293,12 @@ do
         return d
     end
 
+    -- Before minor 19, claims lived in the copy that made them, and only that copy
+    -- can vouch for a released owner. Keep its lease so two copies never share an app.
+    local function inherit(app,source)
+        local owner=lib.legacyRegistry and lib.legacyRegistry()
+        return owner and owner.Register(app,source) and {source=source,lease=owner} or nil
+    end
     function lib.NewSettingsRegistry()
         local ace=stub:GetLibrary("AceConfigRegistry-3.0",true)
         for _,method in ipairs({"GetOptionsTable","RegisterOptionsTable","NotifyChange","RegisterCallback","UnregisterCallback"}) do
@@ -3289,6 +3337,10 @@ do
             local getter=ace:GetOptionsTable(app)
             local claim=claims[getter]
             if getter then
+                if not claim then
+                    claim=inherit(app,source)
+                    claims[getter]=claim
+                end
                 if not claim or not rawequal(claim.source,source) then return nil,"conflict" end
                 if claim.active then
                     if apps[app] and apps[app].getter==getter then return true end
@@ -3499,6 +3551,14 @@ local function rowOpacity(b,background,text,icon,edge)
     b.icon:SetAlpha(icon)
 end
 
+local function enterRow(self)
+    if self.manualHover then
+        self.hovered=true
+        self.manualHover:SetShown(not self.reason)
+    end
+    showRowTip(self)
+end
+
 local function collectionRow(parent,command,bareIcon)
     local b=action(parent,"",function(self)
         if self.run and not self.reason then self.run() end
@@ -3507,13 +3567,7 @@ local function collectionRow(parent,command,bareIcon)
     b.info=label(b,"GameFontHighlightSmall","",0,0,100)
     b.info:SetTextColor(.8,.77,.7)
     b.swatches={}
-    b:SetScript("OnEnter",function(self)
-        if self.manualHover then
-            self.hovered=true
-            self.manualHover:SetShown(not self.reason)
-        end
-        showRowTip(self)
-    end)
+    b:SetScript("OnEnter",enterRow)
     local function leave(self)
         if self.manualHover then self.hovered=nil;self.manualHover:Hide() end
         if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
@@ -3660,7 +3714,7 @@ local function validMode(mode)
 end
 
 function gallery.covered(f)
-    return gallery.question and gallery.question:IsVisible() and not activeLayer(f)
+    return layers.question and layers.question:IsVisible() and not activeLayer(f)
 end
 function gallery.edit(box)
     box.lttEditor=true
@@ -3713,6 +3767,8 @@ function lib.NewCollectionBrowser(parent,source)
     if not validCloseStyle(source.closeStyle) then return nil,"closeStyle" end
     if source.searchDelay~=nil and not atLeast(source.searchDelay,0) then return nil,"searchDelay" end
     if source.tabStyle~=nil and source.tabStyle~="underline" then return nil,"tabStyle" end
+    if source.rgb~=nil and not rgb(source.rgb) then return nil,"rgb" end
+    if source.background~=nil and not level(source.background) then return nil,"background" end
     local categories=source.categories or {}
     if type(categories)~="table" then return nil,"categories" end
     for _,cat in ipairs(categories) do
@@ -4381,18 +4437,17 @@ local function disabled(options)
 end
 
 -- Only the front layer and its children may accept keyboard commands.
-local popups={}
 local function popLayer(f)
-    for i=#popups,1,-1 do
-        if popups[i]==f then table.remove(popups,i); return end
+    for i=#layers,1,-1 do
+        if layers[i]==f then table.remove(layers,i); return end
     end
 end
 local function pushLayer(f)
     if f:GetFrameStrata()=="FULLSCREEN_DIALOG"
         or (not f.split and windowOwner(f)==windows[#windows] and activeLayer(f)) then clearFocus() end
     popLayer(f)
-    popups[#popups+1]=f
-    if f==gallery.question then
+    layers[#layers+1]=f
+    if f==layers.question then
         local edit=_G.GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
         if edit and not edit:IsForbidden() and (edit.lttEditor or windowOwner(edit)) then edit:ClearFocus() end
     end
@@ -4402,15 +4457,15 @@ function gallery.pushDecision(f)
     local ok=pcall(pushLayer,f)
     if ok and f:GetParent():IsVisible() then return true end
     popLayer(f)
-    gallery.question=nil
+    layers.question=nil
     return nil,ok and "hidden" or "failed"
 end
 activeLayer=function(f,escape)
     local layer
     local front=windows[#windows]
     local owner=windowOwner(f)
-    for i=#popups,1,-1 do
-        local popup=popups[i]
+    for i=#layers,1,-1 do
+        local popup=layers[i]
         local root=windowOwner(popup)
         if popup:IsVisible() then
             -- Fullscreen questions and menus outrank ordinary drawers even
@@ -4442,11 +4497,15 @@ function gallery.value(value,id)
     return value
 end
 
-function lib.NewActionMenu(parent)
+function lib.NewActionMenu(parent,options)
     if not parent then return nil,"parent" end
+    local tint,why=gallery.popup(parent,options)
+    if why then return nil,why end
     -- Keep popups outside nested scroll clips. Dismiss with the owning control.
-    local f,surface=lib.NewPanel(UIParent)
-    if parent~=UIParent then parent:HookScript("OnHide",function() f:Hide() end) end
+    local f,surface=lib.NewPanel(UIParent,tint)
+    if parent~=UIParent then
+        parent:HookScript("OnHide",function() if not parent:IsVisible() then f:Hide() end end)
+    end
     f:SetFrameStrata("FULLSCREEN_DIALOG")
     f:Hide()
     f:EnableMouse(true)
@@ -4471,6 +4530,7 @@ function lib.NewActionMenu(parent)
         if GameTooltip:IsOwned(b) then GameTooltip:Hide() end
     end
     f:SetScript("OnHide",function()
+        if f:IsVisible() then return end -- a late event from building the frame, after it opened
         popLayer(f)
         clearItem()
         items,choose,current,resume=nil,nil,nil,nil
@@ -4609,9 +4669,9 @@ end
 function lib.PickColor(original,accept,preview)
     local p=_G.ColorPickerFrame
     if not rgb(original) or type(accept)~="function" or not p or not p.GetColorRGB
-        or not (p.SetupColorPickerAndShow or p.SetColorRGB) then return false,"picker" end
+        or not (p.SetupColorPickerAndShow or p.SetColorRGB) then return nil,"picker" end
     if lib.cancelColor then lib.cancelColor() end
-    if p:IsShown() then return false,"busy" end
+    if p:IsShown() then return nil,"busy" end
     local before={original[1],original[2],original[3]}
     local focus=_G.GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
     if focus then focus:ClearFocus() end
@@ -4657,7 +4717,7 @@ function lib.PickColor(original,accept,preview)
         end
         ready=true
     end)
-    if not ok then cancel(); return false,why end
+    if not ok then cancel(); return nil,why end
     return true,cancel
 end
 
@@ -4717,8 +4777,10 @@ local function field(parent,o,inline)
     end
     if kind=="color" and o.pick~=true and type(o.pick)~="function" then return nil,"picker" end
     if o.buttonStyle~=nil and not palettes[o.buttonStyle] then return nil,"buttonStyle" end
+    if o.popupRgb~=nil and not rgb(o.popupRgb) then return nil,"popupRgb" end
     local f=CreateFrame("Frame",nil,parent)
     roots[f]=o.buttonStyle
+    popupColors[f]=o.popupRgb
     local view={frame=f,inputs={}}
     local controls=CreateFrame("Frame",nil,f)
     local title=label(f,"GameFontHighlight",o.title,0,6,100)
@@ -5351,6 +5413,7 @@ local function copyContainer(gui,copyType,closeStyle)
         hint:SetText("")
     end
     f:SetScript("OnHide",function()
+        if f:IsVisible() then return end -- a late event from building the frame, after it opened
         forgetWindow(f)
         f:StopMovingOrSizing()
         widget:Fire("OnClose")
@@ -5363,9 +5426,10 @@ acquireCopyFrame=function(gui,closeStyle)
     -- Retain the original Create/Release contract for non-registering adapters.
     if not gui.RegisterWidgetType then return gui:Create("Frame") end
     -- Ace pools frames by type. Never reuse a different author's close template.
-    local copyType=closeStyle=="blizzard" and "LTT14CopyBlizzard" or "LTT14Copy"
-    if (gui:GetWidgetVersion(copyType) or 0)<3 then
-        gui:RegisterWidgetType(copyType,function() return copyContainer(gui,copyType,closeStyle) end,3)
+    -- Copies before minor 19 pooled LTT14Copy frames that use private state.
+    local copyType=closeStyle=="blizzard" and "LTT19CopyBlizzard" or "LTT19Copy"
+    if not gui:GetWidgetVersion(copyType) then
+        gui:RegisterWidgetType(copyType,function() return copyContainer(gui,copyType,closeStyle) end,1)
     end
     return gui:Create(copyType)
 end
@@ -5565,6 +5629,8 @@ function lib.NewWindow(host)
     if type(host)=="table" and not validCloseStyle(host.closeStyle) then return nil,"closeStyle" end
     if type(host)=="table" and host.buttonStyle~=nil and not palettes[host.buttonStyle] then return nil,"buttonStyle" end
     if type(host)~="table" or not validText(host.title) or type(host.render)~="function" then return nil,"window" end
+    local tint=gallery.colors(host)
+    if tint then return nil,tint end
     if host.actions and type(host.actions)~="table" then return nil,"actions" end
     if host.compactActions~=nil and type(host.compactActions)~="boolean" then return nil,"compactActions" end
     local primary
@@ -5736,10 +5802,11 @@ function lib.NewWindow(host)
     end
     f:SetScript("OnSizeChanged",function() if f:IsShown() then view.Refresh() end end)
     f:SetScript("OnHide",function()
+        if f:IsVisible() then return end -- a late event from building the frame, after it opened
         if f:IsShown() then f:Hide() end -- do not resurrect a cleared window after Alt-Z
         if decision then
             popLayer(f)
-            if gallery.question==f then gallery.question=nil end
+            if layers.question==f then layers.question=nil end
         end
         view.BlurAction()
         local foreground=windows[#windows]==f
@@ -5758,9 +5825,9 @@ function lib.NewWindow(host)
     local opening=0
     function view.Open(restoreFocus)
         if decision then
-            if gallery.question then return nil,"busy" end
+            if layers.question then return nil,"busy" end
             if not f:GetParent():IsVisible() then return nil,"hidden" end
-            gallery.question=f
+            layers.question=f
         end
         if not f:IsShown() then focus=restoreFocus end
         opening=opening+1
@@ -5777,7 +5844,7 @@ function lib.NewWindow(host)
             gallery.bindClick(b,run)
         end
         if decision then
-            if not view.Refresh() then gallery.question=nil; return nil,"failed" end
+            if not view.Refresh() then layers.question=nil; return nil,"failed" end
             local shown,why=gallery.pushDecision(f)
             if not shown then return nil,why end
         else view.Refresh() end
@@ -5790,8 +5857,8 @@ end
 
 -- A snapshot leases one reusable LTT window per host. Closing removes the
 -- text from both the editor and its measurement region before notifying.
-nativeCopy=function(style,closed,selectTitle,compactActions,closeStyle)
-    local controller,host={}, {buttonStyle=style,compactActions=compactActions,closeStyle=closeStyle}
+nativeCopy=function(style,closed,selectTitle,compactActions,closeStyle,tint)
+    local controller,host={}, {buttonStyle=style,compactActions=compactActions,closeStyle=closeStyle,rgb=tint}
     local window,field,content,hint,width,busy,active,failed
     local function read() return content or "" end
     function controller.IsOpen() return active~=nil end
@@ -5810,7 +5877,7 @@ nativeCopy=function(style,closed,selectTitle,compactActions,closeStyle)
     function host.status() return hint or "" end
     function host.render(body,w,_,available)
         if not field then
-            field=assert(lib.NewMultiline(body,{mode="history",get=read}))
+            field=assert(lib.NewMultiline(body,{mode="history",get=read,rgb=tint}))
             field.frame:SetPoint("TOPLEFT")
         end
         width=w
@@ -5855,7 +5922,7 @@ nativeCopy=function(style,closed,selectTitle,compactActions,closeStyle)
         assert(field.SelectAll())
     end
     function controller.Show(k,title,text,help)
-        if busy or gallery.question then return nil,"busy" end
+        if busy or layers.question then return nil,"busy" end
         local ok,why=copyContent(k,title,text,help)
         if not ok then return nil,why end
         ok,why=controller.Close()
@@ -5873,9 +5940,11 @@ nativeCopy=function(style,closed,selectTitle,compactActions,closeStyle)
     return controller
 end
 
-function lib.NewConfirmation(parent)
+function lib.NewConfirmation(parent,options)
     if not parent then return nil,"parent" end
-    local f=lib.NewPanel(parent)
+    local tint,why=gallery.popup(parent,options)
+    if why then return nil,why end
+    local f=lib.NewPanel(parent,tint)
     f:Hide()
     f:SetFrameStrata("FULLSCREEN_DIALOG")
     f:SetToplevel(true)
@@ -5895,13 +5964,14 @@ function lib.NewConfirmation(parent)
     local pending,pressed
     view.confirm:SetScript("OnMouseDown",function()pressed=pending and pending.id end)
     function view.Close() f:Hide() end
-    parent:HookScript("OnHide",view.Close)
+    parent:HookScript("OnHide",function() if not parent:IsVisible() then view.Close() end end)
     f:RegisterEvent("DISPLAY_SIZE_CHANGED")
     f:RegisterEvent("UI_SCALE_CHANGED")
     f:SetScript("OnEvent",function(_,event)
         if pending and (event=="DISPLAY_SIZE_CHANGED" or event=="UI_SCALE_CHANGED") then view.Refresh() end
     end)
     f:SetScript("OnHide",function()
+        if f:IsVisible() then return end -- a late event from building the frame, after it opened
         popLayer(f)
         ring(view.cancel,false)
         view.cancel:SetScript("OnClick",nil)
@@ -5910,7 +5980,7 @@ function lib.NewConfirmation(parent)
         pending=nil
         f:Hide()
         if ticket then
-            gallery.question=nil
+            layers.question=nil
             if ticket.opened and ticket.cancel then ticket.cancel() end
         end
     end)
@@ -5919,7 +5989,9 @@ function lib.NewConfirmation(parent)
         if r.reasonFirst~=nil and type(r.reasonFirst)~="boolean" then return "reasonFirst" end
         for _,field in ipairs({"title","summary","label","reason","confirmTitle","total","cancelTitle"}) do
             local value=r[field]
-            if not ((field=="total" or field=="cancelTitle" or (field=="summary" and r.reasonFirst)) and value==nil)
+            local optional=field=="total" or field=="cancelTitle" or (field=="summary" and r.reasonFirst)
+                or (field=="reason" and r.summary~=nil)
+            if not (optional and value==nil)
                 and not validText(value) then return field end
             if ticket and ticket[field]~=value then ticket.id={};ticket[field]=value end
         end
@@ -5957,22 +6029,25 @@ function lib.NewConfirmation(parent)
             title:SetWidth(width)
             title:SetText(r.title)
             local y=title:GetStringHeight()+12
+            local text=why or r.reason
+            status.frame:SetShown(text~=nil)
             local function message()
                 status.frame:ClearAllPoints()
                 status.frame:SetPoint("TOPLEFT",0,-y)
-                y=y+status.Render(width,ready==true and "warning" or "error",r.label,why or r.reason)
+                y=y+status.Render(width,ready==true and "warning" or "error",r.label,text)
             end
-            if r.reasonFirst then message() end
+            local lead=r.reasonFirst and text
+            if lead then message() end
             detail:SetShown(r.summary~=nil)
             if r.summary then
-                if r.reasonFirst then y=y+12 end
+                if lead then y=y+12 end
                 detail:ClearAllPoints()
                 detail:SetPoint("TOPLEFT",0,-y)
                 detail:SetWidth(width)
                 detail:SetText(r.summary)
                 y=y+detail:GetStringHeight()
             end
-            if not r.reasonFirst then y=y+12; message() end
+            if text and not lead then y=y+12; message() end
             return y
         end
         local extent=measure(w)
@@ -6005,7 +6080,7 @@ function lib.NewConfirmation(parent)
         return ready
     end
     function view.Open(r)
-        if gallery.question then return nil,"busy" end
+        if layers.question then return nil,"busy" end
         if not parent:IsVisible() then return nil,"hidden" end
         if type(r)~="table" or type(r.confirm)~="function"
             or (r.cancel~=nil and type(r.cancel)~="function")
@@ -6014,7 +6089,7 @@ function lib.NewConfirmation(parent)
         if invalid then return nil,invalid end
         -- A new opening always has a new identity, even when the host reuses r.
         local ticket={id={},request=r,check=r.canConfirm,confirm=r.confirm,cancel=r.cancel}
-        gallery.question=f
+        layers.question=f
         local shown,reason=gallery.pushDecision(f)
         if not shown then return nil,reason end
         pending=ticket
@@ -6033,7 +6108,7 @@ function lib.NewConfirmation(parent)
             f:Hide()
             -- Do not promote a second approval underneath the same click.
             local ok,err=pcall(ticket.confirm)
-            gallery.question=nil
+            layers.question=nil
             if not ok then error(err,0) end
         end)
         scroll:SetVerticalScroll(0)
@@ -7054,6 +7129,7 @@ local function selectionControl(parent,o)
     local bareIcon=quiet or tabs or (kind=="icon" and not o.outline)
     local f=CreateFrame("Frame",nil,parent)
     roots[f]=o.buttonStyle
+    popupColors[f]=o.popupRgb
     local v={frame=f,buttons={}}
     local width,scope,focused,caption,buttonHeight,blocked
     if kind=="button" then
@@ -7292,6 +7368,7 @@ end
 function lib.NewControl(parent,o)
     if not parent or type(o)~="table" then return nil,"control" end
     if o.buttonStyle~=nil and not palettes[o.buttonStyle] then return nil,"buttonStyle" end
+    if o.popupRgb~=nil and not rgb(o.popupRgb) then return nil,"popupRgb" end
     local fields={text=true,number=true,money=true,check=true,range=true,color=true,stepper=true,search=true}
     local build=fields[o.kind] and entryControl or selectionControl
     local v,why=build(parent,o)
@@ -7729,8 +7806,8 @@ local function rowPool(v,body,o,draw,gap)
         b.tip=row.tip
         draw(b,row,width,height)
         if o.bind then o.bind(b,row,width,height) end
-        if ((hovered and b:IsMouseOver()) or (o.navigation and focusTarget==b))
-            and not b.unreadable and b:GetScript("OnEnter")==showRowTip then showRowTip(b) end
+        if ((hovered and b:IsMouseOver()) or (o.navigation and focusState.target==b))
+            and not b.unreadable and b:GetScript("OnEnter")==enterRow then showRowTip(b) end
     end
     local function show(i,row,y,width,height,index)
         local b=v.buttons[i]
@@ -7932,7 +8009,7 @@ function lib.NewList(parent,o)
         b.unreadable=ink==0
         b:EnableMouse(not b.unreadable)
         if b.unreadable then
-            if focusTarget==b then clearFocus() end
+            if focusState.target==b then clearFocus() end
             if GameTooltip:IsOwned(b) then GameTooltip:Hide() end
         end
     end
@@ -8114,7 +8191,8 @@ function lib.NewDrawer(parent,o)
     if (o.sideWidth~=nil and not atLeast(o.sideWidth,200))
         or (o.minListWidth~=nil and not atLeast(o.minListWidth,100))
         or (o.minHeight~=nil and not atLeast(o.minHeight,100)) then return nil,"size" end
-    local f=lib.NewPanel(parent)
+    if o.rgb~=nil and not rgb(o.rgb) then return nil,"rgb" end
+    local f=lib.NewPanel(parent,o.rgb)
     f:Hide()
     if o.sideWidth then f:SetPoint("TOPRIGHT") else f:SetAllPoints(parent) end
     f:SetFrameLevel(parent:GetFrameLevel()+20)
@@ -8141,7 +8219,7 @@ function lib.NewDrawer(parent,o)
             if beside then w=o.sideWidth
             elseif f.split then
                 -- A resize behind another addon must never clear its focus.
-                local target=focusTarget
+                local target=focusState.target
                 while target and target~=f do
                     if target==parent then clearFocus(); break end
                     target=target:GetParent()
@@ -8291,6 +8369,9 @@ function lib.NewForm(parent,items,changed,options)
     end
     f:SetScript("OnHide",view.Release)
     local width,busy
+    local function reject(i,item,why)
+        error(("NewForm row %d (%s): %s"):format(i,tostring(item.title or item.fieldKey or "untitled"),tostring(why)),0)
+    end
     local function reflow()
         if not busy and width then
             local h=view.Refresh()
@@ -8343,13 +8424,17 @@ function lib.NewForm(parent,items,changed,options)
                 return gallery.commands(group,row.buttons,w,0,flow)
             end
         elseif item.create then
-            row=item.create(f,reflow,function(step) advance(i,step) end)
+            local ok
+            ok,row=pcall(item.create,f,reflow,function(step) advance(i,step) end)
+            if not ok then reject(i,item,row) end
         else
             local opts={}
             for k,v in pairs(item) do opts[k]=v end
             opts.nextField=function(step) advance(i,step) end
             opts.reflow=function() if item.reflow then item.reflow() end; reflow() end
-            row=assert(lib.NewFieldRow(f,opts))
+            local ok,why
+            ok,row,why=pcall(lib.NewFieldRow,f,opts)
+            if not ok or not row then reject(i,item,ok and why or row) end
             row.measure=function(w)
                 if item.bind then
                     if row.menu and item.choices~=opts.choices then row.menu.Close() end
@@ -8842,12 +8927,12 @@ lib.ItemTooltips=lib.ItemTooltips or lib.NewTooltipSections()
 
 -- Extend the live registry in place, including providers and hooks from minor 10.
 do
-    local watched={}
-    local events,shift
+    local state=lib.tooltipShift
+    local watched=state.watched
     local function refresh(tip,requests)
         local hook=lib.tooltipHooks[tip]
         -- A native redraw of the main tooltip can already have rebuilt its comparisons.
-        if not hook or not hook.item or requests.busy or hook.shift==shift then return end
+        if not hook or not hook.item or requests.busy or hook.shift==state.down then return end
         if tip.IsForbidden and tip:IsForbidden() then return end
         if not tip:IsShown() or (tip.IsVisible and not tip:IsVisible()) then return end
         local item=hook.item
@@ -8857,8 +8942,11 @@ do
                 return tip:RefreshData()
             end
             if tip.UpdateTooltip then return tip:UpdateTooltip() end
-            for _,request in ipairs(requests) do
-                if request.redraw and request.redraw(tip,item,shift)~=false then return end
+            -- A redraw can detach itself or others. Ask each one that is still attached.
+            for _,request in ipairs({unpack(requests)}) do
+                local attached
+                for _,entry in ipairs(requests) do attached=attached or entry==request end
+                if attached and request.redraw and request.redraw(tip,item,state.down)~=false then return end
             end
         end
         -- Native clears invalidate hook.item before the next item post-call.
@@ -8870,8 +8958,8 @@ do
     local function modifier(_,_,key)
         if key~="LSHIFT" and key~="RSHIFT" then return end
         local down=not not IsShiftKeyDown()
-        if down==shift then return end
-        shift=down
+        if down==state.down then return end
+        state.down=down
         local primary=_G.GameTooltip
         if watched[primary] then pcall(refresh,primary,watched[primary]) end
         for tip,requests in pairs(watched) do
@@ -8883,13 +8971,13 @@ do
         if not tip or not tip.IsShown then return nil,"tooltip" end
         local detach,why=lib.ItemTooltips.Attach(tip)
         if not detach then return nil,why end
-        if not events then
-            events=CreateFrame("Frame")
-            events:SetScript("OnEvent",modifier)
+        if not state.events then
+            state.events=CreateFrame("Frame")
+            state.events:SetScript("OnEvent",modifier)
         end
         if not next(watched) then
-            shift=not not IsShiftKeyDown()
-            events:RegisterEvent("MODIFIER_STATE_CHANGED")
+            state.down=not not IsShiftKeyDown()
+            state.events:RegisterEvent("MODIFIER_STATE_CHANGED")
         end
         local requests=watched[tip] or {}
         watched[tip]=requests
@@ -8903,7 +8991,7 @@ do
                 if entry==token then table.remove(requests,i); break end
             end
             if #requests==0 then watched[tip]=nil end
-            if not next(watched) then events:UnregisterEvent("MODIFIER_STATE_CHANGED") end
+            if not next(watched) then state.events:UnregisterEvent("MODIFIER_STATE_CHANGED") end
         end
     end
 end
@@ -8920,11 +9008,12 @@ do
         for _,key in ipairs({"nextField","escape","cancel","disabled","textAlpha"}) do
             if o[key]~=nil and type(o[key])~="function" then return nil,key end
         end
+        if o.rgb~=nil and not rgb(o.rgb) then return nil,"rgb" end
         local height=o.height or (paste and 112)
         if height and not atLeast(height,48) then return nil,"height" end
         local initialHeight,available=height
         local f=CreateFrame("Frame",nil,parent)
-        local panel,surface=lib.NewPanel(f)
+        local panel,surface=lib.NewPanel(f,o.rgb)
         panel:SetPoint("TOPLEFT")
         local scroll,body
         if height then scroll,body=viewport(panel) end
@@ -9660,11 +9749,15 @@ do
                 and (not item.target or target~=nil and rawequal(item.target(),target))
         end
         local function ready()
-            if not current() then return false end
-            local ok,value=entry.Read("hidden")
-            if not ok or value then return false end
-            ok,value=entry.Read("disabled")
-            return ok and not value and current()
+            local stale=strings.stale or "Selection changed. Try again."
+            if not current() then return false,stale end
+            for _,key in ipairs({"hidden","disabled"}) do
+                local ok,value=entry.Read(key)
+                if not ok then return false,stale end
+                if value then return false,item.reason or strings.disabled or "This action is no longer available." end
+            end
+            if not current() then return false,stale end
+            return true
         end
         local function run()
             if ready() then
@@ -9687,9 +9780,10 @@ do
         if not validText(question) then return state.fail("confirmText") end
         if not ready() then return state.fail("stale") end
         local form=state.form
-        form.prompt=form.prompt or assert(lib.NewConfirmation(form.frame))
+        -- The form scrolls and would clip the question. The window does not.
+        form.prompt=form.prompt or assert(lib.NewConfirmation(state.window.frame))
         return form.prompt.Open({title=item.title,summary=question,confirmTitle=item.confirmTitle or item.title,
-            label=strings.unavailable or "Unavailable",reason=strings.stale or "Selection changed. Try again.",
+            label=strings.unavailable or "Unavailable",
             canConfirm=ready,confirm=run})
     end
 
@@ -9839,6 +9933,7 @@ do
                 end
                 pages[body]=state
             end
+            state.window=window
             window.OnLeave(state.leave)
             local owner=host.scope and host.scope()
             for _,item in ipairs(state.items) do

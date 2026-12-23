@@ -18,7 +18,7 @@ KeepThat SHALL show profile scope, help and selected choices in the settings tre
 - **THEN** the tree identifies category colors and the tooltip shows the reason before expanded details
 
 ### Requirement: Shared helpers and diagnostics
-KeepThat SHALL bundle verified LibThatThat minor 17, show current library versions on About and in reports and keep AceDB storage and use the shared Profiles page exclusively. Shared settings SHALL avoid repeating the page title in compact mode. The copy area SHALL fill available space and scroll longer reports.
+KeepThat SHALL bundle verified LibThatThat minor 19 and show current library versions on About and in reports. KeepThat SHALL keep AceDB storage and use the shared Profiles page exclusively. Shared settings SHALL avoid repeating the page title in compact mode. The copy area SHALL fill available space and scroll longer reports.
 
 #### Scenario: Provider changes
 - **WHEN** another provider upgrades the active minor

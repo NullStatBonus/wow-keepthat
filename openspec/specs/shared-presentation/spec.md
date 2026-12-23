@@ -61,3 +61,10 @@ KeepThat SHALL use the shared Close button for addon windows, explain Settings s
 - **WHEN** a player opens Advanced and inspects Debug
 - **THEN** the recording toggle precedes report and clear actions
 - **AND** closing Settings leaves the selected profile intact
+
+### Requirement: Popups match the settings window
+Menus and confirmations inside settings SHALL use a pure black background. The Clear log confirmation and the copy window SHALL also use a pure black background.
+
+#### Scenario: Clear log opens
+- **WHEN** the player asks to clear the debug log
+- **THEN** the confirmation has the same black background as the settings window

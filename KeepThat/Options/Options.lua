@@ -1710,7 +1710,7 @@ local function sharedWindow(pages)
         formLayout={headings="rule",actions="flow",maxWidth=600},
         personalProfiles=true,
         native = true, app = APP, title = L["KeepThat"], addonTitle = L["Addon"], icon = "Interface\\AddOns\\KeepThat\\Media\\icon.tga",
-        rgb = { 0, 0, 0 }, pages = pages,
+        rgb = { 0, 0, 0 }, popupRgb = { 0, 0, 0 }, pages = pages,
         scope = function()
             if testing() then return ns.Presentation.Scope() end
             local d = db()

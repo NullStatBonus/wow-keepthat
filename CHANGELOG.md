@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.8
+
+- Changed: **Colors.** Menus, confirmations and the copy window are now black, like the settings window.
+- Changed: **Library.** KeepThat now includes LibThatThat 1.0.19.
+
 ## 1.0.7
 
 - Fixed: **Icon tint** could disappear when you hid and showed the interface. The tint now returns.

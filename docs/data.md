@@ -115,6 +115,6 @@ Each recipe carries `y`, the rank where it turns yellow, and `gy`, the rank wher
 
 ## Embedded versions
 
-Use the [pinned revision](../THIRD_PARTY.md#libthatthat) in a clean LibThatThat checkout. Run `python3 tools/embed.py build/embed --revision 793d01fd8cdda5ee18992f908873db8327a7e2f1 --ace /absolute/path/to/KeepThat/Libs`. Verify the existing LibStub matches. Copy the generated LibThatThat directory to the addon's Libs directory.
+Use the [pinned revision](../THIRD_PARTY.md#libthatthat) in a clean LibThatThat checkout. Run `python3 tools/embed.py build/embed --revision 6659d45bb201ee811a9bb86f7cee74d2795117f0 --ace /absolute/path/to/KeepThat/Libs`. Verify the existing LibStub matches. Copy the generated LibThatThat directory to the addon's Libs directory.
 
 Stage only the loaded Ace modules. Keep the generated Versions.lua with the library. Check its SHA-256 against THIRD_PARTY.md and tools/library_pins.py. Run `python3 tools/library_pins.py` to inspect the package hash and active provider cases. The package checksum covers the ordered XML files, loaded Lua files and license files. Review the bytes and the independent expectation in policy/libraries.rego when changing pins. Run `make check` with Conftest or OPA installed.

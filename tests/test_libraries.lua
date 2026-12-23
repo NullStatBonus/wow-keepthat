@@ -4,7 +4,7 @@ local eq = H.eq
 local major = "LibThatThat-1.0"
 
 for _, client in ipairs({ "era", "forever" }) do
-    for _, first in ipairs({ 15, 16, 17, 18, false }) do
+    for _, first in ipairs({ 15, 16, 17, 18, 19, 20, false }) do
         LibStub = nil
         local ns = H.locale({ version = "fixture", client = client, Start = function() end })
         H.load("Libs/LibStub/LibStub.lua", ns)
@@ -27,17 +27,17 @@ for _, client in ipairs({ "era", "forever" }) do
                 pin.major, pin.minor, active, status, pin.revision, pin.sha256)
             eq(report:find(line, 1, true) ~= nil, true, "diagnostic matches About without attributing active source")
         end
-        check(1, first == 18 and 18 or 17, first == 18 and "newer" or "matching")
-        eq(ns.Libraries.Has("NewCollectionPage", "NewCollectionBrowser"), not first or first < 17, "inspect the active helpers")
+        check(1, first == 20 and 20 or 19, first == 20 and "newer" or "matching")
+        eq(ns.Libraries.Has("NewCollectionPage", "NewCollectionBrowser"), not first or first < 19, "inspect the active helpers")
         eq(ns.Libraries.Has("NewCollectionBrowser", "missing"), false, "every helper is required")
         for i = 2, #pins do
             check(i, "unknown", "missing")
             LibStub:NewLibrary(pins[i].major, pins[i].minor)
             check(i, pins[i].minor, "matching")
         end
-        LibStub:NewLibrary(major, 18)
-        check(1, 18, "newer")
-        check(1, 18, "newer")
+        LibStub:NewLibrary(major, 20)
+        check(1, 20, "newer")
+        check(1, 20, "newer")
         LibStub.minors[major] = 15
         LibStub.libs[major].NewProfilesPage = function() error("wrong provider") end
         eq(ns.Libraries.Has("NewProfilesPage"),false,"older provider cannot mount Profiles")
