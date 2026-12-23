@@ -4,7 +4,7 @@ What the game and other addons actually provide, as measured with `/kt probe` (t
 
 ## Settings and library versions
 
-KeepThat embeds LibThatThat 1.0.17. It uses the default Raised Steel buttons and the shared native copy window. Enter closes single-line links. Escape closes reports. Only a player copy command writes to the clipboard.
+KeepThat embeds LibThatThat 1.0.20. It uses the default Raised Steel buttons and the shared native copy window. Enter closes single-line links. Escape closes reports. Only a player copy command writes to the clipboard.
 
 LibThatThat minor 15 installs a tracker key handler only after deliberate row focus. Escape, refresh and hide remove it. LibStub keeps the first provider of an equal minor. An earlier private minor 17 can retain the duplicate compact heading and a smaller copy area. The report identifies the packaged source only. Materials keeps immediate filtering and uses no minor 15 options.
 
@@ -22,7 +22,7 @@ The diagnostic version block follows the summary. Each packaged library has `emb
 
 `NewCopyWindow(nil, {native=true})` replaces an open report or probe. On failure, Advanced shows a shared status with Retry and, when available, a selectable inline `NewMultiline` history. Retry reuses the original sanitized snapshot. Changing the profile discards the report. No error path prints it.
 
-LibThatThat 1.0.17 supplies the unchanged `NewProfilesPage` descriptor. The sidebar, compact picker, Blizzard launcher and `/kt settings profiles` share one window. Profiles has no AceConfig group or AceDBOptions dependency. When the helper is missing, direct requests explain the missing feature and other supported settings remain available.
+LibThatThat 1.0.20 supplies the unchanged `NewProfilesPage` descriptor. The sidebar, compact picker, Blizzard launcher and `/kt settings profiles` share one window. Profiles has no AceConfig group or AceDBOptions dependency. When the helper is missing, direct requests explain the missing feature and other supported settings remain available.
 
 KeepThat reads raw keys from the existing AceDB store. The delete list excludes active, Default, personal, assigned, reserved and pending test restoration keys. A test session locks the page. LibThatThat confirms switch, reset, copy and delete once. KeepThat checks the current owner, scope and permissions before one raw AceDB operation. Profile callbacks invalidate pending decisions, cancel movement and refresh the active settings. No profile data is migrated by this page. Reports retain a generic scope for named profiles.
 
@@ -264,7 +264,7 @@ Tooltip preview refinement: choose a random item from the active catalog/routes 
 
 The profile saves only a deliberate materialView choice (tree, ledger or gallery). Missing or invalid choices display Tree. A path uses the profession and item key. Marks use the category and numeric item ID. Only complete stock permits a numeric shortage. KeepThat owns every item change, link and export.
 
-NewForm arranges Appearance. NewAppearanceEditor receives typed descriptors, exact percentage entry and the native color picker. NewNotificationPreview includes NewSoundPicker. Only Play auditions a sound. Preview, mover and loot use NewToastStack. KeepThat owns count changes, session suppression, vertical movement and admission after classification.
+NewForm arranges Appearance. The Theme tab reads one theme list from LibThatThat NewThemes (Black default, Classic, Hearthforge, Frostguard, Wildgrove, Arcane Spire and Tidecaller) and saves `profile.theme` (default `"black"`). Applying a theme updates the settings window, menus, confirmations and copy window at once with a short "Applying theme" popup and no reload, and never changes other addons. An unknown saved theme displays Classic and stays saved. Loot toasts and item marks keep their own colors. NewAppearanceEditor receives typed descriptors, exact percentage entry and the native color picker. NewNotificationPreview includes NewSoundPicker. Only Play auditions a sound. Preview, mover and loot use NewToastStack. KeepThat owns count changes, session suppression, vertical movement and admission after classification.
 
 NewItemCue shows the isolated sample. NewIconOverlay draws ADD at ARTWORK/1 on ordinary buttons and BACKGROUND/1 on the EllesmereUI text host. Recheck the owner after combat. ItemTooltips.Register and AttachWithShift use one modifier listener. A tooltip without a native redraw method waits for the next hover. Native bag layering and stationary Shift on each provider still require client checks.
 

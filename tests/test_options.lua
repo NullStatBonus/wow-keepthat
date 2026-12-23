@@ -540,7 +540,7 @@ local registered, selected, opened = {}, {}, 0
 local callbacks = {}
 local notified, launcher, query, path, missingProfiles
 ns.LTTProvider=function() return {NewTabbedPage=function(page) return page end},17 end
-ns.Libraries={Has=function() return false end,Call=function(method,config,options)
+ns.Libraries={Has=function() return false end,Themes=function() end,Colored=function(o) return o end,Call=function(method,config,options)
     if method=="NewSettingsRegistry" then
         return {Register=function(app,o) registered[app]=o;return true end,
             Notify=function(app) notified=app end}

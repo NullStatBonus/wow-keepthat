@@ -39,6 +39,28 @@ function B.Call(method, ...)
     end
 end
 
+-- The player's theme covers every KeepThat window. Black is KeepThat's own look and the default.
+function B.Themes()
+    if B.themes == nil then
+        B.themes = B.Has("NewThemes") and B.Call("NewThemes", {
+            get=function() return ns.addon.db.profile.theme end,
+            set=function(id) ns.addon.db.profile.theme = id; return true end,
+            themes={{id="black", title=ns.L["Black"], style={["surface.panel.fill"]={0,0,0}}}},
+            strings={title=ns.L["Theme"], help=ns.L["Changes the colors of KeepThat windows."],
+                classic=ns.L["Classic"], applying=ns.L["Applying theme"]},
+        }) or false
+    end
+    return B.themes or nil
+end
+
+-- Add the window colors to the options of a LibThatThat window.
+function B.Colored(options)
+    local themes = B.Themes()
+    if themes then options.style = themes.Style()
+    else options.rgb, options.popupRgb = {0,0,0}, {0,0,0} end
+    return options
+end
+
 function B.Row(pin)
     local rows = B.Call("LibraryVersions",{pin})
     if rows then return rows[1].active, rows[1].status end

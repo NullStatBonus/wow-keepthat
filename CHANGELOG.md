@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.8
+
+- New: **Themes.** Choose a window theme in Appearance without a reload. Each profile saves its own theme.
+- Changed: **Colors.** Menus, confirmations and the copy window are now black, like the settings window.
+- Changed: **Library.** KeepThat now includes LibThatThat 1.0.20.
+
 ## 1.0.7
 
 - Fixed: **Icon tint** could disappear when you hid and showed the interface. The tint now returns.

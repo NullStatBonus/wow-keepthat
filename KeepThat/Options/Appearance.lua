@@ -186,6 +186,10 @@ local function build(body, view, tab)
                 {title=L["Icon tint"],run=tryPreview(args.previews.args.tint.func,L["The icon tint sample could not open."])},
             }},statusRow,
         }
+    elseif tab=="theme" then
+        local field=lib.Themes().Field()
+        field.scope=profile
+        items={{description=L["Choose the colors of KeepThat windows. Loot toasts and item marks keep their own colors."]},field}
     else
         local toast=Options.Tree().args.home.args.toast
         items={{description=L["Choose the cue that plays when you loot a marked material."]},
@@ -222,7 +226,9 @@ function Options.AppearancePage()
             return state.layout(width)
         end}
     end
+    local tabs={tab("toast",L["Loot toast"]),tab("marks",L["Item tooltip & icon tint"]),tab("sound",L["Sound"])}
+    if lib.Themes() then tabs[#tabs+1]=tab("theme",L["Theme"]) end
     return assert(lib.Call("NewTabbedPage",{id="appearance",title=L["Appearance"],group=L["Display"],
         help=L["Customize material notifications, tooltips and bag marks."],scope=profile,
-        tabs={tab("toast",L["Loot toast"]),tab("marks",L["Item tooltip & icon tint"]),tab("sound",L["Sound"])}}))
+        tabs=tabs}))
 end
