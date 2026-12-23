@@ -28,6 +28,7 @@ ns.defaults = {
         stockReminder = true,    -- login reminder when a bank or mailbox is not counted
         estimateLevelingCost = false, -- Auctionator: leveling cost estimate on profession pages and in the Shift tooltip
         recipeOrder = "learned", -- Shift recipe lines: "learned", "unlearned" or "skill" first (Model/RecipeKnowledge.lua)
+        theme = "black",         -- window colors: "black", "classic" or a LibThatThat theme id
         debug = false,
     },
     global = {

@@ -1706,11 +1706,11 @@ local function sharedWindow(pages)
             {id="cli",title=L["CLI"],render=cliPage()},
         }}))
     providerPages(pages)
-    local window, reason = ns.Libraries.Call("NewSettingsWindow", {
+    local window, reason = ns.Libraries.Call("NewSettingsWindow", ns.Libraries.Colored({
         formLayout={headings="rule",actions="flow",maxWidth=600},
         personalProfiles=true,
         native = true, app = APP, title = L["KeepThat"], addonTitle = L["Addon"], icon = "Interface\\AddOns\\KeepThat\\Media\\icon.tga",
-        rgb = { 0, 0, 0 }, popupRgb = { 0, 0, 0 }, pages = pages,
+        pages = pages,
         scope = function()
             if testing() then return ns.Presentation.Scope() end
             local d = db()
@@ -1726,7 +1726,7 @@ local function sharedWindow(pages)
                 ns.Log.Failure("options",Options.fallbackReason)
             end,
         },
-    })
+    }))
     if type(window) == "table" and type(window.frame) == "table" and type(window.frame.IsShown) == "function"
         and type(window.Open) == "function" and type(window.Close) == "function" then return window end
     ns.Log.Failure("options",reason or "settings unavailable")
@@ -1782,6 +1782,8 @@ ns.Start(function(addon)
         if ns.Toast then ns.Toast.CancelMove() end
         ns.Presentation.Migrate(addon.db.profile)
         ns.Presentation.Refresh()
+        local themes = ns.Libraries and ns.Libraries.Themes()
+        if themes then themes.Refresh() end
     end
     for _, event in ipairs({ "OnProfileChanged", "OnProfileCopied", "OnProfileReset" }) do
         addon.db.RegisterCallback(Options, event, refresh)

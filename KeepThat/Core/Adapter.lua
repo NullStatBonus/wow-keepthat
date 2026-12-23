@@ -217,7 +217,7 @@ end
 function A.ConfirmClearLog(accept, cancel)
     local lib = ns.Libraries
     if lib and lib.Has and lib.Has("NewConfirmation","NewStatus") then
-        A.clearDialog = A.clearDialog or lib.Call("NewConfirmation", A.Resolve("UIParent"), { rgb = { 0, 0, 0 } })
+        A.clearDialog = A.clearDialog or lib.Call("NewConfirmation", A.Resolve("UIParent"), lib.Colored({}))
         local dialog = A.clearDialog
         if dialog and dialog.Open then
             local db = ns.addon.db

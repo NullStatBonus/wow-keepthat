@@ -24,7 +24,7 @@ test_reject_drift if {
     every diff in [
         {"package": "different"},
         {"violations": ["UI/Overlay.lua:10"]},
-        {"runtime": [replace(expected[0], "active=20 ", ""), expected[1], expected[2], expected[3], expected[4]]},
+        {"runtime": [replace(expected[0], "active=21 ", ""), expected[1], expected[2], expected[3], expected[4]]},
         {"runtime": [expected[1], expected[1], expected[2], expected[3], expected[4]]},
     ] {
         count(deny) == 1 with input as object.union(reviewed, diff)

@@ -40,6 +40,32 @@ ct.test("the clear confirmation and copy window are black like settings",functio
     local ok=ctx.ns.Export.Show("Report","text","diagnostics")
     ctx.ns.Libraries.Call=provider
     ctx.ok(ok and made)
-    ctx.same(options.rgb,{0,0,0})
+    ctx.same(options.style["surface.panel.fill"],{0,0,0})
     ctx.ns.Export.Close()
+end)
+
+ct.test("the player picks a theme for every KeepThat window and a profile keeps its own",function(ctx)
+    local ns=ctx.ns
+    local profile=ns.addon.db.profile
+    ctx.eq(profile.theme,"black")
+    local themes=assert(ns.Libraries.Themes())
+    ctx.slash("/kt settings appearance")
+    local window=assert(ns.Options.window)
+    ctx.ok(window.frame:IsVisible())
+    ctx.ok(themes.Select("frostguard"))
+    ctx.advance(1)
+    ctx.eq(ns.addon.db.profile.theme,"frostguard")
+    ctx.eq(themes.Selected(),"frostguard")
+    ctx.ok(window.frame:IsVisible(),"the window stays open")
+    local seen=ns.Libraries.Colored({}).style
+    ctx.ok(seen["surface.panel.fill"]==nil,"black does not leak into another theme")
+    profile.theme="gone"
+    ctx.eq(themes.Selected(),"classic","an unknown theme shows the classic look")
+    ctx.eq(profile.theme,"gone","and stays saved")
+    profile.theme="black"
+    ctx.ok(themes.Refresh())
+    ctx.advance(1)
+    ctx.eq(themes.Selected(),"black")
+    window.Close()
+    ctx.assertClean()
 end)

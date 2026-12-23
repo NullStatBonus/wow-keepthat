@@ -26,7 +26,7 @@ local function present(snapshot)
     local lib = ns.LTTProvider and ns.LTTProvider(17,"NewCopyWindow","NewMultiline")
     if not lib then return false end
     if factory~=lib.NewCopyWindow or not controller then
-        controller=ns.Libraries.Call("NewCopyWindow",nil,{native=true,rgb={0,0,0},selectTitle=L["Select all"]})
+        controller=ns.Libraries.Call("NewCopyWindow",nil,ns.Libraries.Colored({native=true,selectTitle=L["Select all"]}))
         factory=lib.NewCopyWindow
     end
     if type(controller)~="table" then controller=nil; return false end

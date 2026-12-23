@@ -134,7 +134,7 @@ ns.Adapter.env = {}
 ns.addon.db.global.log = { "keep" }
 eq(ns.Adapter.ConfirmClearLog(ns.Log.Clear),false,"no fallback confirmation")
 local request
-ns.Libraries={Has=function() return true end,Call=function()
+ns.Libraries={Has=function() return true end,Colored=function(o) return o end,Call=function()
     return {Open=function(o) request=o;return true end}
 end}
 ns.Adapter.ConfirmClearLog(ns.Log.Clear)
