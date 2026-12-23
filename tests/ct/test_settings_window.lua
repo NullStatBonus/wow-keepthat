@@ -492,6 +492,37 @@ ct.test("shared settings controls remain bounded through resize and repeated sea
     ctx.eq(p.toast,false)
 end)
 
+ct.test("each settings page keeps its scroll position through resize and refresh",function(ctx)
+    local o=ctx.ns.Options
+    local w=o.window
+    local function pageScroll(frame)
+        for _,child in ipairs({frame:GetChildren()}) do
+            if child:IsVisible() then
+                if child.GetVerticalScrollRange and child:GetVerticalScrollRange()>60 then return child end
+                local found=pageScroll(child)
+                if found then return found end
+            end
+        end
+    end
+    for _,id in ipairs({"home","appearance","materials","advanced","profiles","about"}) do
+        w.frame:SetSize(340,270)
+        o.Open(id)
+        -- The game updates a scroll range in the frame after its content.
+        ctx.advance(.1)
+        local s=pageScroll(w.frame)
+        ctx.ok(s,id.." scrolls in a compact window")
+        ctx.scroll(s,-1)
+        local offset=s:GetVerticalScroll()
+        ctx.ok(offset>0,id.." moves with the wheel")
+        w.frame:SetSize(340,280)
+        ctx.advance(.1)
+        ctx.eq(s:GetVerticalScroll(),offset,id.." after a resize")
+        w.Refresh()
+        ctx.advance(.1)
+        ctx.eq(s:GetVerticalScroll(),offset,id.." after a refresh")
+    end
+end)
+
 ct.test("a failed collection constructor recovers inside Materials",function(ctx)
     local lib=LibStub("LibThatThat-1.0")
     local make=lib.NewCollectionBrowser
@@ -1013,7 +1044,18 @@ ct.test("Shopping lists use the full profession on Forever and stay hidden on Er
     shop.button.buttons[1]:Click()
     local s=shop.drawer.scroll
     ctx.ok(s:GetHeight() < 100,"the compact drawer fits the visible page")
+    -- The game updates a scroll range in the frame after its content, before a player can scroll.
+    ctx.advance(.1)
     ctx.ok(s:GetVerticalScrollRange()>0)
+    ctx.scroll(s,-1)
+    local offset=s:GetVerticalScroll()
+    ctx.ok(offset>0,"the drawer moves with the wheel")
+    w.frame:SetSize(340,280)
+    ctx.advance(.1)
+    ctx.eq(s:GetVerticalScroll(),offset,"the drawer keeps its position after a resize")
+    w.Refresh()
+    ctx.advance(.1)
+    ctx.eq(s:GetVerticalScroll(),offset,"the drawer keeps its position after a refresh")
     s:SetVerticalScroll(s:GetVerticalScrollRange())
     local btn=shop.forms.tailoring.rows[3].buttons[1]
     btn:Click()
