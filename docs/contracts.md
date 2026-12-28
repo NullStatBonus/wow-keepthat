@@ -4,7 +4,7 @@ What the game and other addons actually provide, as measured with `/kt probe` (t
 
 ## Settings and library versions
 
-KeepThat embeds LibThatThat 1.0.20. It uses the default Raised Steel buttons and the shared native copy window. Enter closes single-line links. Escape closes reports. Only a player copy command writes to the clipboard.
+KeepThat embeds LibThatThat 1.0.21. It uses the default Raised Steel buttons and the shared native copy window. Enter closes single-line links. Escape closes reports. Only a player copy command writes to the clipboard.
 
 LibThatThat minor 15 installs a tracker key handler only after deliberate row focus. Escape, refresh and hide remove it. LibStub keeps the first provider of an equal minor. An earlier private minor 17 can retain the duplicate compact heading and a smaller copy area. The report identifies the packaged source only. Materials keeps immediate filtering and uses no minor 15 options.
 
@@ -22,7 +22,7 @@ The diagnostic version block follows the summary. Each packaged library has `emb
 
 `NewCopyWindow(nil, {native=true})` replaces an open report or probe. On failure, Advanced shows a shared status with Retry and, when available, a selectable inline `NewMultiline` history. Retry reuses the original sanitized snapshot. Changing the profile discards the report. No error path prints it.
 
-LibThatThat 1.0.20 supplies the unchanged `NewProfilesPage` descriptor. The sidebar, compact picker, Blizzard launcher and `/kt settings profiles` share one window. Profiles has no AceConfig group or AceDBOptions dependency. When the helper is missing, direct requests explain the missing feature and other supported settings remain available.
+LibThatThat 1.0.21 supplies the unchanged `NewProfilesPage` descriptor. The sidebar, compact picker, Blizzard launcher and `/kt settings profiles` share one window. Profiles has no AceConfig group or AceDBOptions dependency. When the helper is missing, direct requests explain the missing feature and other supported settings remain available.
 
 KeepThat reads raw keys from the existing AceDB store. The delete list excludes active, Default, personal, assigned, reserved and pending test restoration keys. A test session locks the page. LibThatThat confirms switch, reset, copy and delete once. KeepThat checks the current owner, scope and permissions before one raw AceDB operation. Profile callbacks invalidate pending decisions, cancel movement and refresh the active settings. No profile data is migrated by this page. Reports retain a generic scope for named profiles.
 
@@ -34,6 +34,8 @@ The 1.x compatibility contract keeps this global available without another addon
 
 
 On Classic Era and WoW Forever, call `KeepThat_ShouldKeep(itemID)` during review and again before each sale. Pass a positive integer. The function reads the active profile and real material marks, independent of display settings, demo previews, stack size and item quality.
+
+Any addon can also ask over the LibThatThat message bus (`RegisterMessages`, topic `keep-item`, question `{ itemID = number }`). The decision is the same: `true` answers `{ keep = true, reason = text }`, `false` answers `{ keep = false }`, and `nil` gives no answer (`"none"`). KeepThat answers from login on. SellThat keeps its direct call.
 
 - `true` protects the entire stack. An individually re-enabled material counts when its category applies.
 - `false` means the client knows the item and classification found no active mark. Other sale rules still apply.
@@ -234,7 +236,7 @@ Not yet probed. Only one bag addon can be enabled at a time.
 
 The active provider supplies all visible controls. Unpainted frame roots retain positioning, timers and event registration. `tools/library_pins.py` and `policy/libraries.rego` check the XML load order, runtime versions and prohibited host presentation paths.
 
-Custom toast geometry uses a 4-unit base, 8-unit inset, 280×40 minimum and 28-unit icon. Wrapped content grows the frame and stacking uses measured heights. Text uses client font objects, preferring GameFontHighlightSmall and falling back to GameFontNormal when available. Preferred fonts are resolved through Adapter; no fonts or global skins are installed. Missing CreateFrame disables Move with an explanation; creation errors are caught. Keyboard Escape cancels the transaction while other keys propagate. If keyboard propagation is missing, Move fails safely with an explanation; native Done/Cancel controls use the bundled button pattern. StaticPopupDialogs/StaticPopup_Show provide diagnostic-clear confirmation; if absent, diagnostics remain untouched. Missing item icons use 134400. Missing integrations retain existing status explanations and Classic Era restrictions.
+This paragraph describes KeepThat's own toast, used only without shared notices (see "Shared notices" below). Its geometry uses a 4-unit base, 8-unit inset, 280×40 minimum and 28-unit icon. Wrapped content grows the frame and stacking uses measured heights. Text uses client font objects, preferring GameFontHighlightSmall and falling back to GameFontNormal when available. Preferred fonts are resolved through Adapter; no fonts or global skins are installed. Creation errors are caught. StaticPopupDialogs/StaticPopup_Show provide diagnostic-clear confirmation; if absent, diagnostics remain untouched. Missing item icons use 134400. Missing integrations retain existing status explanations and Classic Era restrictions.
 
 A real loot alert retires sample toasts. A sample cannot hide a live alert or consume its cooldown. Item tooltips register KeepThat at priority 10. A price section at 20 follows it regardless of registration order.
 
@@ -242,21 +244,29 @@ The Forever 71427 client source calls `RebuildFromTooltipInfo` from `GameTooltip
 
 ### Public settings boundary
 
-`Core/Presentation.lua` owns type, bounds, default, scope, getter, setter and refresh for each key. There were no existing slash numeric limits to reuse: these are the first public numeric settings, and UI ranges read this registry. All entries use the active AceDB profile; shared Default and character opt-in semantics remain. No new aliases are introduced; legacy `/kt`, find, test, debug, log and probe remain. Pages: home, materials, integrations, appearance, profiles, advanced, about. Topics: appearance, diagnostics, domain. Preview kinds: toast, tooltip, tint, copy. Command words, enums and key/page/topic/kind identifiers are case insensitive; find/probe arguments retain their case.
+`Core/Presentation.lua` owns type, bounds, default, scope, getter, setter and refresh for each key. All entries use the active AceDB profile; shared Default and character opt-in semantics remain. No new aliases are introduced; legacy `/kt`, find, test, debug, log and probe remain. Pages: home, materials, integrations, appearance, profiles, advanced, about. Topics: appearance, diagnostics, domain. Preview kinds: toast, tooltip, tint, copy. Command words, enums and key/page/topic/kind identifiers are case insensitive; find/probe arguments retain their case.
 
 | Public key | Storage | Boundary / default |
 | --- | --- | --- |
 | toast | toast | on/off boolean; off |
 | tooltip | tooltip | on/off boolean; on |
-| appearance.toast.background-opacity | toastBackgroundOpacity | integer 0–100 ↔ alpha 0–1; 80 |
-| appearance.toast.text-opacity | toastTextOpacity | integer 0–100 ↔ alpha 0–1; 100 |
-| appearance.toast.icon-opacity | toastIconOpacity | integer 0–100 ↔ alpha 0–1, inherits previous ink |
-| appearance.toast.scale | toastScale | integer 50–200 ↔ scale 0.5–2; 100 |
-| appearance.toast.locked | toastLocked | on/off boolean; off |
 
-Public setters invalidate Context, refresh visible samples and notify the shared settings registry. Locking cancels Move. Migration is run at initialization and profile callbacks; missing new alpha values inherit the exact old toastOpacity, including zero and fractional values. Get does not migrate or write. The old key is retained for compatibility, but no longer multiplies either rendered layer. Reset position touches only toastPosition. Profile changes cancel the old transaction before refreshing. The private report includes flattened settings plus contract version, scope, sample count and Move state; clearing removes only diagnostics, not session loot deduplication or integrations.
+Public setters invalidate Context, refresh visible samples and notify the shared settings registry. The old look settings (`toastOpacity`, `toastBackgroundOpacity`, `toastTextOpacity`, `toastIconOpacity`, `toastScale`, `toastLocked`, `toastPosition`) stay saved and are passed once to shared notices, and draw only KeepThat's own toast. KeepThat never deletes them. Migration is run at initialization and profile callbacks; missing new alpha values inherit the exact old toastOpacity, including zero and fractional values. Get does not migrate or write. The old key is retained for compatibility, but no longer multiplies either rendered layer. The private report includes flattened settings plus contract version, scope, sample count and `notices` (`shared` or `own`); clearing removes only diagnostics, not session loot deduplication or integrations.
 
-Lock blocks drag, Move, direct anchor save and Reset position. Unlock explicitly before resetting; reset preserves the other appearance and gameplay values.
+### Shared notices (LibThatThat minor 21)
+
+At `PLAYER_LOGIN`, `Toast.Join` calls `RegisterNotices("KeepThat", { category = "loot", icon = <Media/icon.tga>, saved = KeepThatDB.global })`. A sample that LibThatThat or another addon starts shows that icon; loot toasts and KeepThat's own samples send the item's picture. LibThatThat owns `KeepThatDB.global.notices`: one entry per profile name under `scopes`. KeepThat never writes it directly.
+
+- **Live loot:** type `marked_loot`, urgency `normal` (low notices wait in combat), key `item-<itemID>-<n>`, new for each toast. A repeat of the key updates the count. It carries the sound again, because it replaces the whole notice.
+- **Samples:** type `sample`, `temporary = true`, key `sample-<n>`. Live loot cancels them.
+- **Results:** a notice counts as shown on the `shown` event, one update after `Send`. A muted notice draws nothing, plays nothing and does not use up the item's one toast.
+- **Old place and look:** a profile whose `toastPosition`, `toastLocked`, `toastScale` (default 1), `toastBackgroundOpacity` (0.8), `toastTextOpacity` (1), `toastIconOpacity` (same as the text) or `colors.background` (black) differs from the default is passed once to `Migrate`. `Migrate` keeps the profile in the shared stack; the old place and look show when the player turns on **Show in its own group**. The place always goes with the look, so that group opens where the old toast was. One changed look value sends all of them, because LibThatThat fills a missing one from the look of all addons. A group shows three at once until the player chooses another number, as the old toast did. AceDB drops default values at logout, so this comparison equals a read of the raw saved table.
+- **Limit:** LibThatThat holds 20 notices per addon. An item over that shows no toast (`FAILED: <itemID> not shown: full`), and its next pickup can still show one.
+- **Copied, reset and deleted profiles:** `CopyScope(from)` or `ForgetScope()`, then `Migrate`; `ForgetScope(name)` for a deleted one. Test settings do the same for their profile.
+- **Fallback:** only when `RegisterNotices` is missing, KeepThat draws its own toast. The Notices tab then shows KeepThat's own color, opacity and scale controls.
+- **Public keys:** `appearance.toast.background-opacity`, `text-opacity`, `icon-opacity` and `scale` read `Look()` and write `SetLook()`, in percent. `appearance.toast.locked` uses the `locked` field of the same calls. When a write changes the look of all addons, the chat answer says so.
+- **Theme:** `NewThemes` gets `id`, `saved = KeepThatDB.global` (it writes only `sharedTheme`) and `look`, the profile table `look`. KeepThat had no window size or opacity settings, so nothing is migrated there. Before 1.1.0 every window was black and nothing was saved. `Presentation.KeepBlack` writes `theme = "black"` into each saved profile without a theme, before AceDB loads. `KeepThatDB.global.classicStart = true` marks that as done.
+
 
 Tooltip preview refinement: choose a random item from the active catalog/routes union. Classify it through the plain model with a private hypothetical skill map at the start of its real route, both categories enabled and no integration callbacks. Native SetItemByID (SetHyperlink fallback) provides item content; uncached items show a catalog name and retry on cache arrival. Live and preview share `Tooltip.Draw`, including per-row ink. Only preview supplies a dummy bag count of 12 and a sample-data footer. The private tooltip is excluded from production hooks to prevent duplicate real classifications.
 
@@ -264,7 +274,7 @@ Tooltip preview refinement: choose a random item from the active catalog/routes 
 
 The profile saves only a deliberate materialView choice (tree, ledger or gallery). Missing or invalid choices display Tree. A path uses the profession and item key. Marks use the category and numeric item ID. Only complete stock permits a numeric shortage. KeepThat owns every item change, link and export.
 
-NewForm arranges Appearance. The Theme tab reads one theme list from LibThatThat NewThemes (Black default, Classic, Hearthforge, Frostguard, Wildgrove, Arcane Spire and Tidecaller) and saves `profile.theme` (default `"black"`). Applying a theme updates the settings window, menus, confirmations and copy window at once with a short "Applying theme" popup and no reload, and never changes other addons. An unknown saved theme displays Classic and stays saved. Loot toasts and item marks keep their own colors. NewAppearanceEditor receives typed descriptors, exact percentage entry and the native color picker. NewNotificationPreview includes NewSoundPicker. Only Play auditions a sound. Preview, mover and loot use NewToastStack. KeepThat owns count changes, session suppression, vertical movement and admission after classification.
+NewForm arranges Appearance. The Theme tab reads one theme list from LibThatThat NewThemes (Classic default, Black, Hearthforge, Frostguard, Wildgrove, Arcane Spire and Tidecaller) and saves `profile.theme` (default `"classic"`). Applying a theme updates the settings window, menus, confirmations and copy window at once with a short "Applying theme" popup and no reload, and never changes other addons. An unknown saved theme displays Classic and stays saved. Loot toasts and item marks keep their own colors. Its color and range rows use exact percentage entry and the native color picker. The Notices tab uses NewSoundPicker. Only Play auditions a sound. Loot and samples use shared notices; KeepThat's own toast uses NewToastStack. KeepThat owns count changes, session suppression and admission after classification.
 
 NewItemCue shows the isolated sample. NewIconOverlay draws ADD at ARTWORK/1 on ordinary buttons and BACKGROUND/1 on the EllesmereUI text host. Recheck the owner after combat. ItemTooltips.Register and AttachWithShift use one modifier listener. A tooltip without a native redraw method waits for the next hover. Native bag layering and stationary Shift on each provider still require client checks.
 
@@ -410,7 +420,7 @@ KeepThat makes every CheckThat call in `KeepThat/Integrations/CheckThat.lua` (Ga
 
 | Key | Value | Written |
 | --- | --- | --- |
-| `toast.seq` | number, 1, 2, 3, ... per toast shown this session | `Toast.Handle`, when a toast is shown |
+| `toast.seq` | number, 1, 2, 3, ... per toast shown this session | the `shown` event of shared notices, or `Toast.Handle` for KeepThat's own toast |
 | `export.items` | number of searches written | `Auctionator.Export`, after the list is written |
 | `estimate.copper` | number, the estimate in copper | `Auctionator.EstimateLines`, only when the estimate summary changes |
 | `pj.listed` | number of Profession Journal materials listed (0 when off) | the Profession Journal toggle, next to its `on`/`off` line |
@@ -428,7 +438,9 @@ Wording is fixed: a reword is a plan change (`plans/keepthat*.yaml`). `ct lines 
 | `[toast] skipped <itemID>: shown this session` | once per item per session | none |
 | `[toast] sound <name> on <channel>` | the saved sound played | kt.s3.3 |
 | `[toast] sound <name> unavailable; played the default` | the saved sound is gone, the default played | none |
-| `[toast] move started`, `[toast] move done at <point> <x> <y>`, `[toast] move cancelled` | Move mode on Appearance; a move in combat is allowed today and writes no other line | kt.s6.4 |
+| `[toast] muted <itemID>`, `[toast] FAILED: <itemID> not shown: <why>`, `[toast] sample not shown: <why>` | shared notices did not take the toast | none |
+| `[toast] old place and look kept in shared notices`, `[toast] joined the shared stack`, `[toast] FAILED: old place ...` | once per profile, when its old place was handed over | none |
+| `[toast] shared notices unavailable: <why>` | at login, when KeepThat draws its own toast | none |
 | `[merchant] tinted <n> of <m> on page <p>`, `[merchant] tinted <n> of <m> on buyback` | once per page shown (a repaint with the same page and counts writes nothing; closing the vendor resets it) | kt.s4.2, s4.3 |
 | `[auctionator] export <profession> <category>: <n> items` | after the list is written | kt.s5.1 |
 | `[auctionator] estimate on`, `[auctionator] estimate off` | the "Estimate leveling cost" toggle; each resets the last estimate line so the next page draw writes it again | kt.s5.3 |

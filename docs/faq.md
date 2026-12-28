@@ -52,7 +52,8 @@ Edge cases, client differences between **WoW Forever** and **Classic Era**, and 
 Exit the game and back up `WTF` before updating. Replace the addon folder only. Verify your active profile, disabled items, stock and toast appearance after login. To roll back, exit the game and restore both the previous addon and the matching saved settings. KeepThat leaves stock written by a newer format untouched.
 
 - **Per-character settings on WoW Forever** are still available on **Profiles**. Select your character in **Existing Profiles**. Select **Default** to return to shared settings.
-- **Saved toast opacity:** Old opacity settings still apply. Icons inherit the previous text opacity until you edit either value. A background opacity of zero hides the panel and edges. The text and icon have their own controls.
+- **Look and place of loot notices:** both are on **Appearance → Notices**. After the update, loot notices join the stack of all compatible addons. To get back a place, lock, size, opacity or color you changed before, turn on **Show in its own group**. Copying or resetting a KeepThat profile also copies or resets them.
+- **I see no loot notices:** check that **Show notices on screen** is on in **Home**, then open **Appearance → Notices** and check that **Mute** is off.
 
 ## Test runs
 
@@ -73,6 +74,6 @@ If a page fails, select **Retry**. You can still open other pages. If the proble
 
 Other helpful diagnostic commands:
 
-- `/kt log clear` — clears recorded diagnostics and failures after confirmation (keeps gameplay data and settings).
+- `/kt log clear` — asks first, then clears recorded lines and failures (keeps gameplay data and settings).
 - `/kt probe` / `/kt probe hover` / `/kt probe path <name>` — generates a game API report for the client, the item under the mouse, or a specific global table.
 - `/console scriptErrors 1` — shows Lua errors as popups if you are debugging in game.

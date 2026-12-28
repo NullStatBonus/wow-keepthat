@@ -230,9 +230,10 @@ function A.ConfirmClearLog(accept, cancel)
                     ns.L["Diagnostics or settings changed. Cancel and try again."]
             end
             local ok, opened, reason = pcall(dialog.Open,{
-                title=ns.L["Clear debug log?"], summary=ns.L["Clear %d recorded lines and all diagnostic failures?"]:format(count),
-                label=ns.L["Warning"], reason=ns.L["This cannot be undone. Your settings and items stay unchanged."],
-                confirmTitle=ns.L["Clear log"], cancelTitle=ns.L["Cancel"], canConfirm=eligible,
+                title=ns.L["Clear the recording?"],
+                summary=ns.L["This removes the recorded lines and failures. Your settings, materials and stock stay."],
+                label=ns.L["Warning"], reason=ns.L["This cannot be undone."],
+                confirmTitle=ns.L["Clear recording"], cancelTitle=ns.L["Cancel"], canConfirm=eligible,
                 confirm=function() if eligible() then accept() end end, cancel=cancel,
             })
             if ok and opened then return true end
@@ -261,7 +262,7 @@ local function paintSample(p)
         badge=("%d%%"):format(math.floor(alpha*100+0.5)),icon=A.ItemIcon(12360) or 134400,
         overlay={color={color.r,color.g,color.b},opacity=alpha,blend="ADD"}},230))
     panel:SetSize(246,h+16)
-    ns.Libraries.Call("ApplySurface",layers,p.toastBackgroundOpacity or 0.8,1,1)
+    ns.Libraries.Call("ApplySurface",layers,0.8,1,1)
 end
 
 function A.RefreshTintSample()

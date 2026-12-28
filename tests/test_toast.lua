@@ -138,16 +138,13 @@ do
     p.toastPosition = nil
     local point, x, y = Toast.Position(1)
     H2.eq(point .. " " .. x .. " " .. y, "TOP 0 -140", "default position")
-    Toast.SavePosition("BOTTOMLEFT", 120.4, 300.6)
-    H2.eq(p.toastPosition.point .. " " .. p.toastPosition.x .. " " .. p.toastPosition.y, "BOTTOMLEFT 120 301", "saved, rounded")
+    p.toastPosition = { point = "BOTTOMLEFT", x = 120, y = 301 }
     local three = { { frame = {} }, { frame = {} }, { frame = {} } }
     point, x, y = Toast.Position(3, three)
     H2.eq(point .. " " .. x .. " " .. y, "BOTTOMLEFT 120 301", "the newest of three sits at the saved position")
     point, x, y = Toast.Position(1, three)
     H2.eq(y, 301 + 2 * Toast.SPACING, "the oldest of three is two spacings above")
     H2.eq(select(3, Toast.Position(1, {})), 301, "alone (or the mover): the saved position")
-    Toast.ResetPosition()
-    H2.eq(p.toastPosition.y, -140, "reset to the default")
 
     -- Alpha: a short fade in, hold, fade out, all scaled by the toast opacity (OLED: dimmable).
     p.toastOpacity = nil
@@ -353,17 +350,6 @@ do
     ns.CheckThat = nil
     Toast.Tick(10)
 
-    lines = {}
-    eq(Toast.BeginMove(), true, "move begins")
-    eq(lines[1], "[toast] move started", "move started line")
-    Toast.BeginMove(); eq(#lines, 1, "no second start line")
-    Toast.TentativePosition("BOTTOM", 12.4, -33.6)
-    eq(Toast.DoneMove(), true, "move done")
-    eq(lines[2], "[toast] move done at BOTTOM 12 -34", "move done line")
-    eq(#lines, 2, "done writes no cancelled line")
-    Toast.BeginMove(); Toast.CancelMove()
-    eq(lines[4], "[toast] move cancelled", "move cancelled line")
-    Toast.CancelMove(); eq(#lines, 4, "cancel with no move writes nothing")
 end
 
 H.done()

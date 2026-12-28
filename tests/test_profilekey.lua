@@ -1,5 +1,5 @@
 -- Model/ProfileKey.lua: guards and failure paths. The migration itself runs on the shipped AceDB, through a real
--- load and reload, in tests/ct/test_saved.lua.
+-- load and reload, in tests/ct/test_saved_names.lua.
 package.path = "tests/?.lua;" .. package.path
 local H = require("harness")
 local eq = H.eq

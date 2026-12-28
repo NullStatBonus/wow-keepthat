@@ -1,6 +1,6 @@
 -- Loot toast (spec loot-toast, design D6): a short pop-up when the player loots a marked material.
--- Plain-Lua core (Parse, Handle, Tick) driven by an injectable frame factory; the real frames are
--- three mouse-transparent black panels near the top center.
+-- LibThatThat's shared notices draw it, in one stack with other addons (Toast.Join). The plain-Lua core
+-- (Parse, Handle, Tick) and its own frames remain for a library copy without shared notices.
 local _, ns = ...
 local L = ns.L
 
@@ -19,6 +19,10 @@ local Toast = {
     seq = 0, -- toasts admitted to the display this session
     skipLogged = {}, -- itemID -> true once its skip line is written
     lastSound = nil,  -- time of the last real-loot sound
+    notices = nil,    -- the shared notices handle; nil means KeepThat draws its own toasts
+    live = {},        -- itemID -> { itemID, count, name, sound } for each loot notice that waits or shows
+    noticeSeq = 0,
+    sampleSeq = 0,    -- a new key for each sample notice
 }
 ns.Toast = Toast
 
@@ -90,19 +94,6 @@ function Toast.Layout(list, dt, snap)
     end
 end
 
-function Toast.SavePosition(point, x, y)
-    if profile().toastLocked then return false end
-    profile().toastPosition = { point = point or "TOP", x = math.floor((x or 0) + 0.5), y = math.floor((y or 0) + 0.5) }
-    Toast.Layout(Toast.active, nil, true)
-end
-
-function Toast.ResetPosition()
-    if profile().toastLocked then return false end
-    Toast.CancelMove()
-    local d = Toast.DEFAULT_POSITION
-    Toast.SavePosition(d.point, d.x, d.y)
-end
-
 -- Toast look (Codex style review): 280x40, pure black (OLED-safe), 28px icon, neutral title, grey
 -- subtitle with only the category word colored, and a thin accent bar in the category color. The whole
 -- lifetime fade multiplies independent background and ink layers.
@@ -127,7 +118,7 @@ local function buildFrame(create, parent, strata)
             accent={c.r,c.g,c.b}}
         style()
     end
-    return f, set, style
+    return f, set
 end
 
 -- The toast's alpha at a given age: a short fade in, hold, then fade out over the last FADE seconds,
@@ -138,140 +129,6 @@ function Toast.Alpha(age)
     elseif age > Toast.SHOW - Toast.FADE then a = (Toast.SHOW - age) / Toast.FADE end
     a = math.max(0, math.min(1, a))
     return a
-end
-
--- Move is a transaction; dragging never writes SavedVariables.
-local mover, moverStyle, controller, session
-local function notifyMove()
-    if ns.Options and ns.Options.NotifyChange then pcall(ns.Options.NotifyChange) end
-end
-function Toast.TentativePosition(point, x, y)
-    if not Toast.move or profile().toastLocked then return false end
-    Toast.move.point, Toast.move.x, Toast.move.y = point, x, y
-    return true
-end
-local function endMove()
-    local wasMoving = Toast.move ~= nil
-    Toast.move = nil
-    if wasMoving and mover then mover:StopMovingOrSizing(); mover:Hide() end
-    if wasMoving then notifyMove() end
-    return wasMoving
-end
-local function startMove()
-    local point, x, y = Toast.Position(1, {})
-    Toast.move = { profile = profile(), point = point, x = x, y = y }
-    record("move started")
-    notifyMove()
-end
-
-local function candidate()
-    local m = Toast.move
-    if mover and mover:IsShown() then
-        local point, _, _, x, y = mover:GetPoint(1)
-        m.point, m.x, m.y = point, x, y
-    end
-    return m
-end
-
-local function commit(m)
-    if m.profile ~= profile() or profile().toastLocked then return false end
-    Toast.SavePosition(m.point, m.x, m.y)
-    local saved = profile().toastPosition
-    record(("move done at %s %d %d"):format(tostring(saved.point), saved.x, saved.y))
-    return true
-end
-
-local host = {
-    owner = profile, locked = function() return profile().toastLocked == true end,
-    preview = startMove, candidate = candidate, commit = commit,
-    stop = function() if mover then mover:StopMovingOrSizing() end end,
-    apply = endMove,
-    finish = function(saved) if not saved then record("move cancelled") end end,
-}
-
-function Toast.BeginMove()
-    if profile().toastLocked then return false end
-    if Toast.move then return true end
-    controller = ns.Libraries and ns.Libraries.Call("NewMove", host)
-    if type(controller) == "table" and type(controller.Begin) == "function"
-        and type(controller.Done) == "function" and type(controller.Cancel) == "function" then
-        local ok, token = pcall(controller.Begin)
-        if ok and token and Toast.move then session = token; return true end
-        if Toast.move then endMove() end
-    end
-    controller = nil
-    startMove()
-    return true
-end
-
-function Toast.CancelMove()
-    if controller and Toast.move then pcall(controller.Cancel, session) end
-    if endMove() then host.finish(false) end
-end
-
-function Toast.DoneMove()
-    if not Toast.move then return false end
-    if controller then
-        local ok, saved = pcall(controller.Done, session)
-        if Toast.move then Toast.CancelMove() end
-        return ok and saved == true
-    end
-    host.stop()
-    local saved = commit(candidate())
-    endMove()
-    host.finish(saved)
-    return saved
-end
-
-local function showMover()
-    if not Toast.BeginMove() then return false end
-    local create = ns.Adapter.Resolve("CreateFrame")
-    local parent = ns.Adapter.Resolve("UIParent")
-    if type(create) ~= "function" then return false end
-    if not mover then
-        local set
-        mover, set, moverStyle = buildFrame(create, parent, "FULLSCREEN_DIALOG")
-        set(134400, L["Sample — Arcanite Bar x1"], L["Drag to move. Done saves; Cancel or Escape restores."],
-            (profile().colors or {}).endgame or { r = 0.64, g = 0.21, b = 0.93 })
-        mover:SetMovable(true); mover:SetClampedToScreen(true); mover:EnableMouse(true)
-        mover:RegisterForDrag("LeftButton")
-        mover:SetScript("OnDragStart", function(self) if Toast.move and not profile().toastLocked then self:StartMoving() end end)
-        mover:SetScript("OnDragStop", function(self)
-            self:StopMovingOrSizing()
-            local point, _, _, x, y = self:GetPoint(1)
-            Toast.TentativePosition(point, x, y)
-        end)
-        -- Escape is guarded for clients without keyboard support.
-        if not (mover.EnableKeyboard and mover.SetPropagateKeyboardInput) then error("keyboard controls unavailable") end
-        if mover.EnableKeyboard then
-            mover:EnableKeyboard(true)
-            mover:SetScript("OnKeyDown", function(self, key)
-                if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(key ~= "ESCAPE") end
-                if key == "ESCAPE" then Toast.CancelMove() end
-            end)
-        end
-        local actions = create("Frame",nil,mover)
-        actions:SetPoint("TOPLEFT",mover,"BOTTOMLEFT",0,-8)
-        local group = assert(ns.Libraries.Call("NewActions",actions,Toast.WIDTH,{
-            {id="done",title=L["Done"],run=Toast.DoneMove},
-            {id="cancel",title=L["Cancel"],run=Toast.CancelMove},
-        }))
-        actions:SetSize(Toast.WIDTH,group.height)
-    end
-    if moverStyle then moverStyle() end
-    local point, x, y = Toast.Position(1, {})
-    mover:ClearAllPoints(); mover:SetPoint(point, parent, point, x, y); mover:Show()
-    return true
-end
-
-function Toast.ShowMover()
-    local ok, result = pcall(showMover)
-    if not ok or not result then
-        Toast.CancelMove()
-        if ns.addon and ns.addon.Print then ns.addon:Print(L["Move is unavailable. Unlock the position and check that frame controls are available."]) end
-        return false
-    end
-    return true
 end
 
 -- Real frame, replaceable in tests: Toast.factory() returns an object with
@@ -320,64 +177,110 @@ Toast.DEMO = {
     { itemID = 12359, count = 5, result = { endgame = { { profession = "blacksmithing" } }, leveling = { { profession = "blacksmithing" } } } },
 }
 
+local function recordSound()
+    local p = profile()
+    local packs = ns.Adapter.SoundPacks and ns.Adapter.SoundPacks()
+    local effective = ns.Sounds.Effective and ns.Sounds.Effective(p.toastSound, packs)
+    if effective and effective ~= p.toastSound then
+        record(("sound %s unavailable; played the default"):format(tostring(p.toastSound)))
+    else
+        record(("sound %s on %s"):format(tostring(p.toastSound), tostring(p.toastSoundChannel)))
+    end
+end
+
 -- The chosen toast sound, once (spec loot-toast, "Toast sound"; design D4). Model/Sounds.lua falls back
 -- to the default and contains any error.
 local function playSound()
     if not (ns.Sounds and ns.Sounds.Play) then return false end
     local p = profile()
     local played = ns.Sounds.Play(p.toastSound, p.toastSoundChannel, ns.Adapter)
-    if played and p.toastSound ~= "none" then
-        local packs = ns.Adapter.SoundPacks and ns.Adapter.SoundPacks()
-        local effective = ns.Sounds.Effective and ns.Sounds.Effective(p.toastSound, packs)
-        if effective and effective ~= p.toastSound then
-            record(("sound %s unavailable; played the default"):format(tostring(p.toastSound)))
-        else
-            record(("sound %s on %s"):format(tostring(p.toastSound), tostring(p.toastSoundChannel)))
-        end
-    end
+    if played and p.toastSound ~= "none" then recordSound() end
     return played
 end
 
+-- The chosen sound as a notice plays it; nil for None.
+local function noticeSound()
+    local S, p = ns.Sounds, profile()
+    if not S then return nil end
+    local packs = ns.Adapter.SoundPacks and ns.Adapter.SoundPacks()
+    local kind, id = S.Resolve(S.Effective(p.toastSound or S.default, packs), packs)
+    if not kind then return nil end
+    return { [kind == "file" and "file" or "id"] = id, channel = p.toastSoundChannel == "SFX" and "SFX" or "Master" }
+end
+
+local function marked(itemID) return ns.Wording.Line(ns.Context.Classify(itemID)) ~= nil end
+
 -- Real loot: one sound per burst. A toast accepted within SOUND_COOLDOWN seconds of the last sound is
 -- silent, including toasts that wait in the queue and show later. Unknown time: play, record nothing.
-function Toast.Chime()
+local function chimeReady()
     local now = ns.Adapter.Now and ns.Adapter.Now()
-    if type(now) == "number" then
-        if Toast.lastSound and now - Toast.lastSound < Toast.SOUND_COOLDOWN then return false end
-        Toast.lastSound = now
-    end
+    if type(now) ~= "number" then return true end
+    return not (Toast.lastSound and now - Toast.lastSound < Toast.SOUND_COOLDOWN), now
+end
+
+function Toast.Chime()
+    local ready, now = chimeReady()
+    if not ready then return false end
+    Toast.lastSound = now or Toast.lastSound
     return playSound()
 end
 
 local function clearSamples()
     for _,e in ipairs(Toast.samples) do
-        e.frame:Hide()
-        Toast.sampleFree[#Toast.sampleFree+1]=e.frame
+        if e.key then Toast.notices.Cancel(e.key)
+        else
+            e.frame:Hide()
+            Toast.sampleFree[#Toast.sampleFree+1]=e.frame
+        end
     end
     Toast.samples={}
 end
 
+local function sampleContent(d, sample)
+    local A, colors = ns.Adapter, profile().colors or {}
+    local catalog = ns.Data and ns.Data.Catalog or {}
+    local name = (A.ItemName and A.ItemName(d.itemID)) or (catalog.itemNames or {})[d.itemID] or ("#" .. d.itemID)
+    return A.ItemIcon and A.ItemIcon(d.itemID), L["Sample — %s x%d"]:format(name, d.count),
+        sample == 2 and L["Stock incomplete"] or ns.Wording.ColoredLine(d.result, colors, { prefix = false }) or "",
+        colors[d.result.endgame and "endgame" or "leveling"] or { r = 1, g = 1, b = 1 }
+end
+
+-- The same type for every sample, and temporary, so no addon keeps it as real loot.
+local function sampleNotice(d, sample, sound)
+    local icon, title, detail = sampleContent(d, sample)
+    Toast.sampleSeq = Toast.sampleSeq + 1
+    local key = "sample-" .. Toast.sampleSeq
+    local ok, why = Toast.notices.Send({ type = "sample", key = key, title = title, detail = detail,
+        image = icon or 134400, sound = sound, temporary = true })
+    if ok and why ~= "muted" then Toast.samples[#Toast.samples + 1] = { key = key }; return true end
+    record(("sample not shown: %s"):format(tostring(why)))
+    return false, why
+end
+
 -- only: optional number, show just that many of the samples (1 = the endgame sample, for /kt test toast).
 function Toast.Demo(only, sample)
-    if #Toast.active>0 or #Toast.queue>0 then return false,"busy" end
-    local colors = profile().colors or {}
-    local A = ns.Adapter
+    if #Toast.active>0 or #Toast.queue>0 or next(Toast.live) then return false,"busy" end
     clearSamples()
     for i, d in ipairs(Toast.DEMO) do
         if only and i > only then break end
         if sample then d = Toast.DEMO[sample] end
+        if Toast.notices then
+            -- Explicit slash demos keep their sound, on the first sample.
+            local sound = i == 1 and not sample and noticeSound() or nil
+            local ok, why = sampleNotice(d, sample, sound)
+            if not ok then return false, why end
+            if sound then recordSound() end
+        else
         local frame = table.remove(Toast.sampleFree) or Toast.factory(true)
         if not frame then return false end
-        local catalog = ns.Data and ns.Data.Catalog or {}
-        local name = (A.ItemName and A.ItemName(d.itemID)) or (catalog.itemNames or {})[d.itemID] or ("#" .. d.itemID)
-        local kind = d.result.endgame and "endgame" or "leveling"
-        frame:Set(A.ItemIcon and A.ItemIcon(d.itemID), L["Sample — %s x%d"]:format(name, d.count),
-            sample == 2 and L["Stock incomplete"] or ns.Wording.ColoredLine(d.result, colors, { prefix = false }) or "", colors[kind] or { r = 1, g = 1, b = 1 })
+        frame:Set(sampleContent(d, sample))
         local entry = { itemID = d.itemID, count = d.count, frame = frame, age = 0, demo = true, sample = sample }
         Toast.samples[#Toast.samples + 1] = entry
         frame:SetAlpha(Toast.Alpha(0))
         frame:Show()
+        end
     end
+    if Toast.notices then return true end
     Toast.Layout(Toast.samples, nil, true)
     if not sample then playSound() end -- explicit slash demos keep their sound
     return true
@@ -418,10 +321,75 @@ local function find(list, itemID)
     for _, e in ipairs(list) do if e.itemID == itemID then return e end end
 end
 
+local function lootItem(r) return tonumber(tostring(r.key):match("^item%-(%d+)%-%d+$")) end
+
+-- A repeat with the same key replaces the notice, sound included, so each count update sends the sound again.
+local function sendLoot(entry)
+    local icon, title, detail = content(entry)
+    return Toast.notices.Send({ type = "marked_loot", key = entry.key, title = title,
+        detail = detail, image = icon or 134400, urgency = "normal", sound = entry.sound })
+end
+
+local function noticeLoot(itemID, count, name)
+    local entry = Toast.live[itemID]
+    if entry then
+        entry.count = entry.count + count
+        sendLoot(entry)
+        return true
+    end
+    local ready, now = chimeReady()
+    -- A new key each time: LibThatThat reports the end of an older notice for this item one update late.
+    Toast.noticeSeq = Toast.noticeSeq + 1
+    entry = { itemID = itemID, count = count, name = name, sound = ready and noticeSound() or nil,
+        key = ("item-%d-%d"):format(itemID, Toast.noticeSeq) }
+    local ok, why = sendLoot(entry)
+    if not ok then
+        record(("FAILED: %d not shown: %s"):format(itemID, tostring(why)))
+        return false
+    end
+    -- Muted is the player's choice: no toast of KeepThat's own, and no cooldown for a sound nobody heard.
+    if why == "muted" then record(("muted %d"):format(itemID)); return true end
+    if #Toast.samples > 0 then clearSamples() end
+    Toast.live[itemID] = entry
+    if ready then
+        Toast.lastSound = now or Toast.lastSound
+        entry.soundAt = entry.sound and Toast.lastSound
+        if entry.sound then recordSound() end
+    end
+    return true
+end
+
+-- What happened to a notice of KeepThat's, on the update after it.
+local ended = { expired = true, cancelled = true, skipped = true, muted = true }
+function Toast.OnNotice(event, r)
+    if r.temporary then
+        for i, e in ipairs(Toast.samples) do
+            if ended[event] and e.key == r.key then table.remove(Toast.samples, i); return end
+        end
+        return
+    end
+    local itemID = lootItem(r)
+    if not itemID then return end
+    local entry = Toast.live[itemID]
+    if entry and entry.key ~= r.key then entry = nil end
+    if event == "shown" then
+        if entry then entry.shown = true end
+        Toast.seen[itemID] = true
+        Toast.seq = Toast.seq + 1
+        record(("shown %d"):format(itemID))
+        if ns.CheckThat then ns.CheckThat.Report("toast.seq", Toast.seq) end
+    elseif ended[event] and entry then
+        -- Never shown, so its sound never played and must not silence the next toast.
+        if not entry.shown and entry.soundAt and entry.soundAt == Toast.lastSound then Toast.lastSound = nil end
+        Toast.live[itemID] = nil
+    end
+end
+
 -- A looted item. Returns true when it showed, queued or combined into a toast.
 function Toast.Handle(itemID, count, name)
     if not profile().toast or not itemID then return false end
     count = count or 1
+    if Toast.live[itemID] then return noticeLoot(itemID, count, name) end
     local entry = find(Toast.active, itemID)
     if entry then
         entry.count = entry.count + count
@@ -437,7 +405,8 @@ function Toast.Handle(itemID, count, name)
         end
         return false
     end
-    if not ns.Wording.Line(ns.Context.Classify(itemID)) then return false end
+    if not marked(itemID) then return false end
+    if Toast.notices then return noticeLoot(itemID, count, name) end
     Toast.queue[#Toast.queue + 1] = { itemID = itemID, count = count, name = name }
     Toast.Chime()
     startNext()
@@ -467,20 +436,82 @@ function Toast.Tick(dt)
     Toast.Layout(Toast.samples, dt)
 end
 
+-- This profile's toast look as shared notices reads it, or nothing when it equals the old defaults. One
+-- changed value sends the whole look: LibThatThat fills a missing value from the look of all addons.
+local function oldLook(p)
+    local b = (p.colors or {}).background or {}
+    local text = p.toastTextOpacity or p.toastOpacity or 1
+    local look = { scale = p.toastScale or 1, opacity = p.toastBackgroundOpacity or p.toastOpacity or 0.8,
+        textOpacity = text, iconOpacity = p.toastIconOpacity or text, color = { b.r or 0, b.g or 0, b.b or 0 } }
+    local c = look.color
+    if look.scale == 1 and look.opacity == 0.8 and text == 1 and look.iconOpacity == 1
+        and c[1] == 0 and c[2] == 0 and c[3] == 0 then return {} end
+    return look
+end
+
+-- Hands this profile's old toast place and look to shared notices, once per profile (LibThatThat remembers
+-- it). A value equal to the default is one the player never chose: AceDB fills it in now and drops it at
+-- logout. Then the toast joins the shared stack.
+local ruler
+local function migratePlace()
+    local p, d = profile(), Toast.DEFAULT_POSITION
+    local pos = p.toastPosition or d
+    local point, x, y = pos.point or d.point, pos.x or d.x, pos.y or d.y
+    local old
+    local look = oldLook(p)
+    if next(look) or p.toastLocked or point ~= d.point or x ~= d.x or y ~= d.y then
+        local create, parent = ns.Adapter.Resolve("CreateFrame"), ns.Adapter.Resolve("UIParent")
+        ruler = ruler or create("Frame", nil, parent)
+        ruler:SetSize(Toast.WIDTH, Toast.HEIGHT)
+        ruler:SetScale(p.toastScale or 1)
+        ruler:ClearAllPoints()
+        ruler:SetPoint(point, parent, point, x, y)
+        local why
+        old, why = ns.Libraries.Call("CapturePosition", ruler, parent, "TOP")
+        ruler:Hide()
+        -- Not marked as done, so the next login tries again.
+        if not old then record("FAILED: old place not read: " .. tostring(why)); return end
+        for k, v in pairs(look) do old[k] = v end
+        old.locked = p.toastLocked or nil
+    end
+    local ok, why = Toast.notices.Migrate(old)
+    if ok then record(old and "old place and look kept in shared notices" or "joined the shared stack")
+    elseif why ~= "migrated" then record("FAILED: old place not kept: " .. tostring(why)) end
+end
+
+-- A copied or reset profile takes the place and look of its new settings; a deleted one leaves none behind.
+function Toast.OnProfile(event, name)
+    local N = Toast.notices
+    if not N then return end
+    if event == "OnProfileDeleted" then N.ForgetScope(name); return end
+    if event == "OnProfileCopied" then N.CopyScope(name) else N.ForgetScope() end
+    migratePlace()
+end
+
+-- Follows a profile switch, and drops notices the current settings no longer want.
+local function refreshNotices()
+    local scope = ns.addon.db:GetCurrentProfile()
+    if scope ~= Toast.scope then
+        Toast.scope = scope
+        Toast.notices.SetScope(scope) -- cancels what waits or shows
+        Toast.live = {}
+        migratePlace()
+    end
+    for itemID, entry in pairs(Toast.live) do
+        if not profile().toast or not entry.shown and not marked(itemID) then Toast.notices.Cancel(entry.key)
+        elseif not entry.shown and entry.sound and profile().toastSound == "none" then
+            entry.sound = nil
+            sendLoot(entry)
+        end
+    end
+end
+
 function Toast.Refresh()
-    if moverStyle then moverStyle() end
+    if Toast.notices then return refreshNotices() end
     for _, list in ipairs({ Toast.active, Toast.samples }) do
         for i, e in ipairs(list) do
-            if not e.demo then e.frame:Set(content(e))
-            else
-                local d = Toast.DEMO[e.sample or i]
-                local name = (ns.Adapter.ItemName and ns.Adapter.ItemName(d.itemID)) or
-                    (ns.Data and ns.Data.Catalog and ns.Data.Catalog.itemNames or {})[d.itemID] or ("#" .. d.itemID)
-                local colors = profile().colors or {}
-                e.frame:Set(ns.Adapter.ItemIcon and ns.Adapter.ItemIcon(d.itemID), L["Sample — %s x%d"]:format(name, d.count),
-                    e.sample == 2 and L["Stock incomplete"] or ns.Wording.ColoredLine(d.result, colors, { prefix = false }) or "",
-                    colors[d.result.endgame and "endgame" or "leveling"] or { r = 1, g = 1, b = 1 })
-            end
+            if e.demo then e.frame:Set(sampleContent(Toast.DEMO[e.sample or i], e.sample))
+            else e.frame:Set(content(e)) end
             e.frame:SetAlpha(Toast.Alpha(e.age))
         end
         Toast.Layout(list)
@@ -513,7 +544,40 @@ local function startDriver()
     end)
 end
 
+-- At login (Core/Addon.lua): the old place can be measured once the screen has its final size.
+function Toast.Join()
+    local db = ns.addon.db
+    local scope = db:GetCurrentProfile()
+    local handle, why = ns.Libraries.Call("RegisterNotices", "KeepThat", {
+        title = L["KeepThat"], icon = "Interface\\AddOns\\KeepThat\\Media\\icon.tga",
+        saved = db.global, category = "loot", scope = scope,
+        valid = function(r)
+            local itemID = lootItem(r)
+            return not itemID or profile().toast and marked(itemID)
+        end,
+        notify = function(event, r)
+            local ok, err = pcall(Toast.OnNotice, event, r)
+            if not ok and ns.Log then ns.Log.Failure("toast", err) end
+        end,
+    })
+    if not handle then
+        record("shared notices unavailable: " .. tostring(why or "library"))
+        startDriver()
+        return false
+    end
+    Toast.notices, Toast.scope = handle, scope
+    migratePlace()
+    for _, event in ipairs({ "OnProfileCopied", "OnProfileReset", "OnProfileDeleted" }) do
+        db.RegisterCallback(Toast, event, function(_, _, name)
+            local ok, err = pcall(Toast.OnProfile, event, name)
+            if not ok and ns.Log then ns.Log.Failure("toast", err) end
+        end)
+    end
+    -- A rank-up or a setting can make a waiting toast obsolete.
+    ns.Context.OnChange(function() if Toast.notices then refreshNotices() end end)
+    return true
+end
+
 ns.Start(function(addon)
     addon:RegisterEvent("CHAT_MSG_LOOT", function(_, message) Toast.OnLoot(message) end)
-    startDriver()
 end)

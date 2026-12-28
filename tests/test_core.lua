@@ -29,7 +29,7 @@ stubs.restore()
 
 -- OnInitialize restores the profile choice before the presentation upgrade (SetProfile replaces db.profile).
 do
-    local order, fakeDb = {}, { profile = {}, keys = { char = "Me Smith" } }
+    local order, fakeDb = {}, { profile = {}, global = {}, keys = { char = "Me Smith" } }
     stubs.install({ LibStub = function(lib)
         if lib == "AceAddon-3.0" then return { NewAddon = function() return {} end } end
         return { New = function() return fakeDb end }
@@ -42,7 +42,7 @@ do
     n2.Adapter = { LegacyCharacterKey = function() return "Me - Realm" end, ProfessionDisplayNames = function() return {} end }
     n2.ProfileKey = { Migrate = function(db, key) order[#order + 1] = "profile:" .. key; eq(db, fakeDb, "migration gets the db") end,
         Rename = function(db, key) order[#order + 1] = "rename:" .. key; eq(db, fakeDb, "rename gets the db") end }
-    n2.Presentation = { Migrate = function() order[#order + 1] = "presentation" end }
+    n2.Presentation = { KeepBlack = function() end, Migrate = function() order[#order + 1] = "presentation" end }
     n2.Wording = { UseClientNames = function() end }
     n2.Slash = { Register = function() end }
     n2.addon:OnInitialize()

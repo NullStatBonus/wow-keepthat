@@ -24,6 +24,8 @@ end
 
 ct.test("the clear confirmation and copy window are black like settings",function(ctx)
     local dialog
+    ctx.ns.addon.db.profile.theme="black"
+    ctx.ns.Libraries.Themes().Refresh()
     ctx.ns.Adapter.clearDialog=nil
     local seen=painted(function()
         ctx.ns.Adapter.ConfirmClearLog(function() end)
@@ -47,7 +49,7 @@ end)
 ct.test("the player picks a theme for every KeepThat window and a profile keeps its own",function(ctx)
     local ns=ctx.ns
     local profile=ns.addon.db.profile
-    ctx.eq(profile.theme,"black")
+    ctx.eq(profile.theme,"classic")
     local themes=assert(ns.Libraries.Themes())
     ctx.slash("/kt settings appearance")
     local window=assert(ns.Options.window)

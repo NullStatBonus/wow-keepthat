@@ -37,7 +37,7 @@ Install **KeepThat** from CurseForge or Wago using your addon manager (CurseForg
 </details>
 
 1. **Hover any material.** Endgame materials show a line such as `KeepThat: Endgame: Blacksmithing (Shift)`. Hold **Shift** to see which recipes use it, how many you need, and how many you own across your characters.
-2. **Type `/kt` to open the standalone settings window.** Turn on **Leveling materials** for 1–300 guide tracking, **Icon tint** to tint keepers directly in your bags, bank, and merchant buyback tab, or **Loot toast** for pop-ups on loot.
+2. **Type `/kt` to open the standalone settings window.** Turn on **Leveling materials** for 1–300 guide tracking, **Icon tint** to tint keepers directly in your bags, bank, and merchant buyback tab, or **Show notices on screen** for pop-ups on loot.
 3. **Open Materials** to browse by profession in Tree, sort shortages in Ledger or inspect items in Gallery.
 4. **Type `/kt demo`** anytime to preview sample toasts, tooltips, and bag tints without changing your settings.
 
@@ -49,7 +49,7 @@ Install **KeepThat** from CurseForge or Wago using your addon manager (CurseForg
 
 - **Tooltip tags & Shift details:** Adds one clean line everywhere tooltips appear (bags, bank, merchant, AH, loot, mail, trade, chat links). Hold **Shift** for recipes, learned/skill-color status (WoW Forever), needed leveling ranges, and a per-character stock breakdown.
 - **Icon tint (optional):** Lightly tints marked materials in Blizzard's bags, bank, and merchant buyback tab—plus Baganator, Bagnon, and EllesmereUI Bags on WoW Forever.
-- **Loot toast (optional):** Non-interactive fade-in pop-up with customizable sound, opacity, scale, and position when you loot a marked material.
+- **Loot notices (optional):** Non-interactive pop-up with a sound of your choice when you loot a marked material. It shares one movable stack with notices from other addons.
 - **Cross-character stock:** Tracks bags, bank, and mailbox across characters on the same realm and faction with zero setup—log in and open each alt's bank and mailbox once.
 - **Optional integrations (WoW Forever):** Export missing materials straight to **Auctionator** shopping lists with optional gold cost estimates, and include **DFL Profession Journal** routes alongside built-in leveling guides. KeepThat works standalone; integrations only add to it.
 
@@ -66,7 +66,7 @@ See **[Settings & Setup](docs/settings.md)** for full feature behavior, every se
 | `/kt help [topic]` | Lists commands or targeted help for appearance, diagnostics, or stock. |
 | `/kt log` | Opens a copyable debug report for bug reports. |
 
-See **[Commands](docs/commands.md)** for all 21 slash commands and `/kt get` / `/kt set` setting keys.
+See **[Commands](docs/commands.md)** for all slash commands and `/kt get` / `/kt set` setting keys.
 
 ## Guides & help
 

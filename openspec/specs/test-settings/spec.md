@@ -22,7 +22,7 @@ Lets a tester run KeepThat with known settings, turned on by hand or by a CheckT
 - **THEN** chat says test settings are already on, and the copy put aside does not change
 
 ### Requirement: Test setting values
-Test settings SHALL be the defaults with the icon mask on and leveling marks on. The debug log setting SHALL keep the player's value. Recorded data (debug log, stock and Tally totals, recipe records, Auctionator lists) SHALL NOT be swapped. The toast position SHALL be reapplied after each swap.
+Test settings SHALL be the defaults with the icon mask on and leveling marks on. The debug log setting SHALL keep the player's value. Recorded data (debug log, stock and Tally totals, recipe records, Auctionator lists) SHALL NOT be swapped. Shared notices SHALL follow the active profile after each swap.
 
 #### Scenario: Debug log stays on
 - **WHEN** the debug log is on and test settings turn on

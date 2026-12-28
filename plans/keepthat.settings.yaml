@@ -3,7 +3,7 @@ kind: plan
 addon: KeepThat
 title: KeepThat feature plan, settings window
 purpose: feature
-preamble: 'Feature plan: the settings window and its tools. Run it when Options, Move mode or the demo change, on
+preamble: 'Feature plan: the settings window and its tools. Run it when Options, Shared notices or the demo change, on
   each client. The foundation plan is |cff99ccffkeepthat.yaml|r. Other feature plans: |cff99ccffkeepthat.display.yaml|r,
   |cff99ccffkeepthat.data.yaml|r. Import, run and finish one plan before you import the next.
 
@@ -52,7 +52,7 @@ sections:
     action:
       kind: manual
       text: CheckThat reads the KeepThat version.
-    expect: The KeepThat version is 1.0.8 or newer.
+    expect: The KeepThat version is 1.1.0 or newer.
     verify:
     - assertions
     call:
@@ -65,14 +65,14 @@ sections:
       addon: KeepThat
       key: entry.version
       op: ge
-      value: 10008
-      label: KeepThat is 1.0.8 or newer
+      value: 10100
+      label: KeepThat is 1.1.0 or newer
     - kind: log
       source: debug
       contains: '[checkthat] entries registered:'
       scope: session
       diagnostic: true
-    notes: The entry returns major*10000 + minor*100 + patch, so 1.0.8 is 10008.
+    notes: The entry returns major*10000 + minor*100 + patch, so 1.1.0 is 10100.
   - id: kt.s22.2
     title: Debug log on
     action:
@@ -181,53 +181,32 @@ sections:
     - player
   - id: kt.s6.4
     title: Moved toast
-    notes: The player checks where the toast appears after dragging.
+    notes: The player checks where the toast appears after the move.
     action:
       kind: manual
       text:
       - Press Run to turn on the loot toast.
-      - On Appearance, click Move.
-      - Drag the placeholder to a new place, then click Done.
+      - On Appearance, open Notices.
+      - Turn on Show in its own group and turn off Lock its place.
+      - Select Only this addon, then click Move.
+      - Drag the sample to a new place, then click Done.
       - Loot a marked material.
       commands:
       - /kt set toast on
     expect:
-    - The toast appears where you dropped the placeholder.
+    - The toast appears where you put the sample.
     - Press Pass.
     covers:
     - Loot toast position
-    - Transactional Move mode
     verify:
     - player
     - assertions
     assertions:
     - kind: log
       source: debug
-      pattern: ^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[toast%] move done at %u+ %-?%d+ %-?%d+$
+      pattern: ^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[toast%] shown %d+$
       scope: attempt
-      label: KeepThat saved the new toast position
-  - id: kt.s6.5
-    title: Move in combat
-    action:
-      kind: manual
-      text:
-      - Start a fight.
-      - On Appearance, click Move and drag the placeholder.
-      - Press a movement key.
-    expect:
-    - No error appears.
-    - Your character moves.
-    - Press Pass.
-    verify:
-    - player
-    - assertions
-    assertions:
-    - kind: log
-      source: errors
-      pattern: '%[KeepThat%]'
-      absent: true
-      diagnostic: true
-      label: CheckThat recorded no Lua error from KeepThat
+      label: KeepThat showed a toast
   - id: kt.s6.6
     title: AddOns list badge
     action:
@@ -305,9 +284,9 @@ sections:
     action:
       kind: manual
       text:
-      - On Appearance, select Preview loot.
-      - Select Item tooltip.
-      - Select Icon tint.
+      - On Appearance, open Notices and select Show sample.
+      - Open Tooltip and tint and select Show sample.
+      - Change Example to Icon tint and select Show sample.
       - Click the close button in the upper right.
     expect:
     - The samples appear above settings.
@@ -341,9 +320,9 @@ sections:
     action:
       kind: manual
       text:
-      - Open Appearance.
-      - Turn on Loot toast if it is off.
-      - Choose Master as the sound channel.
+      - On Home, turn on Show notices on screen if it is off.
+      - On Appearance, open Sound.
+      - Choose Master as the volume channel.
       - Select Level up.
       - Press Play.
     expect:

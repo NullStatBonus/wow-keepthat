@@ -25,9 +25,6 @@ local page, query, preview, confirm
 local deps = { open = function(v) page = v end, find = function(v) query = v; return {} end,
     preview = function(v) preview = v end, clearLog = function() confirm = true end }
 local function run(s) return ns.Slash.Run(s, deps) end
--- Get is strictly read-only, including an unmigrated legacy profile.
-eq(run("get appearance.toast.text-opacity")[1], "appearance.toast.text-opacity = 37", "legacy effective value")
-eq(p.toastTextOpacity, nil, "get does not migrate or write")
 P.Migrate(p)
 eq(p.toastBackgroundOpacity, 0.37, "background migration")
 eq(p.toastTextOpacity, 0.37, "ink migration")
@@ -35,7 +32,7 @@ eq(p.toast, false, "migration does not enable toast")
 p.toastTextOpacity = 0.2; P.Migrate(p)
 eq(p.toastTextOpacity, 0.2, "migration does not overwrite new settings")
 for _, s in ipairs({ "set toast", "set toast yes", "set toast on surplus", "get toast surplus",
-    "set arbitrary.path on", "set appearance.toast.scale 49", "set appearance.toast.scale 201",
+    "set arbitrary.path on", "set appearance.toast.scale 24", "set appearance.toast.scale 251",
     "set appearance.toast.scale 100.5", "set appearance.toast.scale nan", "set appearance.toast.background-opacity -1",
     "set appearance.toast.text-opacity 101", "set" }) do
     local n = invalidations; run(s); eq(invalidations, n, "invalid input never refreshes: " .. s)
@@ -53,11 +50,11 @@ run("preview tint"); eq(preview, "tint", "focused preview")
 run("preview bogus"); eq(preview, "tint", "invalid preview no action")
 run("log clear trailing"); eq(confirm, nil, "surplus log argument no action")
 run("log clear"); eq(confirm, true, "clear requests confirmation")
-eq(run("help appearance")[1]:find("appearance.toast.scale", 1, true) ~= nil, true, "targeted keys")
+eq(run("help appearance")[1]:find("appearance.toast.scale (25-250)", 1, true) ~= nil, true, "targeted keys")
 eq(run("status all")[1], "Shared settings", "status includes scope")
 eq(run("status diagnostics")[2], "Debug recording is off.", "focused diagnostics")
 eq(run("status domain")[2], "Endgame materials are off.", "domain marks")
-eq(run("status appearance")[2]:match("^appearance") ~= nil, true, "appearance values")
+eq(table.concat(run("status appearance"), ";"):find("toast = off", 1, true) ~= nil, true, "appearance values")
 ns.Options = { INTEGRATIONS = {{key="auctionator"}} }
 run("settings integrations/auctionator")
 eq(page, "integrations", "valid provider without shared page opens overview")
@@ -69,31 +66,15 @@ eq(run("set stock.reminder off")[1], "stock.reminder = off", "stock.reminder set
 eq(p.stockReminder, false, "the profile value changes")
 eq(run("get stock.reminder")[1], "stock.reminder = off", "get reads back what set wrote")
 run("set stock.reminder on"); eq(p.stockReminder, true, "and back on")
-eq(run("set stock.reminder maybe")[1], "Usage: /kt set stock.reminder on|off", "bad value rejected")
+eq(run("set stock.reminder maybe")[1], "Wrong value. Use on or off.", "bad value rejected")
+eq(run("set appearance.toast.scale 251")[1], "Wrong value. Use a whole number from 25 to 250.", "the values that fit")
+eq(run("set toast")[1], "Wrong value. Use on or off.", "no value")
+eq(run("get nosuch")[1], "Unknown setting. Type /kt get.", "unknown key")
+eq(run("set nosuch 1")[1], "Unknown setting. Type /kt get.", "unknown key to write")
+eq(#run("get"), 8, "get lists every setting")
+eq(run("get")[8], "tooltip = on", "one line per setting, sorted")
 eq(run("help appearance")[1]:find("stock.reminder (on|off)", 1, true) ~= nil, true, "help lists stock.reminder")
 current = "Me - Realm"; eq(P.Scope(), "This character", "character scope")
--- Move uses a separate tentative value and refuses a different profile at commit.
-eq(T.BeginMove(), true, "move starts")
-T.TentativePosition("CENTER", 100, 200)
-eq(p.toastPosition, nil, "drag does not save")
-T.CancelMove(); eq(p.toastPosition, nil, "cancel restores persisted anchor")
-T.BeginMove(); T.TentativePosition("CENTER", 100.4, 200.6); T.DoneMove()
-eq(p.toastPosition.y, 201, "done saves rounded coordinates")
-T.BeginMove(); T.TentativePosition("TOP", 9, 8)
-P.Set("appearance.toast.locked", "on")
-eq(T.move, nil, "locking cancels move")
-eq(T.BeginMove(), false, "locked move refused")
-T.SavePosition("TOP", 9, 8); eq(p.toastPosition.y, 201, "locked direct save refused")
-T.ResetPosition(); eq(p.toastPosition.y, 201, "locked reset refused")
-P.Set("appearance.toast.locked", "off")
-T.BeginMove(); T.TentativePosition("TOP", 9, 8)
-local other = { toastOpacity = 0.8 }
-ns.addon.db.profile = other
-eq(T.DoneMove(), false, "cross-profile commit refused")
-eq(other.toastPosition, nil, "tentative coordinates never leak into new scope")
-ns.addon.db.profile = p
-T.ResetPosition(); eq(p.toastPosition.y, -140, "reset position")
-eq(p.toastTextOpacity, 0.2, "reset retains appearance")
 -- Demos and live pickups use independent entries, queues and deduplication.
 T.factory = function()
     return { Set = function() end, Place = function() end, SetAlpha = function() end, Show = function() end, Hide = function() end }
@@ -118,16 +99,12 @@ eq(p.toastTextOpacity, 0.2, "clear retains appearance")
 H.load("Options/Options.lua", ns)
 local notices = 0
 ns.Options.NotifyChange = function() notices = notices + 1 end
-local appearance = ns.Options.Appearance(4)
-run("set appearance.toast.text-opacity 80")
-eq(appearance.args.textOpacity.get(), 80, "CLI updates UI getter")
-appearance.args.textOpacity.set(nil, 25)
-eq(run("get appearance.toast.text-opacity")[1], "appearance.toast.text-opacity = 25", "UI uses CLI validator and units")
+run("set toast off")
+eq(ns.Options.Home(1).args.toast.get(), false, "CLI updates UI getter")
+ns.Options.Home(1).args.toast.set(nil, true)
+eq(run("get toast")[1], "toast = on", "UI writes the CLI value")
 eq(notices, 2, "both setters notify open UI")
-p.toast = false
-eq(appearance.args.textOpacity.disabled(), true, "dependent appearance disabled")
-eq(appearance.args.textOpacity.get(), 25, "disabled controls retain values")
-eq(ns.Options.Home(1).args.toastMove, nil, "movement relocated off Home")
+eq(ns.Options.Appearance(4).args.scale, nil, "Shared notices owns the size")
 -- A missing confirmation cannot clear records. Only an accepted current answer can.
 H.load("Core/Adapter.lua", ns)
 ns.Adapter.env = {}
@@ -146,7 +123,7 @@ ns.Adapter.ConfirmClearLog(ns.Log.Clear)
 request.confirm()
 ns.Libraries=nil
 eq(#ns.addon.db.global.log, 0, "explicit accept clears log")
-eq(p.toastTextOpacity, 0.25, "confirmation never clears settings")
+eq(p.toastTextOpacity, 0.2, "confirmation never clears settings")
 -- Render contract with actual drawing code and measured synthetic text heights.
 local made = {}
 local function node(kind)
@@ -183,7 +160,7 @@ H.load("Core/Libraries.lua", ns)
 ns.Adapter.env = { CreateFrame = function(kind) return node(kind) end, UIParent = {} }
 CreateFrame = ns.Adapter.env.CreateFrame
 H.load("UI/Toast.lua", ns); T = ns.Toast
-p.toastBackgroundOpacity, p.toastTextOpacity, p.toastScale = 0, 0.8, 1.5
+p.toastBackgroundOpacity, p.toastTextOpacity, p.toastIconOpacity, p.toastScale = 0, 0.8, 0.2, 1.5
 local f = T.factory()
 f:Set(nil, string.rep("Long localized title ", 8), string.rep("Endgame recommendation ", 10), p.colors.endgame)
 eq(made[1].height > 40, true, "long copy grows frame")
@@ -199,20 +176,6 @@ f:SetAlpha(0.5)
 eq(made[1].alpha, 0.5, "lifetime fade is separate")
 eq(made[3].alpha, 1, "background refresh applies")
 eq(made[6].alpha, 0.25, "existing text refresh applies")
-local anchor = p.toastPosition
-T.ShowMover()
-local mover
-for _, n in ipairs(made) do if n.scripts.OnKeyDown then mover = n end end
-eq(mover ~= nil, true, "mover has Escape handler")
-T.TentativePosition("TOP", 2, 3)
-mover.scripts.OnKeyDown(mover, "ESCAPE")
-eq(T.move, nil, "Escape cancels transaction")
-eq(p.toastPosition, anchor, "Escape keeps persisted anchor")
-T.ShowMover(); mover:SetPoint("TOP", nil, "TOP", 8, -70)
-mover.scripts.OnDragStop(mover)
-eq(p.toastPosition, anchor, "real drag-stop does not save")
-T.DoneMove(); eq(p.toastPosition.y, -70, "Done commits measured frame point")
--- Repeat with the actual helper. A later provider must not bypass the profile guard.
 local panel = #made
 local shared = T.factory()
 p.toastBackgroundOpacity = 0
@@ -226,17 +189,4 @@ shared:Set(1,"Item","Reason",p.colors.endgame)
 shared:SetAlpha(1)
 eq(made[panel + 3].shown, true, "restored fill")
 eq(made[panel + 3].alpha, 0.8, "independent background")
-T.ShowMover()
-mover.scripts.OnKeyDown(mover, "ESCAPE")
-eq(T.move, nil, "shared move cancelled")
-T.ShowMover()
-mover:SetPoint("TOP", nil, "TOP", 6, -57)
-mover.scripts.OnDragStop(mover)
-eq(mover.scripts.OnMouseUp, nil, "right click cannot commit")
-T.DoneMove()
-eq(p.toastPosition.y, -57, "Done confirms shared move")
-T.BeginMove()
-ns.addon.db.profile = other
-eq(T.DoneMove(), false, "shared move rejects switched profile")
-eq(other.toastPosition, nil, "no write into another profile")
 H.done()

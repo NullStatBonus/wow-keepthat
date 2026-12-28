@@ -11,7 +11,7 @@ local function own()
     return { tooltip = false, toast = true, debug = true,
         toastPosition = { point = "BOTTOM", x = 12, y = 200 },
         toastBackgroundOpacity = 0.5, toastTextOpacity = 0.8,
-        locations = { bank = false } }
+        locations = { bank = false }, theme = "black" }
 end
 
 -- A profile as AceDB writes it at logout: AceDB copies the defaults into the active profile and drops the

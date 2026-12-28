@@ -46,6 +46,7 @@ local function fresh(opts)
     ns.invalidated = 0
     local realInvalidate = ns.Context.Invalidate
     ns.Context.Invalidate = function() ns.invalidated = ns.invalidated + 1; realInvalidate() end
+    H.load("Core/Slash.lua", ns)
     H.load("Options/Options.lua", ns)
     ns.realNotify = ns.Options.NotifyChange
     ns.Options.NotifyChange = function() end
@@ -411,40 +412,35 @@ ns.Integrations = { Status = function(k)
     if k == "professionjournal" then return { detected = true, working = false, reason = "not started" } end
     return { detected = true, working = false, reason = "failed: hook failed" }
 end }
-eq(plain(status("bagnon")), "Not detected.", "not installed")
-eq(plain(status("baganator")), "Detected and working.", "working")
+eq(plain(status("bagnon")), "Not installed", "not installed")
+eq(plain(status("baganator")), "Available", "working")
 eq(status("auctionator"), "|cffd9a066Stopped after an error. See /kt log.|r", "a failure is short and amber; the reason is in /kt log")
 eq(ns.Options.StatusText("auctionator"), "Stopped after an error: hook failed", "the full reason is still available")
-eq(plain(status("ellesmereui")), "Detected, turned off here.", "turned off")
-eq(plain(status("professionjournal")), "Detected, starts when its setting is on.", "not started")
+eq(plain(status("ellesmereui")), "Turned off", "turned off")
+eq(plain(status("professionjournal")), "Turned off", "not started")
 before = ns.invalidated
 integ.args.use_bagnon.set(nil, false)
 eq(ns.addon.db.profile.integrations.bagnon, false, "integration toggle writes the profile")
 eq(ns.invalidated, before + 1, "integration toggle invalidates")
 local names = {}
 for _, row in ipairs(ns.Options.INTEGRATIONS) do names[#names + 1] = row.name end
-eq(table.concat(names, "|"), "Baganator|Bagnon|EllesmereUI Bags|Auctionator|DFL Profession Journal", "the five integrations")
+eq(table.concat(names, "|"), "Baganator|Bagnon|EllesmereUI Bags|Auctionator|Profession Journal", "the five integrations")
 
 -- Estimate leveling cost (spec settings): a toggle under the Auctionator row, off by default, disabled with a reason.
 do
-    local box = integ.args.options_auctionator
-    eq(box.type, "group", "the estimate controls sit in a box under the Auctionator row")
-    eq(box.inline, true, "the box is inline, part of the page")
-    eq(box.name, "Auctionator options", "the box is named after the addon")
-    eq(box.order > integ.args.use_auctionator.order and box.order < integ.args.use_professionjournal.order, true, "the box sits between the Auctionator row and the next integration")
-    local est = integ.args.options_auctionator.args.estimateLevelingCost
+    local est = integ.args.estimateLevelingCost
     eq(est.name, "Estimate leveling cost", "the estimate toggle is named")
     eq(est.get(), false, "the estimate is off by default")
     ns.AuctionatorExport = { EstimateReason = function() return "Auctionator is needed." end }
     eq(est.disabled(), true, "disabled while the estimate cannot be used")
-    eq(integ.args.options_auctionator.args.why_estimate.hidden(), false, "the reason shows")
-    eq(plain(name(integ.args.options_auctionator.args.why_estimate)), "Auctionator is needed.", "and says why")
-    eq(integ.args.options_auctionator.args.help_estimate.hidden(), true, "no action help while the control is disabled")
+    eq(integ.args.why_estimate.hidden(), false, "the reason shows")
+    eq(plain(name(integ.args.why_estimate)), "Auctionator is needed.", "and says why")
+    eq(integ.args.help_estimate.hidden(), true, "no action help while the control is disabled")
     ns.AuctionatorExport = { EstimateReason = function() return nil end }
     eq(est.disabled(), false, "enabled while the estimate can be used")
-    eq(integ.args.options_auctionator.args.why_estimate.hidden(), true, "no reason when enabled")
-    eq(integ.args.options_auctionator.args.help_estimate.hidden(), false, "the action help shows when enabled")
-    eq(plain(name(integ.args.options_auctionator.args.help_estimate)), "The profession page shows the estimated cost of the leveling list. Hold Shift over a material to see the estimated cost of the amount you still need.", "the help says both places")
+    eq(integ.args.why_estimate.hidden(), true, "no reason when enabled")
+    eq(integ.args.help_estimate.hidden(), false, "the action help shows when enabled")
+    eq(plain(name(integ.args.help_estimate)), "The profession page shows the estimated cost of the leveling list. Hold Shift over a material to see the estimated cost of the amount you still need.", "the help says both places")
     ns.AuctionatorExport = nil
     eq(est.disabled(), true, "no export module: disabled")
     before = ns.invalidated
@@ -482,7 +478,7 @@ local era = fresh({ client = "era" })
 local ip = era.Options.Integrations(3)
 eq(plainName(ip.args.era), "Integrations are not yet available on Classic Era.", "Classic Era line")
 eq(ip.args.use_baganator, nil, "no unavailable toggles on Era")
-eq(ip.args.options_auctionator, nil, "no unusable price settings")
+eq(ip.args.estimateLevelingCost, nil, "no unusable price settings")
 era.Adapter.RecipeRecordable = function() return false end
 eq(era.Options.Home(1).args.recipeOrder.hidden(), true, "no learned sort when unsupported")
 eq(ip.args.status_baganator, nil, "the message shows once, not under every addon")
@@ -531,7 +527,7 @@ local about = ns.Options.About(6)
 eq(about.args.title.name, "KeepThat", "about: the name, large")
 eq(plain(about.args.version.name), "Version 9.9.9", "the version, small and grey")
 eq(about.args.guide, nil, "no line listing the pages; the tree already names them")
-eq(about.args.cmd_kt.name, "|cffdddddd/kt|r  |cffaaaaaaOpen these settings.|r", "one command per line, neutral then grey")
+eq(about.args.cmd_1.name, "|cffdddddd/kt|r  |cffaaaaaaOpen the settings.|r", "one command per line, neutral then grey")
 local tree = ns.Options.Build()
 for _, k in ipairs({ "home", "materials", "integrations", "advanced", "about" }) do eq(tree.args[k] ~= nil, true, "page " .. k) end
 
@@ -540,7 +536,7 @@ local registered, selected, opened = {}, {}, 0
 local callbacks = {}
 local notified, launcher, query, path, missingProfiles
 ns.LTTProvider=function() return {NewTabbedPage=function(page) return page end},17 end
-ns.Libraries={Has=function() return false end,Themes=function() end,Colored=function(o) return o end,Call=function(method,config,options)
+ns.Libraries={Has=function() return false end,Themes=function() end,CloseStyle=function() end,Colored=function(o) return o end,Call=function(method,config,options)
     if method=="NewSettingsRegistry" then
         return {Register=function(app,o) registered[app]=o;return true end,
             Notify=function(app) notified=app end}
@@ -626,19 +622,7 @@ ns.addon.db.profile.toast = false
 eq(appearance.toastHelp.hidden(), false, "disabled toast has visible next step")
 ns.addon.db.profile.toast = true
 eq(appearance.toastHelp.hidden(), true, "enabled toast hides obsolete enabling instruction")
-ns.addon.db.profile.toastLocked = true
-local pos = appearance.position.args
-eq(pos.move.disabled(), true, "locked position")
-eq(pos.help.hidden(), false, "unlock help")
-ns.addon.db.profile.toastLocked = false
-ns.Toast = { move = {} }
-eq(pos.move.hidden(), true, "move hidden during drag")
-eq(pos.done.hidden(), false, "save visible")
-eq(pos.cancel.hidden(), false, "cancel visible")
-ns.Toast.move = nil
-eq(pos.done.hidden(), true, "idle hides save")
-eq(pos.help.hidden(), true, "idle hides instructions")
-eq(pos.reset.disabled(), false, "unlocked")
+eq(appearance.position, nil, "Shared notices owns the position")
 eq(appearance.previews.args.tooltip.name, "Item tooltip", "preview identifies its surface")
 eq(contextual.args.materials.args.blacksmithing.args.scope ~= nil, true, "profession page shows scope")
 eq(contextual.args.materials.args.blacksmithing.args.i12360.args.scope ~= nil, true, "material page shows scope")
@@ -654,7 +638,7 @@ do
     local a = ns.Options.Appearance(4).args
     local s, c = a.toastSound, a.toastSoundChannel
     eq(s.type, "select", "sound is a dropdown")
-    eq(s.order > a.scale.order and c.order == s.order + 2, true, "after Scale, then channel")
+    eq(s.order > a.toastHelp.order and c.order == s.order + 2, true, "under Loot toast, then channel")
     local order = s.sorting()
     eq(#order, 11, "None and ten sounds without the library")
     eq(order[1], "none", "None first"); eq(order[2], "auction", "Auction open next"); eq(order[8], "murloc", "Murloc aggro listed")

@@ -39,10 +39,12 @@ function B.Call(method, ...)
     end
 end
 
--- The player's theme covers every KeepThat window. Black is KeepThat's own look and the default.
+-- The player's theme covers every KeepThat window. Black is KeepThat's own look, and the start look before 1.1.0.
 function B.Themes()
     if B.themes == nil then
         B.themes = B.Has("NewThemes") and B.Call("NewThemes", {
+            id="KeepThat", addon=ns.L["KeepThat"], saved=ns.addon.db.global,
+            look=function() return ns.addon.db.profile.look end,
             get=function() return ns.addon.db.profile.theme end,
             set=function(id) ns.addon.db.profile.theme = id; return true end,
             themes={{id="black", title=ns.L["Black"], style={["surface.panel.fill"]={0,0,0}}}},
@@ -59,6 +61,11 @@ function B.Colored(options)
     if themes then options.style = themes.Style()
     else options.rgb, options.popupRgb = {0,0,0}, {0,0,0} end
     return options
+end
+
+-- An older active library refuses the shared glyphs, and then the window would not open.
+function B.CloseStyle()
+    return B.Has("NewGlyphButton") and "glyph" or nil
 end
 
 function B.Row(pin)
