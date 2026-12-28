@@ -4,7 +4,9 @@ local addon = LibStub("AceAddon-3.0"):NewAddon(addonName, "AceEvent-3.0", "AceCo
 ns.addon = addon
 
 function addon:OnInitialize()
+    ns.Presentation.KeepBlack(_G.KeepThatDB)
     self.db = LibStub("AceDB-3.0"):New("KeepThatDB", ns.defaults, true)
+    self.db.global.classicStart = true
     -- First, so the restored profile is the one the presentation upgrade runs on (SetProfile replaces it).
     local oldKey = ns.Adapter.LegacyCharacterKey()
     ns.ProfileKey.Migrate(self.db, oldKey)
@@ -43,6 +45,11 @@ function addon:OnEnable()
         ns.Listen(self, event, invalidate)
     end
     if ns.Tooltip and ns.Tooltip.Attach then ns.Tooltip.Attach() end
+    if ns.Toast and ns.Toast.Join then
+        local ok, err = pcall(ns.Toast.Join)
+        if not ok and ns.Log then ns.Log.Failure("toast", err) end
+    end
+    if ns.Context.AnswerMessages then ns.Context.AnswerMessages() end
     ns.Context.ready = true
 end
 

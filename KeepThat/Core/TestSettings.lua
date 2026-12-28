@@ -30,14 +30,12 @@ function TS.State()
     return "on", m.runId
 end
 
--- Closes what holds the old settings before a swap: the toast move mode (it would save its position into
--- the other profile) and the KeepThat window. Samples on screen are redrawn by refresh().
+-- Closes the KeepThat window before a swap: it holds the old settings.
 local function closeOpen()
-    if ns.Toast and ns.Toast.CancelMove then pcall(ns.Toast.CancelMove) end
     if ns.Options and ns.Options.Close then pcall(ns.Options.Close) end
 end
 
--- After a swap every setting changed at once: redraw what reads them (the toast anchor, marks, tooltips).
+-- After a swap every setting changed at once: redraw what reads them (notices, marks, tooltips).
 local function refresh()
     local d = db()
     if ns.Presentation then
@@ -50,7 +48,9 @@ end
 -- A fresh test profile: drop any old one, switch to it, then set the test values.
 local function useTestProfile(debug)
     local d = db()
-    if d:GetCurrentProfile() == TS.PROFILE then d:ResetProfile(nil, true)
+    if d:GetCurrentProfile() == TS.PROFILE then
+        d:ResetProfile(nil, true) -- without callbacks, so tell the toast
+        if ns.Toast then ns.Toast.OnProfile("OnProfileReset") end
     else
         if d.profiles and d.profiles[TS.PROFILE] then d:DeleteProfile(TS.PROFILE, true) end
         d:SetProfile(TS.PROFILE)

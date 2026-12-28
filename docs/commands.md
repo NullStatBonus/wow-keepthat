@@ -15,17 +15,18 @@ This page lists every `/kt` slash command and every public setting key supported
 | Command | What it does |
 | --- | --- |
 | `/kt` | Opens the settings on the Home page. |
-| `/kt settings [page]` | Opens Home, Materials, Integrations, Appearance, Profiles, Advanced or About; page names are case insensitive. |
+| `/kt settings <page>` | Opens Home, Materials, Integrations, Appearance, Profiles, Advanced or About; page names are case insensitive. Without a page it opens Home. |
 | `/kt find <name>` | Finds materials by client or English name; one match opens its page, several open Materials filtered to the name. |
-| `/kt demo` | Previews three sample loot toasts, a sample tooltip and a tint sample even with features off. Repeating replaces samples; real loot state stays separate. If live loot toasts are showing, it asks you to wait. |
-| `/kt preview [kind]` | Lists preview kinds, or shows one sample toast, tooltip, tint or copy box. |
-| `/kt status [topic]` | Show scope, Endgame, Leveling and stock. Use `/kt status all` for all settings keys and integrations. Use `appearance` for toast controls, `diagnostics` for debug recording and log size, `domain` for category marks or `stock` for counts. |
+| `/kt demo` | Previews three sample loot toasts, a sample tooltip and a tint sample even with features off. Repeating replaces samples; real loot state stays separate. If live loot toasts are showing, it asks you to wait. If KeepThat or its loot notices are muted, it says so. |
+| `/kt preview <name>` | Shows one sample: `toast`, `tooltip`, `tint` or `copy`. Without a name it lists them. |
+| `/kt status [topic]` | Show scope, Endgame, Leveling and stock. Use `/kt status all` for all settings keys and integrations. Use `appearance` for what shows, `diagnostics` for debug recording and log size, `domain` for category marks or `stock` for counts. |
 | `/kt status all` | Show the full status list. All commands also accept `/keepthat` in place of `/kt`. |
 | `/kt status stock` | Lists the characters counted in your stock and which banks or mailboxes are not counted yet. |
-| `/kt help [topic]` | Lists commands or targeted appearance, diagnostics or domain help. |
+| `/kt help [topic]` | Lists every command, like **About → CLI**. A topic (`appearance`, `domain`, `diagnostics` or `stock`) gives more detail. |
 | `/kt help stock` | Explains the stock commands and settings. |
-| `/kt get <key>` | Reads a supported setting without changing it. |
-| `/kt set <key> <value>` | Validates and updates one setting, with a short confirmation. |
+| `/kt get` | Lists every setting below as `key = value`. |
+| `/kt get <key>` | Reads one setting without changing it. |
+| `/kt set <key> <value>` | Changes one setting and answers with `key = value`. A wrong value changes nothing, and the answer names the values that fit. |
 
 ### Debug & bug-report commands
 
@@ -34,7 +35,7 @@ This page lists every `/kt` slash command and every public setting key supported
 | `/kt debug on` | Starts recording diagnostics. |
 | `/kt debug off` | Stops recording. |
 | `/kt log` | Review a support summary. If the window fails, use **Retry** on **Advanced**. Names, raw errors and history stay local. Press Escape while the shared report has focus to close it. |
-| `/kt log clear` | Confirms before clearing recorded diagnostics and failures; keeps your gameplay data and settings. |
+| `/kt log clear` | Asks first, also when nothing is recorded. **Clear recording** removes only the recorded lines and failures; your settings, materials and stock stay. |
 
 See [Reporting a problem](faq.md#reporting-a-problem) for step-by-step bug-report instructions.
 
@@ -63,11 +64,11 @@ Public keys read and update the active profile (shared or per-character):
 | `toast` | `on` or `off` | `off` |
 | `tooltip` | `on` or `off` | `on` |
 | `stock.reminder` | `on` or `off` | `on` |
-| `appearance.toast.locked` | `on` or `off` | `off` |
-| `appearance.toast.background-opacity` | Whole numbers `0`–`100` | `80` |
+| `appearance.toast.background-opacity` | Whole numbers `0`–`100` | `100` |
 | `appearance.toast.text-opacity` | Whole numbers `0`–`100` | `100` |
-| `appearance.toast.icon-opacity` | Whole numbers `0`–`100` | Inherits text opacity until edited |
-| `appearance.toast.scale` | Whole numbers `50`–`200` | `100` |
+| `appearance.toast.icon-opacity` | Whole numbers `0`–`100` | Same as the text until edited |
+| `appearance.toast.scale` | Whole numbers `25`–`250` | `100` |
+| `appearance.toast.locked` | `on` or `off` | `off` |
 
 Example:
 
@@ -75,9 +76,11 @@ Example:
 /kt set appearance.toast.text-opacity 80
 ```
 
+The `appearance.toast.*` keys change the look that shows now. If KeepThat has its own group, only KeepThat changes. If not, all compatible addons change, and a second chat line says so. `appearance.toast.locked` locks the place of KeepThat's own group.
+
 ### Command & preview rules
 
 - Existing saved values take precedence over defaults.
 - No SavedVariables paths, executable input, or trailing arguments are accepted.
 - Existing command names remain; no new aliases are introduced.
-- Preview samples do not consume real loot deduplication or trigger integrations. Sample toasts fade after four seconds, the tooltip sample expires after fifteen seconds, and the tint sample expires after four seconds.
+- Preview samples do not consume real loot deduplication or trigger integrations. Sample toasts fade after about three seconds, the tooltip sample expires after fifteen seconds, and the tint sample expires after four seconds.

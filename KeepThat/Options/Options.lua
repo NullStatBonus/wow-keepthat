@@ -138,7 +138,7 @@ function Options.Home(order)
             return (v == "unlearned" or v == "skill") and v or "learned"
         end,
         set = function(_, v) profile().recipeOrder = v; changed() end })
-    profileToggle(g, "toast", L["Loot toast"], L["Show a small message when you loot a material worth keeping."])
+    profileToggle(g, "toast", L["Show notices on screen"], L["Show a notice when you loot a material worth keeping."])
     profileToggle(g, "stockReminder", L["Login reminder"], L["Remind you at login when a character's bank or mailbox is not counted."], "stock.reminder")
     profileToggle(g, "mask", L["Icon tint"], L["Tint the icon of a material worth keeping."])
     add(g, "locations", {
@@ -152,15 +152,15 @@ function Options.Home(order)
         function() return not profile().mask end)
     note(g, "locationHelp", grey(L["Turn on Icon tint to change locations. Saved choices stay the same."]), function() return profile().mask end)
     gap(g, "nextGap")
-    text(g, "next", L["Review items in Materials. Set colors, size and position in Appearance."])
+    text(g, "next", L["Review items in Materials. Set colors and sound in Appearance."])
     return g
 end
 
 function Options.Appearance(order)
     local g = page(L["Appearance"], order)
-    introduction(g, L["Make recommendations easy to read"], L["Set colors, size and position here. Turn features on or off in Home."])
+    introduction(g, L["Make recommendations easy to read"], L["Set colors and sound here. Turn features on or off in Home."])
     add(g, "h_colors", { type = "header", name = L["Category colors"] })
-    note(g, "colorHelp", grey(L["Category colors apply to tooltips, toasts and icon tints. Tooltips and toasts also show category names."]))
+    note(g, "colorHelp", grey(L["Category colors apply to tooltips, notices and icon tints. Tooltips and notices also show category names."]))
     colorPicker(g, "endgame", L["Endgame color"], L["The color used for endgame materials."])
     colorPicker(g, "leveling", L["Leveling color"], L["The color used for leveling materials."])
     gap(g, "tintGap")
@@ -173,29 +173,16 @@ function Options.Appearance(order)
         set = function(_, v) profile().maskOpacity = v; changed() end })
     note(g, "maskHelp", grey(L["Icon tint is off. Turn it on in Home to change strength."]), function() return profile().mask end)
     gap(g, "toastGap")
-    add(g, "h_toast", { type = "header", name = L["Loot toast"] })
-    note(g, "toastContext", grey(L["Background opacity controls the panel and accent. Text and icon opacity controls the content. Set Scale to 100 for normal size."]))
-    note(g, "toastHelp", grey(L["Loot toast is off. Turn it on in Home to change opacity, scale and sound. You can still preview the toast."]), function() return profile().toast end)
-    colorPicker(g, "background", L["Background color"], L["Choose the background color of loot toasts."])
-    local function control(id, key, label)
-        local e = ns.Presentation.keys[key]
-        add(g, id, { type = "range", width = 1.5, name = label,
-            min = e.min, max = e.max, step = 1,
-            disabled = function() return not profile().toast end,
-            get = e.get, set = function(_, v) ns.Presentation.Set(key, v) end })
-    end
-    control("backgroundOpacity", "appearance.toast.background-opacity", L["Background opacity"])
-    control("textOpacity", "appearance.toast.text-opacity", L["Text opacity"])
-    control("iconOpacity", "appearance.toast.icon-opacity", L["Icon opacity"])
-    control("scale", "appearance.toast.scale", L["Scale"])
+    add(g, "h_toast", { type = "header", name = L["Loot notices"] })
+    note(g, "toastHelp", grey(L["Loot notices are off. Turn them on in Home to change the sound."]), function() return profile().toast end)
     -- Toast sound (spec settings, "Toast sound picker"; design D5). The list is built when the page is built or
     -- refreshed, since sound packs register with LibSharedMedia after login; a pack registered while the page
     -- is open appears on the next refresh. A saved pack that is gone shows the default.
     local S = ns.Sounds
     local function packs() return ns.Adapter and ns.Adapter.SoundPacks and ns.Adapter.SoundPacks() or nil end
     local function channel() return profile().toastSoundChannel end
-    add(g, "toastSound", { type = "select", width = 1.5, name = L["Sound"],
-        desc = L["Plays when a new loot toast appears. Select Play to hear the chosen sound."],
+    add(g, "toastSound", { type = "select", width = 1.5, name = L["Sound cue"],
+        desc = L["Plays when a new loot notice appears. Select Play to hear the chosen sound."],
         disabled = function() return not profile().toast end,
         values = function()
             local v = {}
@@ -220,7 +207,7 @@ function Options.Appearance(order)
             if not profile().toast or key == S.none then return false end
             return S.Play(key, channel(), ns.Adapter)
         end })
-    add(g, "toastSoundChannel", { type = "select", name = L["Sound channel"],
+    add(g, "toastSoundChannel", { type = "select", name = L["Volume channel"],
         desc = L["Master plays even when game sound effects are off."],
         disabled = function() return not profile().toast end,
         values = { Master = L["Master"], SFX = L["Sound effects"] },
@@ -228,28 +215,11 @@ function Options.Appearance(order)
         get = function() return channel() == "SFX" and "SFX" or "Master" end,
         set = function(_, v) profile().toastSoundChannel = v; changed() end })
     local previews = add(g, "previews", { type = "group", inline = true, name = L["Preview"], args = {} })
-    add(previews, "toast", { type = "execute", name = L["Loot toast"], width = 0.8, func = function() ns.Toast.Demo(1, 1) end })
+    add(previews, "toast", { type = "execute", name = L["Loot notices"], width = 0.8, func = function() ns.Toast.Demo(1, 1) end })
     add(previews, "tooltip", { type = "execute", name = L["Item tooltip"], width = 0.8,
         desc = L["Hold Shift for sample skills and counts."], func = function() return ns.Tooltip.Preview() end })
     add(previews, "tint", { type = "execute", name = L["Icon tint"], width = 0.8, func = function() return ns.Adapter.ShowTintSample(profile()) end })
 
-    local position = add(g, "position", { type = "group", inline = true, name = L["Toast position"], args = {} })
-    local function moving() return ns.Toast and ns.Toast.move ~= nil end
-    local function idle() return not moving() end
-    local function locked() return profile().toastLocked end
-    add(position, "locked", { type = "toggle", name = L["Lock position"], hidden = moving,
-        get = locked, set = function(_, value) ns.Presentation.Set("appearance.toast.locked", value and "on" or "off") end })
-    add(position, "move", { type = "execute", name = L["Move"], width = 0.6,
-        hidden = moving, disabled = locked, func = function() ns.Toast.ShowMover() end })
-    add(position, "reset", { type = "execute", name = L["Reset position"], width = 0.9,
-        desc = L["Move the newest toast back to the top center. Keep colors and scale."],
-        hidden = moving, disabled = locked, func = function() ns.Toast.ResetPosition() end })
-    add(position, "done", { type = "execute", name = L["Done"], width = 0.6, hidden = idle, func = function() ns.Toast.DoneMove() end })
-    add(position, "cancel", { type = "execute", name = L["Cancel"], width = 0.6, hidden = idle, func = function() ns.Toast.CancelMove() end })
-    note(position, "help", function()
-        if locked() then return grey(L["Clear Lock position to move or reset the toast."]) end
-        return grey(L["Drag the sample. Select Done to save or Cancel to discard the change."])
-    end, function() return not locked() and idle() end)
     return g
 end
 
@@ -1032,6 +1002,7 @@ local function collectionPage()
     local lib = ns.Libraries
     if not lib.Has or not lib.Has("NewCollectionPage","NewCollectionBrowser") then return end
     local source = Options.CollectionSource()
+    source.closeStyle = lib.CloseStyle()
     local render = lib.Call("NewCollectionPage",source)
     if type(render) ~= "function" then return end
     local cue, status, current, width, top
@@ -1056,9 +1027,10 @@ local function collectionPage()
                     local _, off = shownCategories()
                     status.frame:ClearAllPoints()
                     status.frame:SetPoint("TOPLEFT",0,-top-(view.collection and view.collection.frame:GetHeight() or 0))
-                    status.Render(width,off and "warning" or "info",L["Marks"],
-                        off and L["Both categories are turned off on Home. All materials are shown, but none are marked."] or legend())
-                    status.frame:Show()
+                    -- The browser shows the category colors itself.
+                    if off then status.Render(width,"warning",L["Marks"],
+                        L["Both categories are turned off on Home. All materials are shown, but none are marked."]) end
+                    status.frame:SetShown(off)
                 end
             end
             source.display = function(group,item,detail)
@@ -1220,7 +1192,7 @@ Options.INTEGRATIONS = {
     { key = "bagnon", name = "Bagnon" },
     { key = "ellesmereui", name = "EllesmereUI Bags" },
     { key = "auctionator", name = "Auctionator" },
-    { key = "professionjournal", name = "DFL Profession Journal" },
+    { key = "professionjournal", name = "Profession Journal" },
 }
 
 -- ns.Integrations.Status(key) is written by the integrations; it may be missing, and its answer is
@@ -1236,15 +1208,14 @@ function Options.StatusText(key, status)
     if ns.client == "era" then return L["Not available on Classic Era."] end
     local s = status or integrationStatus(key)
     if not s then return L["Status not known yet."] end
-    if not s.detected then return L["Not detected."] end
-    if s.working then return L["Detected and working."] end
+    if not s.detected then return L["Not installed"] end
+    if s.working then return L["Available"] end
     local reason = type(s.reason) == "string" and s.reason or ""
-    if reason == "off" then return L["Detected, turned off here."] end
-    if reason == "not started" then return L["Detected, starts when its setting is on."] end
+    if reason == "off" or reason == "not started" then return L["Turned off"] end
     if reason == "not on Classic Era" then return L["Not available on Classic Era."] end
     local why = reason:match("^failed: (.+)$")
     if why then return L["Stopped after an error: %s"]:format(why) end
-    return L["Detected but not working."]
+    return L["Installed but not working."]
 end
 
 -- Status line under each addon: grey, short, amber only for a failure (the reason is in /kt log).
@@ -1258,11 +1229,19 @@ function Options.StatusLine(key)
 end
 
 local integrationPurpose = {
-    baganator = L["Tints bag and bank icons. Turn on Icon tint and select locations in Home."],
-    bagnon = L["Tints bag and bank icons. Turn on Icon tint and select locations in Home."],
-    ellesmereui = L["Tints item icons. Turn on Icon tint and select locations in Home."],
-    auctionator = L["Exports shopping lists from Materials. Export replaces the category's KeepThat list."],
-    professionjournal = L["Adds profession routes to leveling counts. Counts use your current skill."],
+    baganator = L["Tints bag and bank icons."],
+    bagnon = L["Tints bag and bank icons."],
+    ellesmereui = L["Tints item icons."],
+    auctionator = L["Exports shopping lists from Materials."],
+    professionjournal = L["Adds profession routes to leveling counts."],
+}
+-- What the player should know next: a line on the integration's page.
+local integrationNote = {
+    baganator = L["Turn on Icon tint and select locations in Home."],
+    bagnon = L["Turn on Icon tint and select locations in Home."],
+    ellesmereui = L["Turn on Icon tint and select locations in Home."],
+    auctionator = L["Each export replaces the matching KeepThat list in Auctionator."],
+    professionjournal = L["Counts use your current skill."],
 }
 
 function Options.Integrations(order)
@@ -1288,15 +1267,12 @@ function Options.Integrations(order)
         })
         if key == "auctionator" then
             -- Spec settings, "Estimate leveling cost setting": off by default; one setting for the page and the tooltip.
-            -- It sits in an inline box under the Auctionator row so it reads as part of that integration.
             local function reason()
                 local A = ns.AuctionatorExport
                 if not (A and A.EstimateReason) then return L["Auctionator is needed."] end
                 return A.EstimateReason()
             end
-            local box = { type = "group", inline = true, name = L["Auctionator options"], args = {} }
-            add(g, "options_auctionator", box)
-            add(box, "estimateLevelingCost", {
+            add(g, "estimateLevelingCost", {
                 type = "toggle", width = "full", name = L["Estimate leveling cost"],
                 disabled = function() return reason() ~= nil end,
                 get = function() return profile().estimateLevelingCost == true end,
@@ -1307,13 +1283,13 @@ function Options.Integrations(order)
                     changed()
                 end,
             })
-            add(box, "help_estimate", { type = "description", fontSize = "small", width = "full",
+            add(g, "help_estimate", { type = "description", fontSize = "small", width = "full",
                 hidden = function() return reason() ~= nil end,
                 name = function()
                     return grey(L["The profession page shows the estimated cost of the leveling list."] .. " "
                         .. L["Hold Shift over a material to see the estimated cost of the amount you still need."])
                 end })
-            add(box, "why_estimate", { type = "description", fontSize = "small", width = "full",
+            add(g, "why_estimate", { type = "description", fontSize = "small", width = "full",
                 hidden = function() return reason() == nil end,
                 name = function() return grey(reason() or "") end })
         end
@@ -1417,10 +1393,7 @@ function Options.Advanced(order)
     })
     note(g, "debugHelp", grey(L["Turn recording on. Repeat the problem. Open the report. Press Ctrl+A, then Ctrl+C to copy it. Turn recording off."]))
     add(g,"clear",{type="execute",name=L["Clear recording"],
-        disabled=function() return #db().global.log==0 and #ns.Log.failures==0 end,
-        func=function()
-            ns.Log.ConfirmClear(Options.NotifyChange)
-        end})
+        func=function() ns.Log.ConfirmClear(Options.NotifyChange) end})
     note(g, "clearHelp", grey(L["Use /kt log clear to clear diagnostics after confirmation. Settings and material choices stay the same."]))
     add(g, "report", {
         type = "execute", width = 1.5, name = L["Show debug report"],
@@ -1433,16 +1406,6 @@ end
 
 -- About: the name large, the version small and grey, one sentence, then the commands (neutral) with grey
 -- explanations, each on its own line.
-local function commandList()
-    return {
-        { "kt", "/kt", L["Open these settings."] },
-        { "find", "/kt find <name>", L["Find a material and open its settings when there is one match."] },
-        { "demo", "/kt demo", L["Show sample toasts, a random item tooltip and an isolated tint."] },
-        { "debug", "/kt debug on", L["Record diagnostics while you repeat a problem."] },
-        { "log", "/kt log", L["Copy the debug report to share it."] },
-    }
-end
-
 function Options.About(order)
     local g = page(L["About"], order)
     add(g, "title", { type = "description", fontSize = "large", width = "full", name = L["KeepThat"], hidden = sharedOpen })
@@ -1452,50 +1415,43 @@ function Options.About(order)
     text(g, "what", L["Marks the materials worth keeping, so you do not sell what you will need later."])
     gap(g, "g1")
     add(g, "h_cmds", { type = "header", name = L["Commands"] })
-    local commands = commandList()
-    for _, c in ipairs(commands) do
-        text(g, "cmd_" .. c[1], L["|cffdddddd%s|r  %s"]:format(c[2], grey(c[3])))
-    end
+    local commands, topics = ns.Slash.Commands()
+    for i, c in ipairs(commands) do text(g, "cmd_" .. i, L["|cffdddddd%s|r  %s"]:format(c[1], grey(c[2]))) end
     gap(g, "helpGap")
     add(g, "h_help", { type = "header", name = L["Find the right command"] })
-    text(g, "helpAppearance", L["/kt help appearance — visual settings, valid values and focused previews."])
-    text(g, "helpDomain", L["/kt help domain — finding materials and opening feature pages."])
-    text(g, "helpDiagnostics", L["/kt help diagnostics — recording, copying and clearing diagnostic reports."])
-    note(g, "commandHelp", grey(L["Use /kt status to check settings. Use /kt get <key> to read a value. Use /kt set <key> <value> to change it."]))
+    for i, c in ipairs(topics) do text(g, "help_" .. i, L["|cffdddddd%s|r  %s"]:format(c[1], grey(c[2]))) end
     return g
 end
+
+-- A tab that draws its own content gets the full window width, so it applies the page width itself.
+local PAGE_WIDTH = 600
 
 local function cliPage()
     local form
     return function(body,width)
         if not form then
-            local entries={}
-            for _,cmd in ipairs(commandList()) do entries[#entries+1]={cmd[2],cmd[3]} end
+            local commands,topics=ns.Slash.Commands()
             local function rows(list)
                 return function(parent) return assert(ns.Libraries.Call("NewCommandList",parent,list)) end
             end
             form=assert(ns.Libraries.Call("NewForm",body,{
                 {heading=L["Commands"]},
                 {description=L["Enter commands in chat. Replace text in angle brackets with your own value."]},
-                {create=rows(entries)},
+                {create=rows(commands)},
                 {heading=L["Find the right command"]},
                 {description=L["Use topic help for more options and examples."]},
-                {create=rows({
-                    {"/kt help appearance",L["Visual settings, valid values and focused previews."]},
-                    {"/kt help domain",L["Finding materials and opening feature pages."]},
-                    {"/kt help diagnostics",L["Recording, copying and clearing diagnostic reports."]},
-                })},
-                {description=Options.Tree().args.about.args.commandHelp.name},
+                {create=rows(topics)},
             }))
             form.frame:SetPoint("TOPLEFT")
         end
-        return form.Refresh(width)
+        return form.Refresh(math.min(width,PAGE_WIDTH))
     end
 end
 
 local function aboutPage()
     local about
     return function(body, width)
+        width = math.min(width, PAGE_WIDTH)
         if not about then
             about = assert(ns.Libraries.Call("NewAbout", body, math.max(width, 180), ns.LibThatThatPins, {
                 heading = L["KeepThat · Version %s"]:format(tostring(ns.version or "unknown")),
@@ -1639,12 +1595,21 @@ local function providerPages(pages)
             {kind="check",title=L["Enable %s"]:format(row.name),scope=profile,
                 get=function() return option().get() end,
                 set=function(v) option().set(nil,v) end},
+            {description=integrationNote[key]},
         }
         if key=="auctionator" then
-            items[#items+1]={bind={"integrations","options_auctionator"}}
-            for _,name in ipairs({"estimateLevelingCost","help_estimate","why_estimate"}) do
-                items[#items+1]={bind={"integrations","options_auctionator",name}}
+            local function estimate() return Options.Tree().args.integrations.args end
+            local function reason()
+                local why=estimate().why_estimate
+                return not why.hidden() and why.name() or nil
             end
+            items[#items+1]={kind="check",title=estimate().estimateLevelingCost.name,scope=profile,disabled=reason,
+                get=function() return estimate().estimateLevelingCost.get() end,
+                set=function(v) estimate().estimateLevelingCost.set(nil,v) end}
+            items[#items+1]={description=L["The profession page shows the estimated cost of the leveling list."],
+                visible=function() return not reason() end}
+            items[#items+1]={description=L["Hold Shift over a material to see the estimated cost of the amount you still need."],
+                visible=function() return not reason() end}
         end
         list[i] = { id = key, title = row.name, description = integrationPurpose[key], help=integrationPurpose[key],
             render=formPage("integrations/"..key,row.name,items),
@@ -1673,26 +1638,33 @@ local function sharedWindow(pages)
         ns.Log.Failure("options","LibThatThat-1.0: "..tostring(why))
         return
     end
+    local function empty(key,text)
+        return {description=text,visible=function() return not Options.Tree().args.home.args[key].hidden() end}
+    end
     pages[1].render=formPage("home",pages[1].title,{
-        {bind={"home","noCategories"}},{bind={"home","noSurfaces"}},
-        {bind={"home","h_cat"}},{bind={"home","categoryHelp"}},{create=homeCards},
-        {bind={"home","h_show"}},{bind={"home","displayHelp"}},{bind={"home","tooltip"}},
+        empty("noCategories",L["No materials are marked. Turn on a category below."]),
+        empty("noSurfaces",L["All displays are off. Select a display below or review items in Materials."]),
+        {heading=L["What to mark"]},
+        {description=L["Select either or both. Leveling counts follow your profession skill."]},{create=homeCards},
+        {heading=L["Item tooltips"]},{description=L["Hold Shift on a tooltip for details."]},{bind={"home","tooltip"}},
         {bind={"home","recipeOrder"},reason=L["Turn on Tooltip line to change recipe order."]},
-        {heading=L["Notifications"]},{description=L["Choose when to receive material reminders."]},
+        {heading=L["Notices"]},{description=L["Choose when to receive material reminders."]},
         {bind={"home","toast"}},{bind={"home","stockReminder"}},
         {heading=L["Bags, bank and merchant"]},
         {description=L["Choose where to tint item icons. Merchant includes the Buyback tab."]},
         {bind={"home","mask"}},
         {bind={"home","locations"},order={"bags","bank","merchant"},
             reason=L["Turn on Icon tint to change locations. Saved choices stay the same."]},
-        {bind={"home","next"}},
+        {description=L["Review items in Materials. Set colors and sound in Appearance."]},
     })
     pages[5].render=formPage("advanced",pages[5].title,{
-        {heading=L["Recording"]},{bind={"advanced","debugHelp"}},{bind={"advanced","debug"}},
+        {heading=L["Recording"]},
+        {description=L["Turn recording on and repeat the problem. Then copy the debug report and turn recording off."]},
+        {bind={"advanced","debug"}},
         {heading=L["Debug report"]},{description=L["Review the recorded events before sharing them."]},
         {bind={"advanced","report"}},{heading=L["Clear"]},
-        {bind={"advanced","clearHelp"}},
-        {bind={"advanced","clear"},reason=L["No log entries."]},
+        {description=L["Use /kt log clear to clear diagnostics after confirmation. Settings and material choices stay the same."]},
+        {bind={"advanced","clear"}},
     })
     Options.collectionPage = collectionPage()
     pages[2].render = function(...)
@@ -1707,8 +1679,8 @@ local function sharedWindow(pages)
         }}))
     providerPages(pages)
     local window, reason = ns.Libraries.Call("NewSettingsWindow", ns.Libraries.Colored({
-        formLayout={headings="rule",actions="flow",maxWidth=600},
-        personalProfiles=true,
+        formLayout={headings="rule",actions="flow",maxWidth=PAGE_WIDTH},
+        personalProfiles=true,closeStyle=ns.Libraries.CloseStyle(),
         native = true, app = APP, title = L["KeepThat"], addonTitle = L["Addon"], icon = "Interface\\AddOns\\KeepThat\\Media\\icon.tga",
         pages = pages,
         scope = function()
@@ -1747,10 +1719,10 @@ end
 ns.Start(function(addon)
     register()
     local pages = {
-        { id = "home", title = L["Home"], group = L["Setup"], help = L["Choose materials to keep and where to show marks. KeepThat does not sell or move items."] },
+        { id = "home", title = L["Home"], group = L["Setup"], help = L["Choose materials to keep and where to show marks."] },
         { id = "materials", title = L["Materials"], help = L["Choose a profession, then a material."] },
         { id = "integrations", title = L["Integrations"], group = L["Integrations"], help = L["Connect your other addons."] },
-        { id = "appearance", title = L["Appearance"], group = L["Display"], help = L["Make recommendations easy to read"] },
+        { id = "appearance", title = L["Appearance"], group = L["Display"], help = L["Customize notices, item tooltips and bag marks."] },
         { id = "advanced", title = L["Advanced"], group = L["Addon"], help = L["Record and copy a report to diagnose problems."] },
         { id = "about", title = L["About"] },
     }
@@ -1779,7 +1751,6 @@ ns.Start(function(addon)
         profileOwner = {}
         if ns.Export and ns.Export.Close then ns.Export.Close() end
         ns.Log.CancelClear()
-        if ns.Toast then ns.Toast.CancelMove() end
         ns.Presentation.Migrate(addon.db.profile)
         ns.Presentation.Refresh()
         local themes = ns.Libraries and ns.Libraries.Themes()

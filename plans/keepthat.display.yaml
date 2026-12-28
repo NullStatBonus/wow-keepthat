@@ -53,7 +53,7 @@ sections:
     action:
       kind: manual
       text: CheckThat reads the KeepThat version.
-    expect: The KeepThat version is 1.0.8 or newer.
+    expect: The KeepThat version is 1.1.0 or newer.
     verify:
     - assertions
     call:
@@ -66,14 +66,14 @@ sections:
       addon: KeepThat
       key: entry.version
       op: ge
-      value: 10008
-      label: KeepThat is 1.0.8 or newer
+      value: 10100
+      label: KeepThat is 1.1.0 or newer
     - kind: log
       source: debug
       contains: '[checkthat] entries registered:'
       scope: session
       diagnostic: true
-    notes: The entry returns major*10000 + minor*100 + patch, so 1.0.8 is 10008.
+    notes: The entry returns major*10000 + minor*100 + patch, so 1.1.0 is 10100.
   - id: kt.s20.2
     title: Debug log on
     action:
@@ -227,7 +227,7 @@ sections:
       - /kt set toast on
       - /reload
     expect:
-    - A compact toast shows the item icon, name and an inset color stripe.
+    - A toast shows the item icon, name and count with a stripe on its left edge.
     - The auction house sound plays once.
     - The toast fades without a click.
     - Press Pass.
@@ -265,7 +265,7 @@ sections:
       kind: manual
       text:
       - Install an addon that adds LibSharedMedia sounds, such as SharedMedia.
-      - On Appearance, choose one of its sounds.
+      - On Appearance > Sound, choose one of its sounds.
       - Loot a new marked material.
     expect:
     - You hear the chosen sound.
@@ -279,7 +279,7 @@ sections:
       pattern: ^%d%d:%d%d:%d%d%s%[KeepThat%]%s%[DEBUG%]%s%[toast%] sound .+ on %a+$
       scope: attempt
       label: KeepThat played the chosen sound
-  intro: Turn on "Loot toast" on Appearance first. Use a marked material you can loot or gather, such as Thorium
+  intro: Turn on "Show notices on screen" on Home first. Use a marked material you can loot or gather, such as Thorium
     Ore.
 - id: s4
   title: Icon tint

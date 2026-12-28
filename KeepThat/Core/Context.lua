@@ -1,6 +1,7 @@
 -- Builds the context Model/Classify.lua needs (catalog, routes, settings, the player's skills) and
 -- caches it until something it depends on changes (ns.Context.Invalidate()).
 local _, ns = ...
+local L = ns.L
 
 local Context = { listeners = {} }
 ns.Context = Context
@@ -155,4 +156,19 @@ function KeepThat_ShouldKeep(itemID)
     local ok, decision = pcall(shouldKeep, itemID)
     if ok then return decision end
     return nil
+end
+
+-- The same decision for any addon that asks over LibThatThat's message bus (docs/contracts.md, "Keep decisions").
+-- No clear answer stays nil, so the asking addon never reads it as a no.
+function Context.AnswerMessages()
+    local bus, why = ns.Libraries.Call("RegisterMessages", "KeepThat")
+    if bus then
+        bus, why = bus.Answer("keep-item", function(question)
+            if type(question) ~= "table" then return nil end
+            local keep = KeepThat_ShouldKeep(question.itemID)
+            if keep then return { keep = true, reason = L["KeepThat marks this material as worth keeping."] } end
+            if keep == false then return { keep = false } end
+        end)
+    end
+    if why and ns.Log then ns.Log.Failure("context", "keep-item not answered: " .. tostring(why)) end
 end

@@ -110,7 +110,10 @@ function Log.Report()
         out[#out + 1] = "  scope = " .. ns.Presentation.Scope()
     end
     if ns.Toast then
-        out[#out + 1] = "  moving = " .. tostring(ns.Toast.move ~= nil)
+        out[#out + 1] = "  notices = " .. (ns.Toast.notices and "shared" or "own")
+        for _, key in ipairs({ "background-opacity", "text-opacity", "icon-opacity", "scale", "locked" }) do
+            out[#out + 1] = ("  %s = %s"):format(key, tostring(ns.Presentation.Value("appearance.toast." .. key)))
+        end
         out[#out + 1] = "  samples = " .. tostring(#ns.Toast.samples)
     end
     -- Sound packs from LibSharedMedia-3.0 for the toast sound picker (Core/Adapter_Sound.lua).
@@ -230,8 +233,12 @@ function Log.ConfirmClear(refresh)
             if not accept() then return end
             Log.failures = {}
             if refresh then refresh() end
+            ns.addon:Print(ns.L["Recording cleared."])
         end, dismiss)
-        if not opened then dismiss() end
+        if not opened then
+            dismiss()
+            ns.addon:Print(ns.L["The recording was kept. Close other questions and try again."])
+        end
         return opened
     end
     local log = Log.Writer()

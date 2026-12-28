@@ -18,7 +18,7 @@ KeepThat SHALL show profile scope, help and selected choices in the settings tre
 - **THEN** the tree identifies category colors and the tooltip shows the reason before expanded details
 
 ### Requirement: Shared helpers and diagnostics
-KeepThat SHALL bundle verified LibThatThat minor 20 and show current library versions on About and in reports. KeepThat SHALL keep AceDB storage and use the shared Profiles page exclusively. Shared settings SHALL avoid repeating the page title in compact mode. The copy area SHALL fill available space and scroll longer reports.
+KeepThat SHALL bundle verified LibThatThat minor 21 and show current library versions on About and in reports. KeepThat SHALL keep AceDB storage and use the shared Profiles page exclusively. Shared settings SHALL avoid repeating the page title in compact mode. The copy area SHALL fill available space and scroll longer reports.
 
 #### Scenario: Provider changes
 - **WHEN** another provider upgrades the active minor
@@ -30,7 +30,7 @@ KeepThat SHALL bundle verified LibThatThat minor 20 and show current library ver
 - **AND** the shared diagnostics show active and embedded versions including the loaded Ace modules
 
 #### Scenario: Copy or move
-- **WHEN** a player presses Escape in a focused report or cancels a move
+- **WHEN** a player presses Escape in a focused report or cancels a move on Notices
 - **THEN** the window closes or the saved position remains unchanged
 
 #### Scenario: Retry a sample
@@ -38,7 +38,7 @@ KeepThat SHALL bundle verified LibThatThat minor 20 and show current library ver
 - **THEN** Appearance shows a localized error and Retry repeats that sample silently without changing the profile
 
 #### Scenario: Blocked action
-- **WHEN** a sound is unavailable, the channel is muted or the toast position is locked
+- **WHEN** a sound is unavailable or the channel is muted
 - **THEN** a visible explanation identifies the corrective action and the blocked button has no effect
 
 #### Scenario: Quick link
@@ -74,7 +74,7 @@ KeepThat SHALL open the seven pages and provider subpages in a shared settings w
 
 #### Scenario: Appearance controls
 - **WHEN** the player opens Appearance
-- **THEN** shared fields read numeric opacity and scale without writes, use exact input and display the saved toast style
+- **THEN** shared fields read the tint strength without writes and use exact input
 - **AND** invalid, stale and cancelled drafts leave the profile unchanged
 
 #### Scenario: Saved profiles
@@ -97,8 +97,8 @@ KeepThat SHALL open the seven pages and provider subpages in a shared settings w
 - **AND** shared, personal, assigned, active, reserved and restore profiles cannot be deleted
 
 #### Scenario: Color draft
-- **WHEN** the player previews a color
-- **THEN** the sample uses the temporary value and only acceptance changes the original profile
+- **WHEN** the player tries a color
+- **THEN** only acceptance changes the original profile
 
 #### Scenario: Keep decision
 - **WHEN** an addon queries KeepThat_ShouldKeep

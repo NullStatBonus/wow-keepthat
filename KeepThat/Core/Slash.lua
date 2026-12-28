@@ -7,6 +7,38 @@ local L = ns.L
 local Slash = {}
 ns.Slash = Slash
 
+-- Why a sample toast does not show.
+local REASONS = {
+    busy = L["Wait for the current loot notices to finish."],
+    muted = L["KeepThat or its loot notices are muted. Turn off Mute on Appearance > Notices to see them."],
+}
+Slash.REASONS = REASONS
+
+-- The command list of the CLI tab and /kt help, in the order that all addons share: own commands first, then
+-- the common ones. The second list is the topic help.
+function Slash.Commands()
+    return {
+        { "/kt", L["Open the settings."] },
+        { "/kt find <name>", L["Find a material and open its page or a list of matches."] },
+        { "/kt settings <page>", L["Open a settings page."] },
+        { "/kt status", L["Show the current state."] },
+        { "/kt get <key>", L["Read one setting, or list them all."] },
+        { "/kt set <key> <value>", L["Change a setting."] },
+        { "/kt demo", L["Show sample notices, a tooltip and a tint."] },
+        { "/kt preview <name>", L["Show one sample."] },
+        { "/kt debug <on/off>", L["Start or stop recording."] },
+        { "/kt log", L["Open the debug report."] },
+        { "/kt log clear", L["Ask to clear the recording."] },
+        { "/kt testsettings <on/off>", L["Use default settings for a test."] },
+        { "/kt help", L["List the commands."] },
+    }, {
+        { "/kt help appearance", L["Visual settings, valid values and focused previews."] },
+        { "/kt help domain", L["Finding materials and opening feature pages."] },
+        { "/kt help diagnostics", L["Recording, copying and clearing diagnostic reports."] },
+        { "/kt help stock", L["Counted banks and mailboxes, and the login reminder."] },
+    }
+end
+
 -- /kt status stock: the scope, then each character whose bank or mailbox is not counted yet.
 function Slash.StockStatus()
     local R = ns.StockRecorder
@@ -52,21 +84,22 @@ function Slash.Run(args, deps)
                 if page == "integrations/" .. provider.key then page = "integrations"; break end
             end
         end
-        if not pages[page] then return { L["Pages: home, materials, integrations, appearance, profiles, advanced, about."] } end
+        if not pages[page] then return { L["Unknown page. Pages: home, materials, integrations, appearance, profiles, advanced, about."] } end
         deps.open(page); return {}
     elseif cmd == "get" or cmd == "set" then
         local key, value = rest:match("^(%S+)%s*(.-)$")
         key = key and key:lower()
-        if not key or (cmd == "get" and value ~= "") or (cmd == "set" and (value == "" or value:find("%s"))) then
-            return { L["Usage: /kt get <key> or /kt set <key> <value>. Use /kt help appearance for keys."] }
-        end
         local P = ns.Presentation
         if not P then return { L["Settings are unavailable."] } end
+        if cmd == "get" and not key then return P.List() end
+        if not key or (cmd == "get" and value ~= "") then
+            return { L["Usage: /kt get <key> or /kt set <key> <value>. Type /kt get to list the settings."] }
+        end
         if cmd == "get" then
             if not P.keys[key] then return { P.Syntax(key) } end
             return { L["%s = %s"]:format(key, P.Value(key)) }
         end
-        local _, reply = P.Set(key, value); return { reply }
+        local _, reply, note = P.Set(key, value); return { reply, note }
     elseif cmd == "help" or cmd == "status" then
         local topic = rest:lower()
         if topic ~= "" and not (cmd == "status" and topic == "all") and topic ~= "appearance" and topic ~= "diagnostics" and topic ~= "domain" and topic ~= "stock" then
@@ -75,12 +108,16 @@ function Slash.Run(args, deps)
         if cmd == "status" and topic == "stock" then return Slash.StockStatus() end
         if cmd == "status" then return ns.Presentation and ns.Presentation.Status(topic) or { L["Settings are unavailable."] } end
         if topic == "appearance" then return {
-            L["Keys: toast, tooltip, appearance.toast.background-opacity (0-100), appearance.toast.text-opacity (0-100), appearance.toast.icon-opacity (0-100), appearance.toast.scale (50-200), appearance.toast.locked (on|off), stock.reminder (on|off)."],
+            L["Keys: toast, tooltip, appearance.toast.background-opacity (0-100), appearance.toast.text-opacity (0-100), appearance.toast.icon-opacity (0-100), appearance.toast.scale (25-250), appearance.toast.locked (on|off), stock.reminder (on|off). Position is on Appearance > Notices. In the shared stack, size and opacity change for all compatible addons."],
             L["Example: /kt set appearance.toast.text-opacity 80. Use /kt preview toast, tooltip, tint or copy; /kt demo shows all samples."] }
         elseif topic == "diagnostics" then return { L["Diagnostics: /kt debug on|off, /kt log, /kt log clear (confirmation required), /kt probe [hover|path <name>], /kt testsettings on|off."] }
         elseif topic == "stock" then return { L["Stock: /kt status stock lists banks and mailboxes not counted. /kt set stock.reminder on|off turns the login reminder on or off."] }
         elseif topic == "domain" then return { L["Materials: /kt find <name>; /kt settings materials; /kt settings integrations."] } end
-        return { L["Help: /kt help appearance, /kt help diagnostics, /kt help domain, /kt help stock. Open /kt settings [page], read /kt status [topic], or try /kt demo."] }
+        local out = {}
+        for _, list in ipairs({ Slash.Commands() }) do
+            for _, c in ipairs(list) do out[#out + 1] = c[1] .. "  " .. c[2] end
+        end
+        return out
     elseif cmd == "preview" then
         local kind = rest:lower()
         if kind ~= "toast" and kind ~= "tooltip" and kind ~= "tint" and kind ~= "copy" then
@@ -88,7 +125,7 @@ function Slash.Run(args, deps)
         end
         if deps.preview then
             local _, reason = deps.preview(kind)
-            if reason == "busy" then return { L["Wait for the current loot notifications to finish."] } end
+            if REASONS[reason] then return { REASONS[reason] } end
         end
         return {}
     elseif cmd == "find" then
@@ -139,18 +176,19 @@ function Slash.Run(args, deps)
             if arg == "on" then return { L["Debug recording is on. Type /kt log to see the report."] } end
             return { L["Debug recording is off."] }
         end
+        return { L["Usage: /kt debug on|off."] }
     elseif cmd == "demo" and rest == "" then
         -- Always shows the visuals, whatever the settings: sample toasts and a sample tooltip.
         local _, _, _, reason = deps.demo()
-        if reason == "busy" then return { L["Wait for the current loot notifications to finish."] } end
-        return { L["Showing sample toasts, a tooltip and an isolated tint. Hold Shift over the tooltip for details."] }
+        if REASONS[reason] then return { REASONS[reason] } end
+        return { L["Showing sample notices, a tooltip and an isolated tint. Hold Shift over the tooltip for details."] }
     elseif cmd == "test" then
         -- One explicit in-game test at a time, like /cvn test <kind> in Closest Vendor.
         local kind = rest:lower()
         if kind == "toast" then
             local _, reason = deps.testToast()
-            if reason == "busy" then return { L["Wait for the current loot notifications to finish."] } end
-            return { L["Showing one sample loot toast."] }
+            if REASONS[reason] then return { REASONS[reason] } end
+            return { L["Showing one sample loot notice."] }
         elseif kind == "tooltip" then
             deps.testTooltip()
             return { L["Showing a random material tooltip with sample data. Hold Shift over it for the details."] }
@@ -179,13 +217,13 @@ function Slash.Run(args, deps)
         end
         return {}
     end
-    return { L["Use /kt help for commands or /kt settings to open KeepThat."] }
+    return { L["Unknown command. Type /kt help."] }
 end
 
 -- /kt demo: sample toasts, a sample tooltip and the tint sample. Logs what was shown, then "ended" once
 -- when the tint sample hides (the last sample to end; the toasts and tooltip fade on their own).
 -- Returns what it showed: the number of sample toasts on screen, whether the tooltip and the tint are, and
--- "busy" when live toasts kept the samples away.
+-- "busy" or "muted" when the sample toasts stayed away.
 function Slash.Demo(deps)
     local toasts, reason = deps.testToastAll()
     toasts = tonumber(toasts) or 0
@@ -222,7 +260,9 @@ function Slash.Register(addon)
             if not started then return 0, reason end
             local shown = 0
             for _, e in ipairs(ns.Toast.samples) do
-                local ok, visible = pcall(e.frame.IsShown, e.frame)
+                -- A shared notice draws on the next update.
+                local ok, visible = true, e.key ~= nil
+                if e.frame then ok, visible = pcall(e.frame.IsShown, e.frame) end
                 if ok and visible then shown = shown + 1 end
             end
             return shown
@@ -236,9 +276,7 @@ function Slash.Register(addon)
             elseif kind == "tint" then ns.Adapter.ShowTintSample(addon.db.profile) end
         end,
         clearLog = function()
-            if not ns.Log.ConfirmClear() then
-                addon:Print(L["Confirmation is unavailable. Diagnostics were retained."])
-            end
+            ns.Log.ConfirmClear(ns.Options.NotifyChange)
         end,
         testCopy = function()
             ns.Adapter.ShowCopyBox(L["KeepThat - Wowhead link"], "https://www.wowhead.com/classic/item=12360")

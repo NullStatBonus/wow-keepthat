@@ -79,8 +79,10 @@ ct.test("live recording, cancellation, stale confirmation, rollover and reload",
     ctx.slash("/kt debug off")
     ctx.slash("/kt log clear")
     local dialog=ns.Adapter.clearDialog
+    local quiet=#ctx.said()
     dialog.cancel:Click()
     ctx.eq(#lines,300)
+    ctx.eq(#ctx.said(),quiet,"Cancel says nothing")
     local old=db:GetCurrentProfile()
     ctx.slash("/kt log clear")
     db:SetProfile("Second")
@@ -89,9 +91,16 @@ ct.test("live recording, cancellation, stale confirmation, rollover and reload",
     ctx.eq(#lines,300)
     ctx.reload()
     ctx.eq(#KeepThatDB.global.log,300)
+    ctx.ns.addon.db.profile.tooltip=false
+    KeepThatDB.global.kept="stock"
     ctx.slash("/keepthat log clear")
+    local before=#ctx.said()
     ctx.ns.Adapter.clearDialog.confirm:Click()
     ctx.eq(#KeepThatDB.global.log,0)
+    ctx.eq(#ctx.said(),before+1)
+    ctx.ok(ctx.said()[before+1]:find("Recording cleared.",1,true))
+    ctx.eq(ctx.ns.addon.db.profile.tooltip,false,"clearing keeps the settings")
+    ctx.eq(KeepThatDB.global.kept,"stock","clearing keeps other saved data")
     ctx.eq(#ctx.ns.Log.failures,0)
     -- Failures are kept while recording is off, so the log can be empty.
     ctx.ns.Log.Failure("core","unrecorded")
@@ -102,12 +111,23 @@ ct.test("live recording, cancellation, stale confirmation, rollover and reload",
         confirm=function() end}))
     local said=#ctx.said()
     ctx.slash("/kt log clear")
-    ctx.ok((ctx.said()[said+1] or ""):find("Diagnostics were retained",1,true),"a busy dialog is reported")
+    ctx.ok((ctx.said()[said+1] or ""):find("The recording was kept.",1,true),"a busy dialog is reported")
     other.Close()
     ctx.slash("/kt log clear")
     ctx.ok(ctx.ns.Adapter.clearDialog.frame:IsShown(),"clear works after the other dialog closes")
     ctx.ns.Adapter.clearDialog.confirm:Click()
     ctx.eq(#ctx.ns.Log.failures,0,"failures clear with an empty log")
+    -- The button asks too when nothing is recorded.
+    ctx.ns.Options.Open("advanced")
+    local form=ctx.ns.Options.window.form
+    local clear
+    for _,row in ipairs(form.rows) do
+        for _,b in ipairs(row.buttons or {}) do if b.title:GetText()=="Clear recording" then clear=b end end
+    end
+    ctx.ok(clear and clear:IsEnabled(),"Clear recording works with an empty log")
+    clear:Click()
+    ctx.ok(ctx.ns.Adapter.clearDialog.frame:IsShown(),"the button asks the same question")
+    ctx.ns.Adapter.clearDialog.cancel:Click()
     ctx.eq(#ctx.sent(),0)
 end)
 

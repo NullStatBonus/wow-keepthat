@@ -24,14 +24,22 @@ eq(shown[3], "KeepThat probe:path DFLProfessionJournalNS.API", "probe path keeps
 ns.Slash.Run("probe path", deps)
 eq(shown[4], "KeepThat probe:full", "probe path without a name shows the full report")
 
-local usage = "Use /kt help for commands or /kt settings to open KeepThat."
+local usage = "Unknown command. Type /kt help."
 eq(#ns.Slash.Run("", deps), 0, "plain /kt prints nothing")
 eq(opened, 1, "plain /kt opens the settings")
 ns.Slash.Run("   ", deps)
 eq(opened, 2, "blank input opens the settings too")
 eq(ns.Slash.Run("nonsense", deps)[1], usage, "unknown command prints usage")
-eq(ns.Slash.Run("debug", deps)[1], usage, "debug without on/off prints usage")
-eq(ns.Slash.Run("debug maybe", deps)[1], usage, "debug with a bad argument prints usage")
+eq(ns.Slash.Run("debug", deps)[1], "Usage: /kt debug on|off.", "debug without on/off prints usage")
+eq(ns.Slash.Run("debug maybe", deps)[1], "Usage: /kt debug on|off.", "debug with a bad argument prints usage")
+eq(ns.Slash.Run("settings nosuchpage", deps)[1], "Unknown page. Pages: home, materials, integrations, appearance, profiles, advanced, about.", "unknown page")
+local help = {}
+for _, line in ipairs(ns.Slash.Run("help", deps)) do
+    help[#help + 1] = line:match("^/kt ?(.-)  ")
+    eq(#line:match("  (.+)$") <= 60, true, "a short text: " .. line)
+end
+eq(table.concat(help, ","), ",find <name>,settings <page>,status,get <key>,set <key> <value>,demo,preview <name>,debug <on/off>,log,log clear,"
+    .. "testsettings <on/off>,help,help appearance,help domain,help diagnostics,help stock", "help lists every command in the shared order")
 eq(opened, 2, "usage opens no settings")
 
 eq(debug, nil, "debug untouched so far")
@@ -50,7 +58,7 @@ local d2 = { open = function() end, setDebug = function() end, report = function
     show = function() end, probe = { Run = function() end }, demo = function() tested = tested + 1 end }
 local out = ns.Slash.Run("demo", d2)
 eq(tested, 1, "/kt demo shows the sample visuals")
-eq(out[1]:find("sample toasts", 1, true) ~= nil, true, "and says what it shows")
+eq(out[1]:find("sample notices", 1, true) ~= nil, true, "and says what it shows")
 
 -- /kt demo logs what it showed, and "ended" once when the tint sample hides.
 local rec = {}
@@ -79,7 +87,7 @@ ns.Slash.Run("test toast", d3); ns.Slash.Run("test TOOLTIP", d3); ns.Slash.Run("
 eq(table.concat(ran, ","), "toast,tooltip,copy", "each test type runs its own test")
 eq(ns.Slash.Run("test", d3)[1], "Tests: /kt test toast, /kt test tooltip, /kt test copy. /kt demo shows them all.", "no type lists them")
 eq(#ran, 3, "listing runs nothing")
-local wait = "Wait for the current loot notifications to finish."
+local wait = "Wait for the current loot notices to finish."
 local d4 = { testToast = function() return false, "busy" end, preview = function() return false, "busy" end,
     demo = function() return 0, true, true, "busy" end }
 for _, command in ipairs({ "test toast", "preview toast", "demo" }) do

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.0
+
+- New: **Shared notices.** Loot toasts share one stack with notices from other compatible addons. They do not cover each other.
+- New: **Notices tab.** Change the size, colors, opacity and position of loot toasts, or mute them.
+- New: **Messages.** Other compatible addons can ask KeepThat if you want to keep an item.
+- Changed: **Your old toast look.** Toasts join the shared stack after the update. Turn on **Show in its own group** to get your old place and look back.
+- Changed: **Toast size.** The size now goes from 25% to 250%.
+- Changed: **Theme.** New profiles start with Classic. Your existing profiles keep their theme.
+- Changed: **Appearance.** The tabs are now Theme, Notices, Tooltip and tint, and Sound.
+- Changed: **Commands.** `/kt help` and the CLI tab show the same list. `/kt get` lists all settings.
+- Changed: **Clear recording.** KeepThat always asks before it clears the recording.
+- Changed: **Library.** KeepThat now includes LibThatThat 1.0.21.
+
 ## 1.0.8
 
 - New: **Themes.** Choose a window theme in Appearance without a reload. Each profile saves its own theme.

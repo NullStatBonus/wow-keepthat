@@ -14,7 +14,7 @@ ct.test("Home locations write independently and refresh once without moving eith
     o.Open("home")
     for i,key in ipairs({"bags","bank","merchant"}) do
         w.frame:SetSize(({940,580,340})[i],520)
-        ctx.eq(w.form.rows[10].title:GetText(),"Notifications")
+        ctx.eq(w.form.rows[10].title:GetText(),"Notices")
         ctx.eq(w.form.rows[14].title:GetText(),"Bags, bank and merchant")
         local row=w.form.rows[17]
         local before=p.locations[key]
@@ -71,11 +71,11 @@ ct.test("all active integration routes and advanced render through the same form
         o.NotifyChange()
         ctx.advance(.05)
         local rows=w.form.rows
-        ctx.ok(rows[6].frame:IsVisible() and not rows[4].control:IsEnabled())
+        ctx.ok(not rows[5].frame:IsVisible() and not rows[4].control:IsEnabled())
         reason=nil
         o.NotifyChange()
         ctx.advance(.05)
-        ctx.ok(rows[4].control:IsEnabled() and not rows[6].frame:IsVisible())
+        ctx.ok(rows[4].control:IsEnabled() and rows[5].frame:IsVisible())
     end
     local debug=o.Tree().args.advanced.args.debug
     local set,writes=debug.set,0

@@ -14,6 +14,16 @@ function P.Migrate(p)
     if p.toastBackgroundOpacity == nil then p.toastBackgroundOpacity = old or 0.8 end
     if p.toastTextOpacity == nil then p.toastTextOpacity = old or 1 end
 end
+-- Every window was black before 1.1.0, so nothing was saved for it. Write that into each saved profile once,
+-- before AceDB fills in the new default. sv is the raw saved table; nil for a new player.
+function P.KeepBlack(sv)
+    if type(sv) ~= "table" or type(sv.global) == "table" and sv.global.classicStart then return end
+    if type(sv.profiles) ~= "table" then sv.profiles = {} end
+    if type(sv.profiles.Default) ~= "table" then sv.profiles.Default = {} end
+    for _, p in pairs(sv.profiles) do
+        if type(p) == "table" and p.theme == nil then p.theme = "black" end
+    end
+end
 function P.Scope()
     local db = ns.addon and ns.addon.db
     if ns.TestSettings and ns.TestSettings.State() == "on" then return L["Test settings"] end
@@ -28,59 +38,101 @@ function P.Refresh()
     if ns.Adapter and ns.Adapter.RefreshSamples then ns.Adapter.RefreshSamples() end
     if ns.Options and ns.Options.NotifyChange then ns.Options.NotifyChange() end
 end
-local function entry(key, storage, kind, min, max, default, factor)
-    local e = { storage = storage, type = kind, min = min, max = max, default = default,
-        scope = "active profile", factor = factor or 1, refresh = P.Refresh }
+-- An on/off switch of the active profile.
+local function entry(key, storage, default)
+    local e = { storage = storage, type = "boolean", default = default, scope = "active profile", refresh = P.Refresh }
     function e.get()
-        local p = P.Profile()
-        local v = p[storage]
-        if v == nil and storage == "toastIconOpacity" then v = p.toastTextOpacity or p.toastOpacity end
-        if v == nil and (storage == "toastBackgroundOpacity" or storage == "toastTextOpacity") then v = p.toastOpacity end
+        local v = P.Profile()[storage]
         if v == nil then return default end
-        if kind == "boolean" then return v end
-        return v * e.factor
+        return v
+    end
+    function e.set(v) P.Profile()[storage] = v; return true end
+    P.keys[key] = e
+end
+entry("toast", "toast", false)
+entry("tooltip", "tooltip", true)
+entry("stock.reminder", "stockReminder", true)
+-- The look of loot toasts, in percent. Shared notices owns it; the old saved values stay for KeepThat's own toast.
+local function look(key, field, storage, min, max, default)
+    local e = { type = "integer", min = min, max = max, scope = "active profile", refresh = P.Refresh }
+    function e.get()
+        local v
+        if ns.Toast and ns.Toast.notices then v = ns.Toast.notices.Look()[field]
+        else
+            local p = P.Profile()
+            v = p[storage]
+            if v == nil and field == "iconOpacity" then v = p.toastTextOpacity end
+            if v == nil and field ~= "scale" then v = p.toastOpacity end
+        end
+        return math.floor((v or default) * 100 + 0.5)
     end
     function e.set(v)
-        if storage == "toastTextOpacity" and P.Profile().toastIconOpacity == nil then
-            P.Profile().toastIconOpacity = P.keys["appearance.toast.icon-opacity"].get() / 100
+        -- Icons follow the text until edited. A new text opacity must not change them.
+        local icon = field == "textOpacity" and P.keys["appearance.toast.icon-opacity"].get() / 100 or nil
+        local notices = ns.Toast and ns.Toast.notices
+        if notices then
+            local ok = notices.SetLook({ [field] = v / 100, iconOpacity = field == "iconOpacity" and v / 100 or icon })
+            -- In the shared stack this changes every compatible addon, so /kt set says it.
+            return ok, notices.Look().shared
         end
-        if kind == "boolean" then P.Profile()[storage] = v else P.Profile()[storage] = v / e.factor end
+        local p = P.Profile()
+        if icon and p.toastIconOpacity == nil then p.toastIconOpacity = icon end
+        p[storage] = v / 100
+        return true
     end
     P.keys[key] = e
 end
-entry("toast", "toast", "boolean", nil, nil, false)
-entry("tooltip", "tooltip", "boolean", nil, nil, true)
-entry("appearance.toast.background-opacity", "toastBackgroundOpacity", "integer", 0, 100, 80, 100)
-entry("appearance.toast.text-opacity", "toastTextOpacity", "integer", 0, 100, 100, 100)
-entry("appearance.toast.icon-opacity", "toastIconOpacity", "integer", 0, 100, 100, 100)
-entry("appearance.toast.scale", "toastScale", "integer", 50, 200, 100, 100)
-entry("appearance.toast.locked", "toastLocked", "boolean", nil, nil, false)
-entry("stock.reminder", "stockReminder", "boolean", nil, nil, true)
+look("appearance.toast.background-opacity", "opacity", "toastBackgroundOpacity", 0, 100, 0.8)
+look("appearance.toast.text-opacity", "textOpacity", "toastTextOpacity", 0, 100, 1)
+look("appearance.toast.icon-opacity", "iconOpacity", "toastIconOpacity", 0, 100, 1)
+look("appearance.toast.scale", "scale", "toastScale", 25, 250, 1)
+entry("appearance.toast.locked", "toastLocked", false)
+do
+    local e = P.keys["appearance.toast.locked"]
+    local get, set = e.get, e.set
+    function e.get()
+        if ns.Toast and ns.Toast.notices then return ns.Toast.notices.Look().locked end
+        return get()
+    end
+    function e.set(v)
+        if ns.Toast and ns.Toast.notices then return ns.Toast.notices.SetLook({ locked = v }) end
+        set(v)
+        return true
+    end
+end
 function P.Value(key)
-    local e = P.keys[key]; if not e then return nil end
-    local v = e.get()
-    if e.type == "boolean" then return v and "on" or "off" end
-    return tostring(v)
+    local e = P.keys[key]
+    if not e then return end
+    if e.type == "boolean" then return e.get() and "on" or "off" end
+    return tostring(e.get())
 end
 function P.Syntax(key)
     local e = P.keys[key]
-    if not e then return L["Unknown setting. Use /kt help appearance for valid keys."] end
-    return L["Usage: /kt set %s %s"]:format(key, e.type == "boolean" and "on|off" or ("%d-%d"):format(e.min, e.max))
+    if not e then return L["Unknown setting. Type /kt get."] end
+    if e.type == "boolean" then return L["Wrong value. Use on or off."] end
+    return L["Wrong value. Use a whole number from %d to %d."]:format(e.min, e.max)
 end
 function P.Set(key, raw)
-    local e = P.keys[key]; if not e then return false, P.Syntax(key) end
-    local v
-    if e.type == "boolean" then
-        local s = tostring(raw):lower()
-        if s ~= "on" and s ~= "off" then return false, P.Syntax(key) end
-        v = s == "on"
-    else
+    local e, v = P.keys[key], nil
+    if e and e.type == "boolean" then v = ({ on = true, off = false })[tostring(raw):lower()]
+    elseif e then
         v = tonumber(raw)
-        if not v or v ~= math.floor(v) or v < e.min or v > e.max then return false, P.Syntax(key) end
+        if v and (v ~= math.floor(v) or v < e.min or v > e.max) then v = nil end
     end
-    if key == "appearance.toast.locked" and v and ns.Toast then ns.Toast.CancelMove() end
-    e.set(v); e.refresh()
-    return true, L["%s = %s"]:format(key, P.Value(key))
+    if v == nil then return false, P.Syntax(key) end
+    local ok, everyone = e.set(v)
+    if not ok then return false, L["The setting could not be changed."] end
+    e.refresh()
+    return true, L["%s = %s"]:format(key, P.Value(key)),
+        everyone == true and L["All compatible addons use this value for their notices."] or nil
+end
+-- Every setting as "key = value".
+function P.List()
+    local keys, out = {}, {}
+    for k in pairs(P.keys) do keys[#keys + 1] = k end
+    table.sort(keys)
+    for i, k in ipairs(keys) do out[i] = L["%s = %s"]:format(k, P.Value(k)) end
+    return out
 end
 function P.Status(topic)
     local out = { P.Scope() }
@@ -112,12 +164,7 @@ function P.Status(topic)
         out[3] = p.leveling and L["Leveling materials are on."] or L["Leveling materials are off."]
         return out
     end
-    local keys = {}; for k in pairs(P.keys) do keys[#keys + 1] = k end; table.sort(keys)
-    for _, k in ipairs(keys) do
-        if topic ~= "appearance" or k:match("^appearance%.") then
-            out[#out + 1] = L["%s = %s"]:format(k, P.Value(k))
-        end
-    end
+    for _, line in ipairs(P.List()) do out[#out + 1] = line end
     if topic == "appearance" then return out end
     if ns.Options then for _, row in ipairs(ns.Options.INTEGRATIONS) do
         out[#out + 1] = L["%s: %s"]:format(row.name, ns.Options.StatusText(row.key))
