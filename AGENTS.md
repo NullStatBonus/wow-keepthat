@@ -30,10 +30,10 @@ Maintainers with a local `wow-addon-ux` checkout can consult **Other addons, Set
 - Add a test only where it guards a player-visible failure, saved data or an integration boundary. Extend an existing test first. For a bug fix, see the check fail once before the fix. Rely on the existing suite for regressions.
 - During edits, run only affected tests. Once behavior and output formats settle, run the affected callers together and each affected end-to-end workflow once. Reuse passing results until a relevant input changes or a failure needs investigation.
 - For client comparisons, select the UI sources explicitly and confirm which providers loaded on Era and Forever. Check exit codes and fresh outputs. Keep timed benchmarks separate from competing workloads.
-- Use `make test` for the full suite and `make check` for packaging and version checks. Confirm `make test` ran `test-ct` on both clients. If it skipped CheckThat, run `make test-ct` once with the tools available. Keep `make plan` for plan verification.
+- If `make test` skips CheckThat, run the missing `make test-ct` coverage once with the tools available. Confirm both clients. Keep `make check` for packaging and versions and `make plan` for plans.
 - Defer a required local check to CI only when a push hook confirms a single non-release feature branch and the target requires a PR with that check on the current merge candidate. Keep local checks for direct pushes to `main`, releases, tags and any unconfirmed or mixed destination.
 - For UI changes, check the affected flow on Classic Era and WoW Forever with CheckThat `--confidence`.
-- Skip browser testing for a flow when its offline checks pass with HIGH confidence on both clients. For lower or missing confidence, inspect the gap and use a focused browser check only where it can add evidence. Keep live-only checks for playtesting. This does not replace owner approval of a new visual design.
+- Keep owner approval for new visual designs. Save live-only checks for the playtest. Follow Testing by development stage.
 - Keep manual checks short and few. Give each player step one action (`action.text`), then an `expect` that states the result in words a player understands. Put the proof for the reviewer in `reviewer` and `assertions`. Never ask the player to read or interpret a log line.
 - Give only essential setup before the action, but name everything the check depends on: a profession, an installed addon, and turning on debug logging followed by `/reload`. Avoid old versions, disabled addons, and staged characters or items.
 - Verify the result from debug logs or saved variables wherever possible. Add missing evidence in the same change.
@@ -102,8 +102,16 @@ CheckThat runs the in-game test plan. Write plans with the `/ct-test-plan` skill
 ## Testing by development stage
 
 - **During development, run FOCUSED tests only.** Use `make test-fast FOCUS=...` or the smallest relevant test command. Exercise affected player flows on both simulated clients. Do not run exhaustive suites on intermediate edits, saves, pushes or playtest installs.
-- `make ci` reproduces the routine automated checks. GitHub runs these on PRs and main. Keep manual full runs for independent reproduction.
-- **Run the full suite once per piece of work.** Run `make test-full` when the code is complete and name the commit in the PR. The maintainer runs it on the `wsl` machine over ssh, not on the main computer. Fix a failure and rerun only the tests that failed.
-- **Do not repeat the full suite** after a merge from the base branch, a conflict fix, a review fix or a docs edit. Run focused tests for the files that changed. Repeat it only when the owner asks.
-- Before merge, require the green required GitHub checks, the owner's approval and any required owner playtest. Do not run `make verify-release` for a merge.
-- Run `make verify-release` only before a release tag. A failure blocks the tag.
+- When the code is complete, use CT Visual in a browser to test the affected settings or item flow on Era and Forever.
+  Verify the changed state, clipping, overlap and expected interaction. HIGH confidence never waives this.
+  Fix defects and recheck affected cases. Missing, failed or incomplete browser checks block playtesting.
+- After direct and visual checks pass, prepare the final build for an authorized install on both clients.
+- `make ci` checks units, packaging and startup. PR CI also builds the candidate ZIP. Neither covers the full client suite.
+- After owner playtest approval, open the PR and run the full suite once per piece of work alongside CI.
+  Use `make test-full` on the test host over SSH. Record the tested commit in the PR. Count equivalent required checks where permitted.
+  Do not repeat the full suite for pushes, merges or fixes. Rerun failed and affected cases. Get fresh playtest approval for player-facing fixes.
+  When the full result and required CI are green, ask for separate merge approval.
+- For work with no playable changes, keep the applicable checks and approvals. Skip the game install and playtest.
+- Before a release tag, require a passing `make verify-release` record for the exact clean commit.
+  Reuse a valid record. Join an active run. Otherwise run it once. A missing or failed result blocks the tag.
+  A playtest, PR or merge alone never requires release verification.
