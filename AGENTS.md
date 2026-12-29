@@ -28,7 +28,7 @@ Maintainers with a local `wow-addon-ux` checkout can consult **Other addons, Set
 ## Testing
 
 - Add a test only where it guards a player-visible failure, saved data or an integration boundary. Extend an existing test first. For a bug fix, see the check fail once before the fix. Rely on the existing suite for regressions.
-- During edits, run only affected tests. Once behavior and output formats settle, run the affected callers together and each affected end-to-end workflow once. Reuse passing results until a relevant input changes or a failure needs investigation.
+- See “Testing by development stage” for when to run each suite. Once behavior and output formats settle, run the affected callers together and each affected end-to-end workflow once. Reuse passing results until a relevant input changes or a failure needs investigation.
 - For client comparisons, select the UI sources explicitly and confirm which providers loaded on Era and Forever. Check exit codes and fresh outputs. Keep timed benchmarks separate from competing workloads.
 - If `make test` skips CheckThat, run the missing `make test-ct` coverage once with the tools available. Confirm both clients. Keep `make check` for packaging and versions and `make plan` for plans.
 - Defer a required local check to CI only when a push hook confirms a single non-release feature branch and the target requires a PR with that check on the current merge candidate. Keep local checks for direct pushes to `main`, releases, tags and any unconfirmed or mixed destination.
@@ -47,6 +47,9 @@ CheckThat integration: doc 9, api 5, plan 5, offline 9, ctx 8
 
 - To update the integration, start at https://raw.githubusercontent.com/NullStatBonus/wow-checkthat/main/docs/agent-integration.md. Follow the contract from the same release tag or review commit as the toolkit.
 - Before any change to the CheckThat integration file, a plan or a ct test, fetch that file and compare its ct-integration block with the stamp above. If any number there is higher, follow its Procedure first.
+- Keep CI and release pinned to the same full CheckThat commit. Follow
+  “Raise the CheckThat pin” in CONTRIBUTING.md. Complete the matching contract's
+  verification steps before updating the stamp.
 - All CheckThat calls live in `KeepThat/Integrations/CheckThat.lua` and are guarded; the addon works without CheckThat.
 - Before handing a plan to a tester, run the Verify commands of that file on each plan.
 
@@ -54,10 +57,13 @@ CheckThat runs the in-game test plan. Write plans with the `/ct-test-plan` skill
 
 - **The plan lives here.** `plans/keepthat.yaml` (the foundation plan: the release gate, about 6 steps, one character of any class anywhere, automatic steps record within 10 seconds) and the feature plans `plans/keepthat.display.yaml`, `plans/keepthat.settings.yaml` and `plans/keepthat.data.yaml` (a plan set, 25 steps at most each, each run when its feature changes; `plans/keepthat.<role>.yaml` for checks that need several characters) are the plans of record. Change them in the same change as the log line, fact or entry it matches. Each plan starts with a version step (`op: ge`) and ends with a no-Lua-error step (`scope: run`). Raise the version value and the offline `version` entry value (major*10000 + minor*100 + patch) at every release. Step `kt.s<N>.<M>` is "test plan check N.M". Never renumber or rename a step id: add a new step at the end of its section, and never reuse the id of a removed step.
 - **Prefer automatic steps.** A check proven by a log line, a fact or an entry is an `auto: true` step. Keep a player step only for what the log cannot show: drawing, sound, position, feel. Each player step follows the Testing rules above.
+- Before requesting a manual result, identify what the existing assertion proves
+  and what the player must still judge. For a mixed step, keep the player verdict
+  and explain the remaining judgment in notes. Keep the step ID when revising evidence.
 - **Log lines.** Each behavior a plan checks writes one line at its decision point with the values that prove it. Log refusals and skips too, mark failures `FAILED:`, log toggles in both directions, and keep the wording stable: a reworded line is a plan change. Never log character names or chat text.
 - **Facts.** Report a value with `CheckThat.Report("KeepThat", key, value)` once, where the code decides it, never in a loop or an update handler. Report numbers as numbers. Add a changing value (a counter) where a plan checks "exactly n" or "absent".
 - **Entries.** Expose pure functions a plan should call (classification, needed counts, export contents, settings state) with `CheckThat.Entry`, registered at `PLAYER_LOGIN`, never at file scope. The only entries that act are `demo` and `window` (they draw): they run only while a CheckThat run of KeepThat is open and return `refused: no run` otherwise. Cover the pure ones in the plan's `offline:` block and all of them in `tests/ct`.
-- **One integration file.** All CheckThat calls sit in `Integrations/CheckThat.lua`, each guarded (`if CheckThat and CheckThat.Report then ... end`), so KeepThat works when CheckThat is missing or old. Registering at `PLAYER_LOGIN` works with any CheckThat, so `OptionalDeps: CheckThat` stays out: add it only if the addon needs the `CheckThat` global while its files load, and only for testers on CheckThat 1.0.0 or newer. `make test` runs `make test-ct` only when the CheckThat tools are found and prints a skip line otherwise; `make check` never needs CheckThat. CI and the release workflow check out CheckThat at a pinned commit (CONTRIBUTING.md, "Raise the CheckThat pin") and use it for startup checks. Manual CI and release jobs run the full tests.
+- **One integration file.** All CheckThat calls sit in `Integrations/CheckThat.lua`, each guarded (`if CheckThat and CheckThat.Report then ... end`), so KeepThat works when CheckThat is missing or old. Registering at `PLAYER_LOGIN` works with any CheckThat, so `OptionalDeps: CheckThat` stays out: add it only if the addon needs the `CheckThat` global while its files load, and only when testers meet the `OptionalDeps` minimum in the matching CheckThat integration contract. `make test` runs `make test-ct` only when the CheckThat tools are found and prints a skip line otherwise; `make check` never needs CheckThat. CI and the release workflow check out CheckThat at a pinned commit (CONTRIBUTING.md, "Raise the CheckThat pin") and use it for startup checks. Manual CI and release jobs run the full tests.
 - **Before a tester runs a plan:** `make plan` runs `ct validate`, `ct compile` (to `build/<plan>.ct`), `ct replay-flow` and `ct lines --addon-src KeepThat --strict` on each plan, and `ct offline --client both` on `plans/keepthat.yaml`. `make test-ct` runs the `ct test` files in `tests/ct` (whole-addon tests in CheckThat's fake client). Then review each plan against what the card shows. Fix every finding. `ct coverage <plan> --addon-src KeepThat` lists what is still uncovered. Read runs back with `ct collect --plan <plan>` (into `evidence/`, kept out of Git) before asking for more in-game steps.
 - **Contracts.** A new log format, saved variable or fact key goes in `docs/contracts.md` and in the plan's `logs:` block.
 - **Stay in this repository.** Run the tools; do not edit, create or leave files in CheckThat's. Write temporary copies only to the session scratchpad and delete them. When CheckThat lacks something, file an issue in the CheckThat repository (`gh issue create -R NullStatBonus/wow-checkthat`) and note it in the change, instead of patching locally.
@@ -102,6 +108,9 @@ CheckThat runs the in-game test plan. Write plans with the `/ct-test-plan` skill
 ## Testing by development stage
 
 - **During development, run FOCUSED tests only.** Use `make test-fast FOCUS=...` or the smallest relevant test command. Exercise affected player flows on both simulated clients. Do not run exhaustive suites on intermediate edits, saves, pushes or playtest installs.
+- If `make test` skips CheckThat, report the unit result and name the skipped
+  check. Leave integration pending until both `test-ct` and `plan` pass for the
+  candidate. Use `make integration` when that evidence is missing.
 - When the code is complete, use CT Visual in a browser to test the affected settings or item flow on Era and Forever.
   Verify the changed state, clipping, overlap and expected interaction. HIGH confidence never waives this.
   Fix defects and recheck affected cases. Missing, failed or incomplete browser checks block playtesting.
