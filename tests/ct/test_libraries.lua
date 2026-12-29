@@ -26,15 +26,17 @@ ct.test("About lists every provider and rereads active library versions", functi
     local report = ns.Log.Report()
     ctx.eq(#ns.LibThatThatPins, 7)
     for i, pin in ipairs(ns.LibThatThatPins) do
+        -- Another addon can bring a newer copy, which then serves every addon.
+        local _, live = LibStub(pin.major)
         local active, status = ns.Libraries.Row(pin)
-        ctx.eq(active, pin.minor, pin.major)
-        ctx.eq(status, "matching")
+        ctx.eq(active, live, pin.major)
+        ctx.eq(status, live == pin.minor and "matching" or "newer")
         ctx.eq(about.cells[i][1]:GetText(),pin.major)
         ctx.eq(about.cells[i][2]:GetText(),tostring(pin.minor))
-        ctx.eq(about.cells[i][4]:GetText(),"Matching")
+        ctx.eq(about.cells[i][4]:GetText(),live == pin.minor and "Matching" or "Newer")
         ctx.ok(report:find(pin.sha256, 1, true))
     end
-    local newer = ns.LibThatThatPins[1].minor + 1
+    local newer = select(2, LibStub("LibThatThat-1.0")) + 1
     LibStub:NewLibrary("LibThatThat-1.0", newer)
     ns.Options.Open("home")
     ns.Options.Open("about")
