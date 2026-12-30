@@ -133,21 +133,28 @@ ct.test("loot right after a profile switch is a new toast with its own count", f
 end)
 
 ct.test("KeepThat shares one stack with an addon that joins before or after it", function(ctx)
-    local lib, Toast = LibStub("LibThatThat-1.0"), ctx.ns.Toast
-    for _, first in ipairs({ true, false }) do
+    local lib, Toast, seen = LibStub("LibThatThat-1.0"), ctx.ns.Toast, watch(ctx)
+    local function empty(when)
+        ctx.eq(#(bus().shown.shared or {}), 0, "nothing shows " .. when)
+        ctx.eq(#bus().waiting, 0, "nothing waits " .. when)
+        ctx.eq(next(Toast.live), nil, "KeepThat holds no toast " .. when)
+    end
+    for pass, first in ipairs({ true, false }) do
         Toast.notices.Release()
         Toast.notices, Toast.seen = nil, {}
+        empty("before pass " .. pass)
         local other
         local function join() other = lib.RegisterNotices("Other", { title = "Other", saved = {} }) end
         if first then join() end
         ctx.eq(Toast.Join(), true)
         if not first then join() end
-        ctx.ns.addon.db.profile.toast = true
         other.Send({ type = "test", title = "Other" })
         loot(ctx, 12360)
         ctx.advance(0.1)
         ctx.eq(#bus().shown.shared, 2)
         other.Release()
-        ctx.advance(5)
+        ctx.advance(5) -- KeepThat's toast stays its full time without the other addon, then ends
+        ctx.eq(seen.count("expired", "item-12360-"), pass, "the toast expires by itself")
+        empty("after pass " .. pass)
     end
 end)

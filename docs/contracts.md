@@ -458,7 +458,7 @@ Wording is fixed: a reword is a plan change (`plans/keepthat*.yaml`). `ct lines 
 ### Fake client limits (installed CheckThat skills 1.1.1, 2026-11-30)
 
 - `ct offline` follows `embeds.xml` and accepts `covers:`: AceAddon, AceDB and the Gate start, and the plan's 7 offline steps pass as written.
-- `ct offline` reads `offline.toc` and `offline.tocs` as paths from the repository root (`KeepThat/KeepThat_Vanilla.toc`), so run it with `--addons .`; the block works in any clone. It declares level 9 and passes on both clients (`make plan`).
+- `ct offline` reads `offline.toc` and `offline.tocs` as paths from the repository root (`KeepThat/KeepThat_Vanilla.toc`), so run it with `--addons .`; the block works in any clone. It declares level 11 and passes on both clients (`make plan`).
 - The fake client reads the TOC version, so the `version` entry returns 10000 for 1.0.0 there; the offline step expects that value.
 - Replay supplies expected evidence to check plan flow. Source checks match the login pattern only in part because the logger adds the area prefix. The actual login message is in `Core/Addon.lua`. CheckThat 1.5.0 supplies native item titles for known fixtures, so the tooltip tests locate the first KeepThat line before comparing details.
 - `ct test` (toolkit 1.1.2, 2026-12-03) has no working `Settings` categories, so `AddToBlizOptions` fails and the Options starter stops there (NullStatBonus/wow-checkthat#361). `tests/test_smoke.lua` runs that starter to its end.

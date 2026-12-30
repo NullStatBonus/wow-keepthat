@@ -29,10 +29,13 @@ jobs:
           repository: NullStatBonus/wow-checkthat
           # Pinned to a commit, not a tag: CheckThat tags only when addon code changes, and a needed
           # tools change can come between tags. To raise it, see "Raise the CheckThat pin" in CONTRIBUTING.md.
-          ref: 379e1986b7180c0e38269247277e01a18d3b238f # v1.8.1
+          ref: 0463d7ce929e0216084e0ee798d174b4da5d78a6 # v1.9.0
           path: .checkthat
       - name: Install LuaJIT and Python
         run: sudo apt-get update && sudo apt-get install -y luajit python3 python3-yaml python3-jsonschema
+      # ct test runs Blizzard's own UI code. Never upload that code or keep it in a CI cache.
+      - name: Get Blizzard's UI code for ct test
+        run: $CT setup --ui-source
       - name: Install OPA for library checks
         uses: open-policy-agent/setup-opa@34a30e8a924d1b03ce2cf7abe97250bbb1f332b5 # v2
         with:

@@ -63,16 +63,27 @@ ct.test("a waiting toast follows a lost mark and the None sound", function(ctx)
     local T, marks = ctx.ns.Toast, { endgame = { { profession = "alchemy" } } }
     LibStub("LibThatThat-1.0").NoticeSettings("test", { saved = {} }).SetAddon("KeepThat", { detached = true, rows = 1 })
     ctx.ns.Context.Classify = function(id) return id ~= T.lost and marks or {} end
+    local function waiting(id)
+        for _, e in ipairs(LibStub("LibThatThat-1.0").notices.waiting) do
+            if tostring(e.key):find("item-" .. id .. "-", 1, true) then return e end
+        end
+    end
     loot(ctx, 12360)
     ctx.advance(2.5)
+    ctx.eq(seen.count("shown", "item-12360-"), 1)
+    ctx.eq(seen.count("expired"), 0, "the first toast still fills the only row")
     loot(ctx, 12359)
     loot(ctx, 14047)
+    ctx.ok(waiting(12359) and waiting(12359).sound, "12359 waits with its sound")
+    ctx.ok(waiting(14047), "14047 waits before its mark is lost")
     T.lost = 14047
     ctx.ns.addon.db.profile.toastSound = "none"
     ctx.ns.Context.Invalidate()
     ctx.advance(8)
     ctx.eq(seen.count("shown", "item-12359-"), 1)
     ctx.eq(seen.count("shown", "item-14047-"), 0)
+    ctx.eq(seen.count("cancelled", "item-14047-"), 1, "the lost mark cancels the waiting toast once")
+    ctx.eq(next(T.live), nil, "no toast is left")
     ctx.eq(#played, 1, "only the first toast had a sound")
 end)
 

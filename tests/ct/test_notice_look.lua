@@ -55,7 +55,9 @@ ct.test("the old size, opacity and color stay saved", save({ toastScale = 1.5, t
         ctx.eq(p.toastBackgroundOpacity, 0.3)
         ctx.eq(p.toastTextOpacity, 0.6)
         ctx.eq(p.toastIconOpacity, 0.4)
-        ctx.eq(p.colors.background.g, 0.2)
+        for part, value in pairs({ r = 0.1, g = 0.2, b = 0.3 }) do
+            ctx.eq(p.colors.background[part], value, ("saved color %s on pass %d"):format(part, pass))
+        end
         if pass == 1 then ctx.reload() end
     end
 end)
