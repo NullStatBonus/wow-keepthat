@@ -11,7 +11,7 @@ Thanks for helping. KeepThat is a WoW Classic addon (Lua) that adds a short tool
 ## Setup
 
 1. Clone the repository and link or copy `KeepThat/` into your AddOns folder (`_classic_era_` or `_forever_` for Forever).
-2. Install [LuaJIT](https://luajit.org) and Python 3 plus Conftest or OPA 1.x, then run from the repository root:
+2. Install [LuaJIT](https://luajit.org) and Python 3 plus Conftest or OPA 1.x. Choose the command for the check you need from the repository root.
 
    ```
    make test     # LuaJIT tests plus Python tests, and ct test when the CheckThat tools (ct) are found
@@ -27,14 +27,14 @@ Thanks for helping. KeepThat is a WoW Classic addon (Lua) that adds a short tool
 
 CI and the release workflow check out CheckThat at a commit pinned in `.github/workflows/ci.yml` and `release.yml` (`ref:`), using `CT="python3 .checkthat/tools/ct.py"`. The pin is a commit, not a tag, because CheckThat tags a release only when its addon code changes.
 
-Raise it in both files, to the same commit, when this repository needs a newer `ct test` or fake-client feature, or when the contract in CheckThat's `docs/agent-integration.md` moves. Check it first: clone CheckThat at that commit outside this repository, then run `make test CT="python3 <clone>/tools/ct.py"` and the same for `make plan`.
+Raise it in both files, to the same commit, when this repository needs a newer `ct test` or fake-client feature, or when the contract in CheckThat's `docs/agent-integration.md` moves. Verify units, full client tests and plans with the proposed pin. Count passing results for the same inputs and pin once. For a standalone run, clone CheckThat at that commit outside this repository and use `make test-full CT="python3 <clone>/tools/ct.py"`. Confirm both clients ran.
 
 ## Test scope
 
 During development use `make test-fast FOCUS=test_core.lua` for a single Lua file or `ct test KeepThat --tests tests/ct --client both --name "part of a case name"` for affected behavior.
 `make ci` runs unit and static checks plus startup from staged tracked files on Era and Forever. GitHub uses the validated BigWigs ZIP for startup. Pushes to main and pull requests run these checks.
 
-Once work is complete, `make integration` runs the full simulator suite and plans, and `make test-full` includes those and unit tests. Run `make test-full` once per piece of work and name the commit in the PR. Run `make verify-release` only before a release tag. Manual CI also runs the full tests. Release checks remain unchanged.
+Once work is complete, record the tested commit and results in the PR. Keep required local checks. Count matching PR checks once. Run `make integration` for the full client suite and plans if both are missing, or just `make test-ct` or `make plan` for the gap. A matching manual CI run covers both. Reserve `make test-full` for standalone verification and `make verify-release` for release tags.
 
 ## How changes are made
 
@@ -67,7 +67,7 @@ For a UI change, include the player task, an interactive example and evidence fo
 
 - One logical change per commit. Subject line in the imperative, under about 70 characters; name the new version in a release commit.
 - In the pull request, say what changed, why, and how you tested it. Include screenshots for anything on a settings page.
-- Before you open it: the tests and checks pass, and you have not committed secrets, captures (`debug.txt`) or screenshots.
+- Before opening a PR, confirm focused tests and required local checks passed and you have not committed secrets, captures (`debug.txt`) or screenshots.
 - Be kind in reviews. Disagree about the change, not the person.
 
 ## License
