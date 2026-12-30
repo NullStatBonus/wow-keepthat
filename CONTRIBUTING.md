@@ -19,6 +19,8 @@ Thanks for helping. KeepThat is a WoW Classic addon (Lua) that adds a short tool
    make plan     # check the in-game test plans with the installed CheckThat tools (ct; see docs/test-plan.md)
    ```
 
+   The CheckThat tools need Blizzard's UI code. Run `ct setup --ui-source` once for each game version. Never commit or upload that code.
+
 3. In game, `/reload` after a change, and `/console scriptErrors 1` so errors show as popups.
 
 ### Raise the CheckThat pin

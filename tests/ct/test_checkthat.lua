@@ -105,12 +105,26 @@ ct.test("demo and window refuse outside a run and act during one", function(ctx)
     ctx.eq(win == "shown:home" or win == "hidden", true, "window says what it showed: " .. tostring(win))
 end)
 
-ct.test("a login writes a line that differs every time", function(ctx)
-    ctx.ns.addon.db.profile.debug = true
+ct.test("a login writes a line that differs every time", {
+    savedVariables = { KeepThatDB = { profiles = { Default = { debug = true } } } },
+    mocks = { GetServerTime = { returns = { 1764100000 } } },
+}, function(ctx)
+    local function logins()
+        local lines, sessions = {}, {}
+        for _, line in ipairs(KeepThatDB.global.log or {}) do
+            if line:find("[core] login", 1, true) then
+                lines[#lines + 1] = line
+                sessions[#sessions + 1] = line:match("^%d%d:%d%d:%d%d %[KeepThat%] %[DEBUG%] %[core%] login %d+%.%d+%.%d+ %a+ session=(%d+)$") or "bad format: " .. line
+            end
+        end
+        return lines, sessions
+    end
+    local before, sessions = logins()
+    ctx.same(sessions, { "1764100000" }, "the first login writes its session")
+    ctx.mock("GetServerTime", { returns = { 1764100060 } })
     ctx.reload()
-    ctx.fire("PLAYER_LOGIN")
-    local log = KeepThatDB.global.log
-    local found
-    for _, line in ipairs(log) do if line:find("^%d%d:%d%d:%d%d %[KeepThat%] %[DEBUG%] %[core%] login %d+%.%d+%.%d+ %a+ session=%d+$") then found = line end end
-    ctx.eq(found ~= nil, true, "the login line is in the log")
+    local after
+    after, sessions = logins()
+    ctx.same(sessions, { "1764100000", "1764100060" }, "the reload adds one line with the new session")
+    ctx.eq(after[1], before[1], "the first line stays")
 end)

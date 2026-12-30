@@ -37,7 +37,7 @@ requirements:
     probe: addon-loaded
     name: DFLProfessionJournal
 offline:
-  level: 9
+  level: 11
   toc: KeepThat/KeepThat_Vanilla.toc
   tocs:
     era: KeepThat/KeepThat_Vanilla.toc
