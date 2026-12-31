@@ -25,7 +25,7 @@ jobs:
           repository: NullStatBonus/wow-checkthat
           # Pinned to a commit, not a tag: CheckThat tags only when addon code changes, and a needed
           # tools change can come between tags. To raise it, see "Raise the CheckThat pin" in CONTRIBUTING.md.
-          ref: bf786a2cb1e5a804660d1b5654c95202d8395f8c # main, 2026-12-30 (after v1.9.0)
+          ref: 00475281bc9532bc00636caeebf6c06720396df5 # main, 2026-12-31 (after v1.9.0)
           path: .checkthat
       - name: Install LuaJIT and Python
         run: sudo apt-get update && sudo apt-get install -y luajit python3 python3-yaml python3-jsonschema
