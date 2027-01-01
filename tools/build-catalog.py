@@ -24,7 +24,7 @@ import chain  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Pinned builds; bump these to regenerate from a newer client.
-BUILDS = {"era": "1.15.9.70576", "forever": "1.60.1.71139"}
+BUILDS = {"era": "1.15.9.70576", "forever": "1.60.1.71619"}
 CLIENT_NAMES = {"era": "Era", "forever": "Forever"}
 
 # Crafting skill lines (the IDs are the same on both clients). Mining is here for smelting.

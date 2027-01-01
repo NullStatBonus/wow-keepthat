@@ -518,6 +518,20 @@ function Toast.Refresh()
     end
 end
 
+-- Where toasts show, for the support report: the player can have set it in another addon.
+function Toast.Place()
+    local N = Toast.notices
+    if not N then return "KeepThat only" end
+    local look = N.Look(false)
+    if type(look) ~= "table" then return "unknown" end
+    if not look.shared then return "own group" end
+    local all = (ns.addon.db.global.notices or {}).shared or {}
+    -- The player can also give KeepThat another category than loot.
+    local category = ((all.addons or {}).KeepThat or {}).category or "loot"
+    local id = ((all.categories or {})[category] or {}).display
+    return id and (all.displays or {})[id] and "category group" or "shared"
+end
+
 -- New session: toasts may show again.
 function Toast.Reset()
     Toast.seen = {}

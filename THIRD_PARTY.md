@@ -20,7 +20,7 @@ SpellEffect, SpellName, ItemSparse) as published by wago.tools (https://wago.too
 | Client | Build |
 |---|---|
 | Classic Era | 1.15.9.70576 |
-| WoW Forever | 1.60.1.71139 |
+| WoW Forever | 1.60.1.71619 |
 
 World of Warcraft game data is the property of Blizzard Entertainment.
 
