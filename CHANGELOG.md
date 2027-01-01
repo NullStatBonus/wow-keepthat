@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+- Changed: **Debug report.** `/kt log` now tells where your loot toasts show.
+- Fixed: **WoW Forever recipes** showed old material amounts. They now match the game after the December changes.
+- Fixed: **WoW Forever recipes** missed six new recipes. KeepThat now includes them.
+
 ## 1.1.0
 
 - New: **Shared notices.** Loot toasts share one stack with notices from other compatible addons. They do not cover each other.

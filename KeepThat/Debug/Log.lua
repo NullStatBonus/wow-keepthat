@@ -266,6 +266,8 @@ function Log.SupportReport()
         "Toast: " .. flag(p.toast) .. ", Tooltip: " .. flag(p.tooltip) .. ", Tint: " .. flag(p.mask),
         "Estimate leveling cost: " .. flag(p.estimateLevelingCost),
     }
+    local placed, place = pcall(function() return ns.Toast.Place() end)
+    table.insert(out, 7, "Toast place: " .. (placed and place or "unknown"))
     local ok, st = pcall(function() return ns.StockRecorder.State() end)
     if not ok or type(st) ~= "table" then st = {} end
     out[#out+1] = "Stock: characters=" .. number(st.characters) .. ", freshness=unknown"

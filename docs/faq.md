@@ -53,6 +53,7 @@ Exit the game and back up `WTF` before updating. Replace the addon folder only. 
 
 - **Per-character settings on WoW Forever** are still available on **Profiles**. Select your character in **Existing Profiles**. Select **Default** to return to shared settings.
 - **Look and place of loot notices:** both are on **Appearance → Notices**. After the update, loot notices join the stack of all compatible addons. To get back a place, lock, size, opacity or color you changed before, turn on **Show in its own group**. Copying or resetting a KeepThat profile also copies or resets them.
+- **Loot notices show at another place than other notices:** on **Appearance → Notices**, turn off **Show in its own group**. If you set places in MissedThat, check that Loot is in the main group there. KeepThat before 1.1.0 does not use the shared place. `/kt log` shows the current one after **Toast place**.
 - **I see no loot notices:** check that **Show notices on screen** is on in **Home**, then open **Appearance → Notices** and check that **Mute** is off.
 
 ## Test runs

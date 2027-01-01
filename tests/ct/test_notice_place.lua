@@ -104,3 +104,38 @@ ct.test("without shared notices KeepThat draws its own toast at the saved place"
     ctx.advance(4.1)
     ctx.eq(#Toast.active, 0)
 end)
+
+-- The player sets one place for all notices in another addon, such as MissedThat.
+local function toastTop(ctx, place)
+    watch(ctx)
+    loot(ctx, 12360)
+    ctx.advance(0.1)
+    local p = bus().root.places[place]
+    ctx.ok(p and #(bus().shown[place] or {}) == 1, "the toast shows in " .. place)
+    return math.floor(UIParent:GetHeight() - p.rows[1]:GetTop() * p:GetScale() + 0.5)
+end
+
+ct.test("a toast follows the place that the player set in another addon", save({ toast = true, toastPosition = { point = "CENTER", x = -414, y = -44 } }), function(ctx)
+    local other = LibStub("LibThatThat-1.0").NoticeSettings("Other", { saved = {} })
+    ctx.eq(other.SetLook({ point = "TOP", x = 0, y = -420 }), true)
+    ctx.eq(toastTop(ctx, "shared"), 420)
+    ctx.ok(ctx.ns.Log.SupportReport():find("Toast place: shared", 1, true))
+    other.Release()
+    ctx.reload()
+    ctx.eq(toastTop(ctx, "shared"), 420, "after a reload")
+end)
+
+ct.test("the report tells where toasts show", save({ toast = true }), function(ctx)
+    local settings = LibStub("LibThatThat-1.0").NoticeSettings("Other", { saved = {} })
+    settings.SetDisplay("loot", {})
+    settings.SetCategory("loot", { display = "loot" })
+    ctx.ok(ctx.ns.Log.SupportReport():find("Toast place: category group", 1, true))
+    settings.SetAddon("KeepThat", { category = "money" })
+    ctx.ok(ctx.ns.Log.SupportReport():find("Toast place: shared", 1, true), "another category follows the main group")
+    settings.Release()
+    apart(ctx)
+    ctx.ok(ctx.ns.Log.SupportReport():find("Toast place: own group", 1, true))
+    ctx.ns.Toast.notices.Release()
+    ctx.ns.Toast.notices = nil
+    ctx.ok(ctx.ns.Log.SupportReport():find("Toast place: KeepThat only", 1, true))
+end)
